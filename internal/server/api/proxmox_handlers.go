@@ -31,7 +31,7 @@ type proxmoxHostRequest struct {
 	BaseURL     string `json:"base_url"`
 	TokenID     string `json:"token_id"`
 	TokenSecret string `json:"token_secret"`
-	VerifyTLS   bool   `json:"verify_tls"`
+	VerifyTLS   *bool  `json:"verify_tls"` // fehlt = true (Zertifikat prüfen)
 }
 
 // handleCreateProxmoxHost legt einen Proxmox-Host an.
@@ -53,7 +53,7 @@ func (s *Server) handleCreateProxmoxHost(w http.ResponseWriter, r *http.Request)
 	}
 	h := &model.ProxmoxHost{
 		ID: store.NewID(), Name: req.Name, BaseURL: req.BaseURL,
-		TokenID: req.TokenID, TokenSecret: req.TokenSecret, VerifyTLS: req.VerifyTLS,
+		TokenID: req.TokenID, TokenSecret: req.TokenSecret, VerifyTLS: req.VerifyTLS == nil || *req.VerifyTLS,
 	}
 	if err := s.store.CreateProxmoxHost(r.Context(), h); err != nil {
 		s.mapStoreErr(w, err)

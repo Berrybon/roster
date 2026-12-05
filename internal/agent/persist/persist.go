@@ -87,15 +87,30 @@ func Manifest(version, abi string) string {
 // Plist listet die Paketdateien relativ zum Präfix /usr/local.
 const Plist = "bin/roster-agent\netc/rc.d/rosteragent\nopnsense/version/roster-agent\n"
 
-// RepoConfText ist die pkg-Repo-Definition für das lokale Repo.
-const RepoConfText = `# Roster: lokales Repo für os-roster-agent (vom Agent gepflegt)
+// RepoConfText ist die pkg-Repo-Definition für das lokale Repo. Mit pubkey wird der
+// Katalog gegen den lokal erzeugten Signaturschlüssel geprüft; ohne (Signieren
+// fehlgeschlagen) bleibt das Repo unsigniert, liegt dann aber nur root-beschreibbar.
+func RepoConfText(pubkey string) string {
+	sig := `  signature_type: "none",`
+	if pubkey != "" {
+		sig = `  signature_type: "pubkey",
+  pubkey: "` + pubkey + `",`
+	}
+	return `# Roster: lokales Repo für os-roster-agent (vom Agent gepflegt)
 roster: {
   url: "file:///var/lib/roster/pkg",
-  signature_type: "none",
+` + sig + `
   priority: 0,
   enabled: yes
 }
 `
+}
+
+// Signaturschlüssel des lokalen Repos (außerhalb des Repo-Verzeichnisses).
+const (
+	RepoSignKey = "/var/lib/roster/pkg-sign.key"
+	RepoSignPub = "/var/lib/roster/pkg-sign.pub"
+)
 
 func sum(b []byte) string {
 	h := sha256.Sum256(b)

@@ -23,3 +23,12 @@ Low-severity hardening suggestions may be filed as regular issues.
 
 Only the latest release receives security fixes. Agents update themselves from
 the server, so updating the server rolls fixes out to the fleet.
+
+## Verifying downloads
+
+Every release carries `SHA256SUMS` (and `SHA256SUMS-darwin` for the macOS
+viewer/tray). Check a download with:
+
+```sh
+sha256sum -c --ignore-missing SHA256SUMS
+```

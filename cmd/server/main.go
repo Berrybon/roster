@@ -132,6 +132,10 @@ func (p *program) Start(s service.Service) error {
 		Addr:              cfg.Addr,
 		Handler:           srv,
 		ReadHeaderTimeout: 10 * time.Second,
+		// Leerlaufende Keep-Alive-Verbindungen schließen. Bewusst kein Read-/WriteTimeout:
+		// Terminal/Fernsteuerung (WebSocket) und Dateiübertragungen bis 4 GB laufen lange.
+		IdleTimeout:    2 * time.Minute,
+		MaxHeaderBytes: 64 << 10,
 	}
 
 	if cfg.ResultRetention > 0 {

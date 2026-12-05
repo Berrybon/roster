@@ -384,14 +384,14 @@ function Proxmox() {
   const [url, setUrl] = useState("");
   const [tokenId, setTokenId] = useState("");
   const [secret, setSecret] = useState("");
-  const [verify, setVerify] = useState(false);
+  const [verify, setVerify] = useState(true);
   const [openHost, setOpenHost] = useState<string | null>(null);
   const [err, setErr] = useState("");
   const invalidate = () => qc.invalidateQueries({ queryKey: ["proxmox-hosts"] });
 
   const add = useMutation({
     mutationFn: () => api.post("/proxmox/hosts", { name, base_url: url.trim(), token_id: tokenId.trim(), token_secret: secret.trim(), verify_tls: verify }),
-    onSuccess: () => { setName(""); setUrl(""); setTokenId(""); setSecret(""); setVerify(false); setErr(""); invalidate(); },
+    onSuccess: () => { setName(""); setUrl(""); setTokenId(""); setSecret(""); setVerify(true); setErr(""); invalidate(); },
     onError: (e) => setErr(e instanceof ApiError ? e.message : String(e)),
   });
   const del = useMutation({ mutationFn: (id: string) => api.del(`/proxmox/hosts/${id}`), onSuccess: invalidate });
