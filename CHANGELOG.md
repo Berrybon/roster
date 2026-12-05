@@ -25,6 +25,10 @@ All notable changes to Roster are documented here. The format follows
 - **Secrets in the log (#9):** The database URL is logged with the password masked; a generated first admin password only appears once in the startup output (stderr), no longer in the structured log.
 - Added `SECURITY.md` and enabled private vulnerability reporting on GitHub.
 
+### Fixed
+
+- Login: the 2FA code field now has `id`/`name`, so password managers such as Bitwarden and 1Password recognise it (#15, thanks @Berrybon).
+
 ## [0.32.0] - 2026-11-27
 
 ### Added

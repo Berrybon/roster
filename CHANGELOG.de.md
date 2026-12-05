@@ -25,6 +25,10 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 - **Geheimnisse im Log (#9):** Die Datenbank-URL wird mit maskiertem Passwort geloggt; ein erzeugtes Erst-Admin-Passwort steht nur noch einmal in der Startausgabe (stderr), nicht mehr im strukturierten Log.
 - `SECURITY.md` ergänzt und vertrauliche Sicherheitsmeldungen auf GitHub eingeschaltet.
 
+### Behoben
+
+- Anmeldung: Das 2FA-Code-Feld hat jetzt `id`/`name`, damit Passwort-Manager wie Bitwarden und 1Password es erkennen (#15, danke @Berrybon).
+
 ## [0.32.0] - 2026-11-27
 
 ### Hinzugefügt
