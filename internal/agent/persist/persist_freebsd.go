@@ -5,6 +5,10 @@ package persist
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/x509"
+	"encoding/pem"
 	"log/slog"
 	"os"
 	"os/exec"
@@ -110,12 +114,24 @@ func buildAndRegister(ctx context.Context, ver string) error {
 	if err := os.Rename(pkgFile, filepath.Join(all, filepath.Base(pkgFile))); err != nil {
 		return err
 	}
-	if _, err := run(ctx, "pkg", "repo", RepoDir); err != nil {
-		return err
+	// Repo nur für root: sonst könnte ein lokaler Nutzer ein eigenes Paket unterschieben,
+	// das bei der nächsten Firmware-Aktualisierung als root installiert wird.
+	_ = os.Chmod(filepath.Dir(RepoDir), 0o700)
+	_ = os.Chmod(RepoDir, 0o700)
+	pubkey := ""
+	if err := ensureSignKey(); err == nil {
+		if _, err := run(ctx, "pkg", "repo", RepoDir, RepoSignKey); err == nil {
+			pubkey = RepoSignPub
+		}
+	}
+	if pubkey == "" {
+		if _, err := run(ctx, "pkg", "repo", RepoDir); err != nil {
+			return err
+		}
 	}
 	_ = os.MkdirAll(filepath.Dir(RepoConf), 0o755)
-	if cur, _ := os.ReadFile(RepoConf); string(cur) != RepoConfText {
-		if err := os.WriteFile(RepoConf, []byte(RepoConfText), 0o644); err != nil {
+	if conf := RepoConfText(pubkey); func() bool { cur, _ := os.ReadFile(RepoConf); return string(cur) != conf }() {
+		if err := os.WriteFile(RepoConf, []byte(conf), 0o644); err != nil {
 			return err
 		}
 	}
@@ -169,4 +185,27 @@ func writeIfChanged(log *slog.Logger, path, content string, mode os.FileMode) {
 		return
 	}
 	_ = os.Chmod(path, mode)
+}
+
+// ensureSignKey legt einmalig ein RSA-Schlüsselpaar für die Repo-Signatur an.
+func ensureSignKey() error {
+	if _, err := os.Stat(RepoSignKey); err == nil {
+		if _, err := os.Stat(RepoSignPub); err == nil {
+			return nil
+		}
+	}
+	key, err := rsa.GenerateKey(rand.Reader, 3072)
+	if err != nil {
+		return err
+	}
+	priv := pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(key)})
+	pubDER, err := x509.MarshalPKIXPublicKey(&key.PublicKey)
+	if err != nil {
+		return err
+	}
+	pub := pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: pubDER})
+	if err := os.WriteFile(RepoSignKey, priv, 0o600); err != nil {
+		return err
+	}
+	return os.WriteFile(RepoSignPub, pub, 0o644)
 }

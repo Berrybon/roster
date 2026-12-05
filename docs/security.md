@@ -13,7 +13,17 @@ Roster is built to be exposed to the internet safely.
 
 - An admin issues a **short-lived enrollment token**. On first start the agent exchanges it
   for a unique, **per-device agent token**.
+- Enrollment tokens always expire (default 24 hours, at most one year) and can be limited to
+  a number of uses; the count is enforced atomically.
+- After enrolling, the agent **removes the enrollment token from its configuration** and
+  restricts its config, state (agent token) and log to root, or SYSTEM and Administrators
+  on Windows.
 - Tokens are stored **hashed** (SHA-256); an agent token can be revoked per device.
+- Secrets the server needs in clear (TOTP secrets, BitLocker recovery keys, Proxmox token
+  secrets, alert channel credentials) are **encrypted** with AES-256-GCM. The key lives outside
+  the database (`secret.key` next to the SQLite file, or `ROSTER_SECRET_KEY[_FILE]`); back it up
+  separately – without it these secrets are lost, and the server refuses to start with a key
+  that does not match.
 
 ## Accounts
 
@@ -45,7 +55,11 @@ Roster is built to be exposed to the internet safely.
 
 ## Auditing
 
-- An **audit log** records every changing action (who, what, when, source IP).
+- An **audit log** records every changing action (who, what, when, source IP) together with the
+  **device** and details such as the script (with name) or the target path – never passwords,
+  tokens or configuration. Terminal sessions (open/close with duration), remote control and
+  file transfers are included; every queued command stores the user who triggered it. The
+  log can be filtered by user, device or text and paged back to its retention limit.
 - Remote sessions are audited and can require **consent at the device**.
 
 ## Remote sessions

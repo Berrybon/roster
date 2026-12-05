@@ -103,6 +103,9 @@ func (s *Server) handleAddBackup(w http.ResponseWriter, r *http.Request) {
 	if !s.decodeJSON(w, r, &req) {
 		return
 	}
+	if s.denyScripts(w, r, req.ScriptID, req.AfterScriptID) || s.denyDeviceRef(w, r, req.WaitDeviceID, req.AfterDeviceID) {
+		return
+	}
 	b := model.PolicyBackup{PolicyID: chi.URLParam(r, "id")}
 	if err := req.apply(&b); err != nil {
 		s.writeErr(w, http.StatusBadRequest, err.Error())
@@ -119,6 +122,9 @@ func (s *Server) handleAddBackup(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleUpdateBackup(w http.ResponseWriter, r *http.Request) {
 	var req backupRequest
 	if !s.decodeJSON(w, r, &req) {
+		return
+	}
+	if s.denyScripts(w, r, req.ScriptID, req.AfterScriptID) || s.denyDeviceRef(w, r, req.WaitDeviceID, req.AfterDeviceID) {
 		return
 	}
 	b, err := s.store.GetBackup(r.Context(), chi.URLParam(r, "id"))
@@ -154,6 +160,9 @@ func (s *Server) handleRunBackup(w http.ResponseWriter, r *http.Request) {
 	if !s.decodeJSON(w, r, &req) {
 		return
 	}
+	if s.denyDevice(w, r, req.DeviceID) {
+		return
+	}
 	b, err := s.store.GetBackup(r.Context(), chi.URLParam(r, "id"))
 	if err != nil {
 		s.mapStoreErr(w, err)
@@ -187,6 +196,9 @@ func (s *Server) handlePruneBackup(w http.ResponseWriter, r *http.Request) {
 		DryRun   bool   `json:"dry_run"`
 	}
 	if !s.decodeJSON(w, r, &req) {
+		return
+	}
+	if s.denyDevice(w, r, req.DeviceID) {
 		return
 	}
 	b, err := s.store.GetBackup(r.Context(), chi.URLParam(r, "id"))

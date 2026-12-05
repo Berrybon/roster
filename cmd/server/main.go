@@ -12,7 +12,10 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/pprof"
+	"net/url"
 	"os"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 	// Zeitzonen-Datenbank einbetten: die eingestellte Zone muss auch in schlanken
@@ -26,6 +29,7 @@ import (
 	"github.com/boonkerz/roster/internal/server/config"
 	"github.com/boonkerz/roster/internal/server/cve"
 	"github.com/boonkerz/roster/internal/server/model"
+	"github.com/boonkerz/roster/internal/server/secretbox"
 	"github.com/boonkerz/roster/internal/server/selfsign"
 	"github.com/boonkerz/roster/internal/server/store"
 	"github.com/boonkerz/roster/web"
@@ -98,7 +102,7 @@ func (p *program) Start(s service.Service) error {
 	if err != nil {
 		return err
 	}
-	st, err := store.Open(cfg.DatabaseURL)
+	st, err := openStore(cfg, p.log)
 	if err != nil {
 		return err
 	}
@@ -128,6 +132,10 @@ func (p *program) Start(s service.Service) error {
 		Addr:              cfg.Addr,
 		Handler:           srv,
 		ReadHeaderTimeout: 10 * time.Second,
+		// Leerlaufende Keep-Alive-Verbindungen schließen. Bewusst kein Read-/WriteTimeout:
+		// Terminal/Fernsteuerung (WebSocket) und Dateiübertragungen bis 4 GB laufen lange.
+		IdleTimeout:    2 * time.Minute,
+		MaxHeaderBytes: 64 << 10,
 	}
 
 	if cfg.ResultRetention > 0 {
@@ -272,7 +280,7 @@ func (p *program) statsLoop(srv *api.Server) {
 
 func (p *program) serve(cfg config.Config) {
 	useTLS := cfg.TLSCert != "" && cfg.TLSKey != ""
-	p.log.Info("server startet", "addr", cfg.Addr, "tls", useTLS, "db", cfg.DatabaseURL)
+	p.log.Info("server startet", "addr", cfg.Addr, "tls", useTLS, "db", redactDSN(cfg.DatabaseURL))
 	var err error
 	if useTLS {
 		err = p.srv.ListenAndServeTLS(cfg.TLSCert, cfg.TLSKey)
@@ -311,7 +319,7 @@ func runAdminCLI(configPath string, args []string) error {
 	if err != nil {
 		return err
 	}
-	st, err := store.Open(cfg.DatabaseURL)
+	st, err := openStore(cfg, slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn})))
 	if err != nil {
 		return err
 	}
@@ -359,6 +367,10 @@ func runAdminCLI(configPath string, args []string) error {
 		if err := st.SetUserPassword(ctx, u.ID, hash); err != nil {
 			return err
 		}
+		if err := st.RevokeUserAccess(ctx, u.ID, ""); err != nil {
+			return fmt.Errorf("sessions/api-tokens widerrufen: %w", err)
+		}
+		fmt.Println("Alle Sessions und API-Tokens des Benutzers wurden beendet.")
 		if generated {
 			fmt.Printf("\n=== Passwort zurückgesetzt ===\n  Benutzer:  %s\n  Passwort:  %s\n==============================\n\n", u.Username, password)
 		} else {
@@ -377,7 +389,10 @@ func runAdminCLI(configPath string, args []string) error {
 		if err := st.ClearUserTOTP(ctx, u.ID); err != nil {
 			return err
 		}
-		fmt.Printf("2FA für %q deaktiviert (Secret + Backup-Codes entfernt).\n", u.Username)
+		if err := st.RevokeUserAccess(ctx, u.ID, ""); err != nil {
+			return fmt.Errorf("sessions/api-tokens widerrufen: %w", err)
+		}
+		fmt.Printf("2FA für %q deaktiviert (Secret + Backup-Codes entfernt, Sessions und API-Tokens beendet).\n", u.Username)
 		if cfg.Require2FA {
 			fmt.Println("Hinweis: 2FA ist Pflicht – beim nächsten Login wird die Einrichtung erneut erzwungen.")
 		}
@@ -417,8 +432,9 @@ func seedAdmin(ctx context.Context, st *store.Store, cfg config.Config, log *slo
 		return err
 	}
 	if generated {
-		log.Warn("Seed-Admin erstellt – Passwort jetzt notieren!",
-			"username", cfg.SeedAdminUser, "password", password)
+		// Passwort nicht ins strukturierte Log (landet in Log-Sammlern), nur einmal auf stderr.
+		log.Warn("Seed-Admin erstellt – Passwort steht einmalig in der Startausgabe, jetzt notieren!",
+			"username", cfg.SeedAdminUser)
 		fmt.Fprintf(os.Stderr, "\n=== Seed-Admin angelegt ===\n  Benutzer:  %s\n  Passwort:  %s\n===========================\n\n",
 			cfg.SeedAdminUser, password)
 	} else {
@@ -449,4 +465,75 @@ func (p *program) wireCVECache() {
 		}
 		return out
 	}
+}
+
+// redactDSN maskiert ein Passwort in der Datenbank-URL, bevor sie geloggt wird
+// (postgres://user:pw@host/db oder key=value-Form mit password=…).
+func redactDSN(dsn string) string {
+	if strings.Contains(dsn, "://") {
+		if u, err := url.Parse(dsn); err == nil {
+			return u.Redacted()
+		}
+		return "(unlesbare datenbank-url)"
+	}
+	return dsnPasswordRe.ReplaceAllString(dsn, "${1}xxxxx")
+}
+
+var dsnPasswordRe = regexp.MustCompile(`(?i)(password\s*=\s*)('[^']*'|\S+)`)
+
+// openStore öffnet die Datenbank, lädt den Schlüssel für gespeicherte Geheimnisse und
+// verschlüsselt Klartext-Altbestand. Passt der Schlüssel nicht zu bereits
+// verschlüsselten Werten, startet der Server nicht (sonst wären z. B. alle 2FA-Konten
+// stillschweigend ausgesperrt).
+func openStore(cfg config.Config, log *slog.Logger) (*store.Store, error) {
+	st, err := store.Open(cfg.DatabaseURL)
+	if err != nil {
+		return nil, err
+	}
+	var key []byte
+	if cfg.SecretKey != "" {
+		if key, err = secretbox.DecodeKey(cfg.SecretKey); err != nil {
+			st.Close()
+			return nil, fmt.Errorf("ROSTER_SECRET_KEY: %w", err)
+		}
+	} else {
+		path := cfg.SecretKeyFile
+		if path == "" {
+			path = defaultSecretKeyPath(cfg.DatabaseURL)
+		}
+		var created bool
+		if key, created, err = secretbox.LoadOrCreateKeyFile(path); err != nil {
+			st.Close()
+			return nil, fmt.Errorf("schlüsseldatei: %w", err)
+		}
+		if created {
+			log.Warn("neuer Schlüssel für gespeicherte Geheimnisse angelegt – mit sichern, ohne ihn sind TOTP-, BitLocker-, Proxmox- und Alarmkanal-Geheimnisse verloren", "datei", path)
+		}
+	}
+	b, err := secretbox.New(key)
+	if err != nil {
+		st.Close()
+		return nil, err
+	}
+	store.SetSecretBox(b)
+	n, err := st.EncryptExistingSecrets(context.Background())
+	if err != nil {
+		st.Close()
+		return nil, fmt.Errorf("gespeicherte geheimnisse: %w", err)
+	}
+	if n > 0 {
+		log.Info("gespeicherte Geheimnisse verschlüsselt", "anzahl", n)
+	}
+	return st, nil
+}
+
+// defaultSecretKeyPath: secret.key neben der SQLite-Datei, sonst im Arbeitsverzeichnis.
+func defaultSecretKeyPath(dbURL string) string {
+	if p, ok := strings.CutPrefix(dbURL, "sqlite://"); ok && p != "" && p != ":memory:" {
+		if i := strings.IndexByte(p, '?'); i >= 0 {
+			p = p[:i]
+		}
+		return filepath.Join(filepath.Dir(p), "secret.key")
+	}
+	return "secret.key"
 }

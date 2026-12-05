@@ -12,7 +12,7 @@ import { FleetVulnerabilities } from "./FleetVulnerabilities";
 import { NetworkScan } from "./NetworkScan";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
-import type { SecuritySummary } from "../types";
+import type { SecuritySummary, VersionInfo } from "../types";
 
 type ModalKey = "groups" | "settings" | "account" | "bulk" | "vulns" | "netscan";
 
@@ -54,12 +54,27 @@ export function Layout({ children }: { children: ReactNode }) {
     enabled: hasPerm("page.devices"), refetchInterval: 30000,
   });
   const openIncidents = secSummary?.open_incidents ?? 0;
+  const { data: ver } = useQuery({
+    queryKey: ["version"], queryFn: () => api.get<VersionInfo>("/version"),
+    staleTime: 60 * 60 * 1000, refetchInterval: 60 * 60 * 1000,
+  });
 
   return (
     <div className="app">
       <header className="topbar">
         <div className="brand">
           <span className="brand-mark">▣</span> Roster
+          {ver?.version && (
+            <span className="brand-version" title={ver.latest ? t("Neuestes Release: {v}", { v: ver.latest }) : undefined}>
+              {/^\d/.test(ver.version) ? "v" + ver.version : ver.version}
+            </span>
+          )}
+          {ver?.outdated && ver.latest && (
+            <a className="brand-update" href={ver.latest_url} target="_blank" rel="noreferrer"
+              title={t("Neuere Version auf GitHub: {v}", { v: ver.latest })}>
+              {t("Update: v{v}", { v: ver.latest })}
+            </a>
+          )}
         </div>
         <nav className="topnav">
           {hasPerm("page.dashboard") && <NavLink to="/dashboard">{t("Übersicht")}</NavLink>}

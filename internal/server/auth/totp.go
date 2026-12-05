@@ -44,17 +44,24 @@ func totpAt(secret string, counter uint64) (string, bool) {
 
 // VerifyTOTP prüft einen Code gegen das Secret mit ±1 Zeitfenster (Uhr-Drift).
 func VerifyTOTP(secret, code string) bool {
+	_, ok := VerifyTOTPStep(secret, code)
+	return ok
+}
+
+// VerifyTOTPStep prüft wie VerifyTOTP und liefert das passende Zeitfenster – damit der
+// Aufrufer einen schon benutzten Code ablehnen kann (Wiederverwendung).
+func VerifyTOTPStep(secret, code string) (uint64, bool) {
 	code = strings.TrimSpace(code)
 	if len(code) != totpDigits {
-		return false
+		return 0, false
 	}
 	counter := uint64(time.Now().Unix() / totpPeriod)
 	for _, c := range []uint64{counter - 1, counter, counter + 1} {
 		if want, ok := totpAt(secret, c); ok && subtle.ConstantTimeCompare([]byte(want), []byte(code)) == 1 {
-			return true
+			return c, true
 		}
 	}
-	return false
+	return 0, false
 }
 
 // OTPAuthURL liefert die otpauth://-URI für QR-Codes in Authenticator-Apps.

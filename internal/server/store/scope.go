@@ -1,6 +1,10 @@
 package store
 
-import "context"
+import (
+	"context"
+	"database/sql"
+	"errors"
+)
 
 // Daten-Scope pro Benutzer (Kunden/Standorte). Keine Einträge = unbeschränkt.
 
@@ -105,4 +109,50 @@ func (s *Store) DeviceSiteID(ctx context.Context, deviceID string) (siteID strin
 		siteID = *sid
 	}
 	return siteID, true, nil
+}
+
+// ClientSiteIDs liefert die Standorte eines Kunden.
+func (s *Store) ClientSiteIDs(ctx context.Context, clientID string) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx, s.rebind(`SELECT id FROM sites WHERE client_id = ?`), clientID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
+}
+
+// NetworkAssetSiteID liefert den Standort eines Netzwerk-Assets (exists=false, wenn unbekannt).
+func (s *Store) NetworkAssetSiteID(ctx context.Context, assetID string) (siteID string, exists bool, err error) {
+	err = s.db.QueryRowContext(ctx, s.rebind(`SELECT site_id FROM network_assets WHERE id = ?`), assetID).Scan(&siteID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	return siteID, true, nil
+}
+
+// TargetOf liefert Zieltyp und -ID einer Richtlinien-Zuweisung (table=policy_assignments)
+// oder eines Wartungsfensters (table=maintenance_windows) – für Scope-Prüfungen beim Löschen.
+func (s *Store) TargetOf(ctx context.Context, table, id string) (targetType, targetID string, err error) {
+	switch table {
+	case "policy_assignments", "maintenance_windows":
+	default:
+		return "", "", errors.New("unbekannte tabelle")
+	}
+	err = s.db.QueryRowContext(ctx, s.rebind(`SELECT target_type, target_id FROM `+table+` WHERE id = ?`), id).
+		Scan(&targetType, &targetID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", "", ErrNotFound
+	}
+	return targetType, targetID, err
 }

@@ -164,6 +164,23 @@ func (s *Server) handleDeviceTerminal(w http.ResponseWriter, r *http.Request) {
 	c.SetReadLimit(1 << 20)
 	defer c.CloseNow()
 
+	// Terminal liegt außerhalb der Audit-Middleware (WebSocket, GET) – Öffnen und Ende
+	// samt Dauer hier protokollieren.
+	var uid, uname string
+	if u := userFrom(r.Context()); u != nil {
+		uid, uname = u.ID, u.Username
+	}
+	detail := "shell=" + shell + "; runas=" + runas
+	if shell == "" {
+		detail = "runas=" + runas
+	}
+	opened := time.Now()
+	s.logAuditDetail(r, uid, uname, "Terminal geöffnet", detail, http.StatusSwitchingProtocols)
+	defer func() {
+		s.logAuditDetail(r, uid, uname, "Terminal beendet",
+			detail+"; dauer="+time.Since(opened).Round(time.Second).String(), http.StatusOK)
+	}()
+
 	ctx := r.Context()
 	sessID := newSessionID()
 	sess := &termSession{

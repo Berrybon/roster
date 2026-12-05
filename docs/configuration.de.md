@@ -14,6 +14,10 @@ schlägt Datei, Datei schlägt Defaults). Die wichtigsten Einstellungen:
 | `ROSTER_RESULT_RETENTION_DAYS` | Aufbewahrung der Historie (Standard `30`; `0` = unbegrenzt) |
 | `ROSTER_CHECK_HISTORY_DAYS` | Aufbewahrung des Check-Verlaufs (ein Messwert pro Checkin) (Standard `10`; `0` = unbegrenzt) |
 | `ROSTER_TLS_CERT` / `ROSTER_TLS_KEY` | TLS direkt ausliefern (statt über einen Proxy) |
+| `ROSTER_TRUSTED_PROXIES` | Proxy-Adressen (CIDR/IP), deren `X-Forwarded-*`-Header geglaubt werden (Standard: Loopback + private Netze) |
+| `ROSTER_INTERNAL_TARGETS` | Interne Netze, die Nicht-Admins als Ziel von Alarmkanälen nutzen und die der Außen-Test erreichen darf |
+| `ROSTER_UPDATE_CHECK` | Neuestes Release bei GitHub abfragen (höchstens alle 6 h) und in der Oberfläche neben der Version „Update“ anzeigen (Standard `true`) |
+| `ROSTER_SECRET_KEY_FILE` / `ROSTER_SECRET_KEY` | Schlüssel für gespeicherte Geheimnisse (Standard: `secret.key` neben der SQLite-Datei, beim ersten Start erzeugt) – **mit sichern** |
 
 !!! info "Alte Env-Namen"
     Ältere `PCINV_*`-Variablen (aus der Zeit vor der Umbenennung in Roster) werden weiterhin

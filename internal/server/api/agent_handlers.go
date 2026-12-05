@@ -46,7 +46,7 @@ func (s *Server) handleEnroll(w http.ResponseWriter, r *http.Request) {
 	agentToken := auth.GenerateToken()
 	device := &model.Device{
 		ID:        store.NewID(),
-		Hostname:  req.Hostname,
+		Hostname:  cleanHostname(req.Hostname),
 		OS:        req.OS,
 		OSVersion: req.OSVersion,
 		SiteID:    siteID,
@@ -56,7 +56,7 @@ func (s *Server) handleEnroll(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	s.log.Info("agent enrolled", "device_id", device.ID, "hostname", req.Hostname)
+	s.log.Info("agent enrolled", "device_id", device.ID, "hostname", device.Hostname)
 	s.writeJSON(w, http.StatusOK, shared.EnrollResponse{
 		AgentID:    device.ID,
 		AgentToken: agentToken,
@@ -72,6 +72,7 @@ func (s *Server) handleCheckin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	before := time.Now()
+	req.Inventory.Hostname = cleanHostname(req.Inventory.Hostname)
 	if err := s.store.UpdateInventory(r.Context(), device.ID, req.Inventory); err != nil {
 		s.mapStoreErr(w, err)
 		return
@@ -513,4 +514,21 @@ func (s *Server) notifyCheckEvents(ctx context.Context, device *model.Device, no
 			s.log.Warn("ereignisse als benachrichtigt markieren", "err", err)
 		}
 	}
+}
+
+// cleanHostname entfernt Steuerzeichen (CR/LF, Tab …) aus einem vom Agent gemeldeten
+// Hostnamen und begrenzt die Länge. Der Name landet in Mail-Betreffs, Logs und der UI –
+// ein Name mit Zeilenumbruch könnte sonst Mail-Header einschleusen.
+func cleanHostname(h string) string {
+	h = strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f || r == 0x2028 || r == 0x2029 {
+			return -1
+		}
+		return r
+	}, h)
+	h = strings.TrimSpace(h)
+	if len(h) > 253 {
+		h = strings.ToValidUTF8(h[:253], "")
+	}
+	return h
 }

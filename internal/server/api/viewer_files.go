@@ -19,18 +19,28 @@ import (
 // fileCapTTL ist die (gleitende) Lebensdauer einer Datei-Capability des nativen
 // Viewers. Bewusst von der VNC-Session entkoppelt (die nach remoteSessionTTL aus
 // der Session-Map entfernt wird), damit der Dateimanager auch in langen Sitzungen
-// funktioniert. Jede Nutzung verlängert die Frist.
-const fileCapTTL = 30 * time.Minute
+// funktioniert. Jede Nutzung verlängert die Frist – aber nie über fileCapMaxAge.
+const (
+	fileCapTTL    = 30 * time.Minute
+	fileCapMaxAge = 12 * time.Hour // feste Obergrenze ab Ausstellung
+)
 
 type fileCap struct {
 	deviceID string
 	user     string // wer die Fernsteuerung gestartet hat (für das Audit-Log)
+	userID   string
+	// Zugang, mit dem /remote/start aufgerufen wurde (Session-Cookie oder API-Token).
+	// Das Datei-Token gilt nur, solange dieser Zugang gilt: Abmelden, Widerruf,
+	// Passwortwechsel, Löschen oder Herabstufen des Nutzers beenden es.
+	credKind string // "session" | "token" | "" (nur Tests)
+	credHash string
+	created  time.Time
 	expiry   time.Time
 }
 
 // fileCapHub bildet ein Viewer-Datei-Token auf ein Gerät ab. Das Token ist eine
 // hochentropische 128-bit-Capability (newSessionID), die nur ein Admin via
-// /remote/start erhält – daher genügt der Map-Lookup als Prüfung.
+// /remote/start erhält; viewerFileAuth prüft zusätzlich den ausstellenden Zugang.
 type fileCapHub struct {
 	mu   sync.Mutex
 	caps map[string]fileCap
@@ -42,11 +52,13 @@ func newFileCapHub() *fileCapHub {
 	return h
 }
 
-func (h *fileCapHub) add(token, deviceID string) { h.addFor(token, deviceID, "") }
+func (h *fileCapHub) add(token, deviceID string) { h.put(token, fileCap{deviceID: deviceID}) }
 
-func (h *fileCapHub) addFor(token, deviceID, user string) {
+func (h *fileCapHub) put(token string, c fileCap) {
+	now := time.Now()
+	c.created, c.expiry = now, now.Add(fileCapTTL)
 	h.mu.Lock()
-	h.caps[token] = fileCap{deviceID: deviceID, user: user, expiry: time.Now().Add(fileCapTTL)}
+	h.caps[token] = c
 	h.mu.Unlock()
 }
 
@@ -57,20 +69,45 @@ func (h *fileCapHub) userOf(token string) string {
 	return h.caps[token].user
 }
 
-// resolve liefert die Geräte-ID zum Token und verlängert die Frist (sliding TTL).
+// get liefert die Capability ohne die Frist zu verlängern.
+func (h *fileCapHub) get(token string) (fileCap, bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	c, ok := h.caps[token]
+	return c, ok
+}
+
+func (h *fileCapHub) revoke(token string) {
+	h.mu.Lock()
+	delete(h.caps, token)
+	h.mu.Unlock()
+}
+
+// resolve liefert die Geräte-ID zum Token und verlängert die Frist (sliding TTL,
+// gedeckelt durch fileCapMaxAge).
 func (h *fileCapHub) resolve(token string) (string, bool) {
+	c, ok := h.resolveCap(token)
+	return c.deviceID, ok
+}
+
+func (h *fileCapHub) resolveCap(token string) (fileCap, bool) {
 	if token == "" {
-		return "", false
+		return fileCap{}, false
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	c, ok := h.caps[token]
-	if !ok || time.Now().After(c.expiry) {
-		return "", false
+	now := time.Now()
+	if !ok || now.After(c.expiry) || (!c.created.IsZero() && now.Sub(c.created) > fileCapMaxAge) {
+		delete(h.caps, token)
+		return fileCap{}, false
 	}
-	c.expiry = time.Now().Add(fileCapTTL)
+	c.expiry = now.Add(fileCapTTL)
+	if !c.created.IsZero() && c.expiry.After(c.created.Add(fileCapMaxAge)) {
+		c.expiry = c.created.Add(fileCapMaxAge)
+	}
 	h.caps[token] = c
-	return c.deviceID, true
+	return c, true
 }
 
 func (h *fileCapHub) gc() {
@@ -87,23 +124,57 @@ func (h *fileCapHub) gc() {
 	}
 }
 
-// auth prüft das Viewer-Token (Bearer-Header oder ?token=) und stellt sicher, dass
-// es zum Gerät der URL passt. Liefert die Geräte-ID oder schreibt 401/403.
-func (s *Server) viewerFileAuth(w http.ResponseWriter, r *http.Request) (string, bool) {
+func viewerToken(r *http.Request) string {
 	tok := bearerToken(r)
 	if tok == "" {
 		tok = r.URL.Query().Get("token")
 	}
-	devID, ok := s.fileCaps.resolve(tok)
+	return tok
+}
+
+// credentialStillValid: der Zugang, mit dem das Token ausgestellt wurde, ist noch
+// gültig und gehört weiterhin einem Admin (dem ursprünglichen Nutzer).
+func (s *Server) credentialStillValid(ctx context.Context, c fileCap) bool {
+	var (
+		u   *model.User
+		err error
+	)
+	switch c.credKind {
+	case "session":
+		u, err = s.store.UserBySession(ctx, c.credHash)
+	case "token":
+		u, err = s.store.UserByAPIToken(ctx, c.credHash)
+	default:
+		return c.userID == "" // nur in Tests ohne Zugang ausgestellt
+	}
+	return err == nil && u != nil && u.ID == c.userID && u.Role == model.RoleAdmin
+}
+
+// auth prüft das Viewer-Token (Bearer-Header oder ?token=), den ausstellenden Zugang
+// und dass es zum Gerät der URL passt. Liefert die Geräte-ID oder schreibt 401/403.
+func (s *Server) viewerFileAuth(w http.ResponseWriter, r *http.Request) (string, bool) {
+	tok := viewerToken(r)
+	c, ok := s.fileCaps.resolveCap(tok)
+	if ok && !s.credentialStillValid(r.Context(), c) {
+		s.fileCaps.revoke(tok)
+		ok = false
+	}
 	if !ok {
 		s.writeErr(w, http.StatusUnauthorized, "viewer-token ungültig oder abgelaufen")
 		return "", false
 	}
-	if devID != chi.URLParam(r, "id") {
+	if c.deviceID != chi.URLParam(r, "id") {
 		s.writeErr(w, http.StatusForbidden, "token gilt nicht für dieses Gerät")
 		return "", false
 	}
-	return devID, true
+	return c.deviceID, true
+}
+
+// viewerAudit protokolliert eine Dateiaktion des nativen Viewers über HTTP im Namen
+// des Nutzers, der die Fernsteuerung gestartet hat.
+func (s *Server) viewerAudit(r *http.Request, action string, status int) {
+	c, _ := s.fileCaps.get(viewerToken(r))
+	s.logAudit(r, c.userID, c.user, action, status)
 }
 
 // handleViewerBrowse reiht – wie die Web-UI – eine Verzeichnisauflistung ein.
@@ -124,6 +195,7 @@ func (s *Server) handleViewerBrowse(w http.ResponseWriter, r *http.Request) {
 		s.mapStoreErr(w, err)
 		return
 	}
+	s.viewerAudit(r, "Dateien aufgelistet (Viewer): "+req.Path, http.StatusCreated)
 	s.writeJSON(w, http.StatusCreated, map[string]string{"command_id": id})
 }
 
@@ -149,6 +221,7 @@ func (s *Server) handleViewerReadFile(w http.ResponseWriter, r *http.Request) {
 		s.mapStoreErr(w, err)
 		return
 	}
+	s.viewerAudit(r, "Datei heruntergeladen (Viewer): "+req.Path, http.StatusCreated)
 	s.writeJSON(w, http.StatusCreated, map[string]string{"command_id": id})
 }
 
@@ -179,6 +252,7 @@ func (s *Server) handleViewerWriteFile(w http.ResponseWriter, r *http.Request) {
 		s.mapStoreErr(w, err)
 		return
 	}
+	s.viewerAudit(r, fmt.Sprintf("Datei hochgeladen (Viewer): %s (%s)", path, humanBytes(size)), http.StatusCreated)
 	s.writeJSON(w, http.StatusCreated, map[string]string{"command_id": id})
 }
 
@@ -204,6 +278,7 @@ func (s *Server) handleViewerMkdir(w http.ResponseWriter, r *http.Request) {
 		s.mapStoreErr(w, err)
 		return
 	}
+	s.viewerAudit(r, "Ordner angelegt (Viewer): "+req.Path, http.StatusCreated)
 	s.writeJSON(w, http.StatusCreated, map[string]string{"command_id": id})
 }
 
@@ -229,6 +304,7 @@ func (s *Server) handleViewerDelete(w http.ResponseWriter, r *http.Request) {
 		s.mapStoreErr(w, err)
 		return
 	}
+	s.viewerAudit(r, "Gelöscht (Viewer): "+req.Path, http.StatusCreated)
 	s.writeJSON(w, http.StatusCreated, map[string]string{"command_id": id})
 }
 

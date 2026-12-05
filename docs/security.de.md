@@ -13,8 +13,18 @@ Roster ist dafür gebaut, sicher im Internet erreichbar zu sein.
 
 - Ein Admin stellt ein **kurzlebiges Enrollment-Token** aus. Beim ersten Start tauscht der
   Agent es gegen ein eindeutiges **Agent-Token pro Gerät**.
+- Enrollment-Tokens laufen immer ab (Standard 24 Stunden, höchstens ein Jahr) und lassen sich
+  auf eine Anzahl Nutzungen begrenzen; die Zählung ist atomar.
+- Nach dem Enrollment **entfernt der Agent das Enrollment-Token aus seiner Konfiguration** und
+  beschränkt Konfiguration, State (Agent-Token) und Log auf root bzw. unter Windows auf SYSTEM
+  und Administratoren.
 - Tokens werden **gehasht** gespeichert (SHA-256); ein Agent-Token lässt sich pro Gerät
   widerrufen.
+- Geheimnisse, die der Server im Klartext braucht (TOTP-Secrets, BitLocker-Wiederherstellungs-
+  schlüssel, Proxmox-Token-Secrets, Zugangsdaten von Alarmkanälen), liegen **verschlüsselt**
+  (AES-256-GCM) in der Datenbank. Der Schlüssel liegt außerhalb (`secret.key` neben der
+  SQLite-Datei oder `ROSTER_SECRET_KEY[_FILE]`) und gehört separat gesichert – ohne ihn sind
+  diese Geheimnisse verloren; mit einem unpassenden Schlüssel startet der Server nicht.
 
 ## Konten
 
@@ -49,7 +59,12 @@ Roster ist dafür gebaut, sicher im Internet erreichbar zu sein.
 
 ## Audit
 
-- Ein **Audit-Log** protokolliert jede ändernde Aktion (wer, was, wann, Quell-IP).
+- Ein **Audit-Log** protokolliert jede ändernde Aktion (wer, was, wann, Quell-IP) samt **Gerät**
+  und Details wie dem Skript (mit Namen) oder dem Zielpfad – nie Passwörter, Tokens oder
+  Konfigurationen. Terminal-Sitzungen (Öffnen/Ende mit Dauer), Fernsteuerung und
+  Dateiübertragungen sind enthalten; jeder eingereihte Befehl speichert den auslösenden Nutzer.
+  Das Log lässt sich nach Nutzer, Gerät oder Text filtern und bis zur Aufbewahrungsgrenze
+  zurückblättern.
 - Fernsitzungen werden auditiert und können eine **Zustimmung am Gerät** erfordern.
 
 ## Fernsitzungen

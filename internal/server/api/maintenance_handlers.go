@@ -41,6 +41,9 @@ func (s *Server) handleCreateMaintenance(w http.ResponseWriter, r *http.Request)
 		s.writeErr(w, http.StatusBadRequest, "target_id fehlt")
 		return
 	}
+	if s.denyTarget(w, r, req.TargetType, req.TargetID) {
+		return
+	}
 	if !req.EndsAt.After(req.StartsAt) {
 		s.writeErr(w, http.StatusBadRequest, "Ende muss nach dem Beginn liegen")
 		return
@@ -57,6 +60,9 @@ func (s *Server) handleCreateMaintenance(w http.ResponseWriter, r *http.Request)
 }
 
 func (s *Server) handleDeleteMaintenance(w http.ResponseWriter, r *http.Request) {
+	if s.denyStoredTarget(w, r, "maintenance_windows") {
+		return
+	}
 	if err := s.store.DeleteMaintenanceWindow(r.Context(), chi.URLParam(r, "id")); err != nil {
 		s.mapStoreErr(w, err)
 		return

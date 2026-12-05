@@ -6,15 +6,51 @@ import (
 	"crypto/tls"
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http"
 	"net/smtp"
 	"net/url"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/boonkerz/roster/internal/server/netguard"
 )
 
-var httpClient = &http.Client{Timeout: 15 * time.Second}
+// httpClient weist link-local-/Metadaten-/Multicast-Ziele beim Verbindungsaufbau ab
+// (netguard.SafeControl) – auch wenn ein Webhook-Name nachträglich umgebogen wird.
+var httpClient = &http.Client{
+	Timeout: 15 * time.Second,
+	Transport: &http.Transport{
+		Proxy:               http.ProxyFromEnvironment,
+		DialContext:         (&net.Dialer{Timeout: 10 * time.Second, Control: netguard.SafeControl}).DialContext,
+		TLSHandshakeTimeout: 10 * time.Second,
+	},
+}
+
+// TargetHost liefert den Host, an den ein Kanal sendet ("" = fester, öffentlicher Dienst).
+func TargetHost(typ string, cfg map[string]string) string {
+	switch typ {
+	case "email":
+		return strings.TrimSpace(cfg["host"])
+	case "webhook":
+		if u, err := url.Parse(strings.TrimSpace(cfg["url"])); err == nil {
+			return u.Hostname()
+		}
+	case "ntfy":
+		srv := strings.TrimSpace(cfg["server"])
+		if srv == "" {
+			return ""
+		}
+		if !strings.Contains(srv, "://") {
+			srv = "https://" + srv
+		}
+		if u, err := url.Parse(srv); err == nil {
+			return u.Hostname()
+		}
+	}
+	return ""
+}
 
 // --- E-Mail (SMTP) ---
 
@@ -24,8 +60,8 @@ func (emailProvider) Type() string  { return "email" }
 func (emailProvider) Label() string { return "E-Mail (SMTP)" }
 func (emailProvider) Fields() []Field {
 	return []Field{
-		{Key: "host", Label: "SMTP-Host", Type: "text", Required: true},
-		{Key: "port", Label: "Port", Type: "number", Help: "587 = STARTTLS, 465 = implizites TLS"},
+		{Key: "host", Label: "SMTP-Host", Type: "text", Required: true, Target: true},
+		{Key: "port", Label: "Port", Type: "number", Help: "587 = STARTTLS, 465 = implizites TLS", Target: true},
 		{Key: "user", Label: "Benutzer", Type: "text"},
 		{Key: "pass", Label: "Passwort", Type: "password"},
 		{Key: "from", Label: "Absender (From)", Type: "text"},
@@ -49,6 +85,13 @@ func (emailProvider) Send(_ context.Context, cfg map[string]string, n Notificati
 	to := splitList(cfg["recipient"])
 	msg := buildMessage(from, to, n.Subject, n.Body)
 	addr := fmt.Sprintf("%s:%d", host, port)
+	if addrs, err := netguard.Resolve(context.Background(), host); err == nil {
+		for _, a := range addrs {
+			if netguard.AlwaysBlocked(a) {
+				return fmt.Errorf("smtp-ziel %s gesperrt (link-local/multicast)", a)
+			}
+		}
+	}
 
 	var auth smtp.Auth
 	if cfg["user"] != "" {
@@ -95,12 +138,26 @@ func sendImplicitTLS(addr, host string, auth smtp.Auth, from string, to []string
 
 func buildMessage(from string, to []string, subject, body string) []byte {
 	var b bytes.Buffer
-	fmt.Fprintf(&b, "From: %s\r\n", from)
-	fmt.Fprintf(&b, "To: %s\r\n", strings.Join(to, ", "))
-	fmt.Fprintf(&b, "Subject: %s\r\n", subject)
+	fmt.Fprintf(&b, "From: %s\r\n", headerValue(from))
+	fmt.Fprintf(&b, "To: %s\r\n", headerValue(strings.Join(to, ", ")))
+	fmt.Fprintf(&b, "Subject: %s\r\n", headerValue(subject))
 	b.WriteString("MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n")
 	b.WriteString(body)
 	return b.Bytes()
+}
+
+// headerValue entfernt Zeilenumbrüche und Steuerzeichen aus einem Mail-Header-Wert,
+// damit z. B. ein Agent-Hostname mit CR/LF keine eigenen Header (Bcc: …) einschleust.
+func headerValue(v string) string {
+	return strings.Map(func(r rune) rune {
+		if r == '\r' || r == '\n' || r == '\t' {
+			return ' '
+		}
+		if r < 0x20 || r == 0x7f {
+			return -1
+		}
+		return r
+	}, v)
 }
 
 // --- Generischer Webhook ---
@@ -187,7 +244,7 @@ func (ntfyProvider) Type() string  { return "ntfy" }
 func (ntfyProvider) Label() string { return "ntfy" }
 func (ntfyProvider) Fields() []Field {
 	return []Field{
-		{Key: "server", Label: "Server", Type: "text", Help: "Standard: https://ntfy.sh"},
+		{Key: "server", Label: "Server", Type: "text", Help: "Standard: https://ntfy.sh", Target: true},
 		{Key: "topic", Label: "Topic", Type: "text", Required: true},
 		{Key: "token", Label: "Access-Token", Type: "password", Help: "optional (für geschützte Topics)"},
 	}

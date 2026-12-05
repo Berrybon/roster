@@ -960,7 +960,8 @@ type Command struct {
 	DeviceID  string     `json:"device_id"`
 	Type      string     `json:"type"`
 	Label     string     `json:"label"`
-	Status    string     `json:"status"` // pending | sent | done
+	Status    string     `json:"status"`               // pending | sent | done
+	CreatedBy string     `json:"created_by,omitempty"` // Nutzer, der den Befehl ausgelöst hat ("" = System)
 	CreatedAt time.Time  `json:"created_at"`
 	ExitCode  int        `json:"exit_code"`
 	Output    string     `json:"output,omitempty"`
@@ -1052,6 +1053,9 @@ type AuditEntry struct {
 	Path     string    `json:"path"`
 	Status   int       `json:"status"`
 	IP       string    `json:"ip,omitempty"`
+	DeviceID string    `json:"device_id,omitempty"`
+	Detail   string    `json:"detail,omitempty"`   // z. B. Skript, Zielpfad (aus Query/Body, ohne Geheimnisse)
+	Hostname string    `json:"hostname,omitempty"` // nur in Listen, aufgelöst
 }
 
 // DashboardSummary ist die aggregierte Übersicht über alle (nicht widerrufenen) Geräte.

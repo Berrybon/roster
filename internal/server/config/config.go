@@ -18,6 +18,12 @@ type Config struct {
 	Addr string `yaml:"addr"`
 	// DatabaseURL: "sqlite:///pfad/inventory.db" oder "postgres://user:pw@host/db".
 	DatabaseURL string `yaml:"database_url"`
+	// SecretKeyFile: Datei mit dem Schlüssel (32 Byte, base64) für die Verschlüsselung
+	// gespeicherter Geheimnisse (TOTP, BitLocker, Proxmox, Alarmkanäle). Leer = neben der
+	// SQLite-Datei „secret.key“ (bzw. ./secret.key), wird beim ersten Start erzeugt.
+	// Alternativ direkt per ROSTER_SECRET_KEY. Schlüssel verloren = Geheimnisse verloren.
+	SecretKeyFile string `yaml:"secret_key_file"`
+	SecretKey     string `yaml:"-"`
 	// TLSCert/TLSKey: Pfade zum Serverzertifikat. Leer => HTTP (nur für lokale Tests).
 	TLSCert string `yaml:"tls_cert"`
 	TLSKey  string `yaml:"tls_key"`
@@ -40,9 +46,19 @@ type Config struct {
 	SecureCookie bool `yaml:"secure_cookie"`
 	// Require2FA: alle Benutzer müssen Zwei-Faktor (TOTP) einrichten (Default true).
 	Require2FA bool `yaml:"require_2fa"`
+	// UpdateCheck: neuestes Release auf GitHub abfragen (höchstens alle 6 h) und in der
+	// Oberfläche anzeigen, ob eine neuere Version vorliegt (Default true).
+	UpdateCheck bool `yaml:"update_check"`
 	// BehindProxy: der Server läuft hinter einem TLS-terminierenden Reverse-Proxy.
 	// Dann bleibt SecureCookie aktiv, obwohl der Server selbst nur HTTP spricht.
 	BehindProxy bool `yaml:"behind_proxy"`
+	// TrustedProxies: Adressen/Netze (CIDR) des Reverse-Proxys. Nur Anfragen von dort
+	// dürfen X-Forwarded-* setzen; die Client-IP ist der rechteste X-Forwarded-For-Eintrag,
+	// der kein vertrauter Proxy ist. Leer = Loopback + private Netze (Docker-Bridge, LAN).
+	TrustedProxies []string `yaml:"trusted_proxies"`
+	// InternalTargets: interne Netze (CIDR/IP), die auch Nicht-Admins als Ziel von
+	// Alarmkanälen eintragen dürfen und die der Außen-Scan prüfen darf. Leer = keine.
+	InternalTargets []string `yaml:"internal_targets"`
 	// ExternalURL: von außen sichtbare Basis-URL (z.B. https://inventory.example.com).
 	// Wird für Install-Links/One-Liner genutzt; falls leer, aus der Anfrage abgeleitet.
 	ExternalURL string `yaml:"external_url"`
@@ -65,6 +81,7 @@ func Default() Config {
 		SeedAdminPassword:     "",
 		SecureCookie:          true,
 		Require2FA:            true,
+		UpdateCheck:           true,
 		ResultRetention:       30 * 24 * time.Hour,
 		CheckHistoryRetention: 10 * 24 * time.Hour,
 	}
@@ -147,11 +164,36 @@ func applyEnv(cfg *Config) {
 			cfg.CheckinInterval = d
 		}
 	}
+	if v := os.Getenv("ROSTER_UPDATE_CHECK"); v != "" {
+		cfg.UpdateCheck = v == "true" || v == "1"
+	}
 	if v := os.Getenv("ROSTER_REQUIRE_2FA"); v != "" {
 		cfg.Require2FA = v == "true" || v == "1"
 	}
 	if v := os.Getenv("ROSTER_BEHIND_PROXY"); v != "" {
 		cfg.BehindProxy = v == "true" || v == "1"
+	}
+	if v := os.Getenv("ROSTER_TRUSTED_PROXIES"); v != "" {
+		cfg.TrustedProxies = nil
+		for _, p := range strings.Split(v, ",") {
+			if p = strings.TrimSpace(p); p != "" {
+				cfg.TrustedProxies = append(cfg.TrustedProxies, p)
+			}
+		}
+	}
+	if v := os.Getenv("ROSTER_SECRET_KEY_FILE"); v != "" {
+		cfg.SecretKeyFile = v
+	}
+	if v := os.Getenv("ROSTER_SECRET_KEY"); v != "" {
+		cfg.SecretKey = v
+	}
+	if v := os.Getenv("ROSTER_INTERNAL_TARGETS"); v != "" {
+		cfg.InternalTargets = nil
+		for _, p := range strings.Split(v, ",") {
+			if p = strings.TrimSpace(p); p != "" {
+				cfg.InternalTargets = append(cfg.InternalTargets, p)
+			}
+		}
 	}
 	if v := os.Getenv("ROSTER_EXTERNAL_URL"); v != "" {
 		cfg.ExternalURL = v

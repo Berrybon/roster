@@ -2,7 +2,7 @@
 # Build-Kontext ist das Repo-Wurzelverzeichnis (siehe compose.yml: context: ..).
 
 # 1) Frontend bauen
-FROM node:20-alpine AS web
+FROM node:24-alpine AS web
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
@@ -30,8 +30,14 @@ RUN mkdir -p internal/server/agentdist/bin && \
 RUN CGO_ENABLED=0 go build -ldflags "-s -w -X main.version=$VERSION" -o /server ./cmd/server
 
 # 3) Laufzeit-Image
-FROM alpine:3.20
-RUN apk add --no-cache ca-certificates && mkdir -p /var/lib/roster
+FROM alpine:3.23
+# Läuft als „roster“ (uid 10001), nicht als root; der Entrypoint übernimmt beim Start
+# das Datenverzeichnis und wechselt dann per su-exec den Nutzer.
+RUN apk add --no-cache ca-certificates su-exec && \
+    addgroup -S -g 10001 roster && adduser -S -D -H -u 10001 -G roster -h /var/lib/roster roster && \
+    mkdir -p /var/lib/roster && chown roster:roster /var/lib/roster
 COPY --from=build /server /usr/local/bin/server
+COPY docker/server/entrypoint.sh /usr/local/bin/entrypoint.sh
 EXPOSE 8443
-ENTRYPOINT ["server", "run"]
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+CMD ["run"]

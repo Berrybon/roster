@@ -27,15 +27,15 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ steps.meta.outputs.tag }}
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version-file: go.mod
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '20'
 
@@ -81,8 +81,12 @@ jobs:
           { printf '%s\n\n---\n\n%s\n' "$en" "$de"; } > "$RUNNER_TEMP/notes.md"
           cat "$RUNNER_TEMP/notes.md"
 
+      # Prüfsummen aller Release-Dateien (sha256sum -c SHA256SUMS).
+      - name: Prüfsummen
+        run: cd dist && sha256sum -- * > "$RUNNER_TEMP/SHA256SUMS" && mv "$RUNNER_TEMP/SHA256SUMS" . && cat SHA256SUMS
+
       - name: Ans Release hängen
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
           body_path: ${{ runner.temp }}/notes.md
@@ -101,11 +105,11 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ steps.meta.outputs.tag }}
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version-file: go.mod
 
@@ -123,8 +127,11 @@ jobs:
           cp internal/server/traydist/bin/roster-tray-darwin-arm64.zip     dist/roster-tray-darwin-arm64.zip
           ls -la dist
 
+      - name: Prüfsummen
+        run: cd dist && shasum -a 256 -- * > "$RUNNER_TEMP/SHA256SUMS-darwin" && mv "$RUNNER_TEMP/SHA256SUMS-darwin" . && cat SHA256SUMS-darwin
+
       - name: Ans Release hängen
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
           files: dist/*

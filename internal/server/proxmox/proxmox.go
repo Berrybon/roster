@@ -71,7 +71,7 @@ func (c *Client) ListGuests(ctx context.Context) ([]Guest, error) {
 	defer resp.Body.Close()
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("proxmox %d: %s", resp.StatusCode, snippet(body))
+		return nil, fmt.Errorf("proxmox: HTTP-Status %d", resp.StatusCode)
 	}
 	var out struct {
 		Data []struct {
@@ -114,17 +114,11 @@ func (c *Client) Reboot(ctx context.Context, node, gtype string, vmid int) error
 		return err
 	}
 	defer resp.Body.Close()
-	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<20))
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("proxmox reboot %d: %s", resp.StatusCode, snippet(body))
+		// Kein Antwortinhalt im Fehler: er landet beim Nutzer, und eine falsch (oder
+		// absichtlich) gesetzte URL würde sonst fremde interne Seiten auslesbar machen.
+		return fmt.Errorf("proxmox reboot: HTTP-Status %d", resp.StatusCode)
 	}
 	return nil
-}
-
-func snippet(b []byte) string {
-	s := strings.TrimSpace(string(b))
-	if len(s) > 200 {
-		s = s[:200]
-	}
-	return s
 }

@@ -31,8 +31,15 @@ func (s *Server) handleStartNetworkScan(w http.ResponseWriter, r *http.Request) 
 		s.writeErr(w, http.StatusBadRequest, "cidr und site_id erforderlich")
 		return
 	}
-	// "server" = der Inventory-Server scannt selbst (wenn er im Segment hängt).
+	if s.denySite(w, r, req.SiteID) {
+		return
+	}
+	// "server" = der Inventory-Server scannt selbst (wenn er im Segment hängt) – nur
+	// Admins: der Server steht im internen Netz und gehört keinem Standort.
 	if req.DeviceID == "server" {
+		if s.denyNonAdmin(w, r) {
+			return
+		}
 		ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 		defer cancel()
 		hosts, err := netscan.Scan(ctx, req.CIDR)
@@ -50,6 +57,9 @@ func (s *Server) handleStartNetworkScan(w http.ResponseWriter, r *http.Request) 
 	}
 	if req.DeviceID == "" {
 		s.writeErr(w, http.StatusBadRequest, "device_id erforderlich")
+		return
+	}
+	if s.denyDevice(w, r, req.DeviceID) {
 		return
 	}
 	id, err := s.queueCommand(r.Context(), req.DeviceID, "network_scan", "Netzwerk-Scan "+req.CIDR,
@@ -77,6 +87,9 @@ func (s *Server) handleSNMPPrinter(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.DeviceID == "server" {
+		if s.denyNonAdmin(w, r) {
+			return
+		}
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
 		info, err := snmp.Query(ctx, req.IP, req.Community)
@@ -89,6 +102,9 @@ func (s *Server) handleSNMPPrinter(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.DeviceID == "" {
 		s.writeErr(w, http.StatusBadRequest, "device_id erforderlich")
+		return
+	}
+	if s.denyDevice(w, r, req.DeviceID) {
 		return
 	}
 	id, err := s.queueCommand(r.Context(), req.DeviceID, "snmp_query", "SNMP-Abfrage "+req.IP,
@@ -143,6 +159,9 @@ func (s *Server) handleDeviceSNMP(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleListSiteAssets(w http.ResponseWriter, r *http.Request) {
+	if s.denySite(w, r, chi.URLParam(r, "id")) {
+		return
+	}
 	assets, err := s.store.NetworkAssetsForSite(r.Context(), chi.URLParam(r, "id"))
 	if err != nil {
 		s.mapStoreErr(w, err)
@@ -161,6 +180,9 @@ func (s *Server) handleSetAssetNote(w http.ResponseWriter, r *http.Request) {
 	if !s.decodeJSON(w, r, &req) {
 		return
 	}
+	if s.denyAsset(w, r, chi.URLParam(r, "id")) {
+		return
+	}
 	if err := s.store.SetNetworkAssetNote(r.Context(), chi.URLParam(r, "id"), req.Note); err != nil {
 		s.mapStoreErr(w, err)
 		return
@@ -170,6 +192,9 @@ func (s *Server) handleSetAssetNote(w http.ResponseWriter, r *http.Request) {
 
 // handleAdoptAsset übernimmt ein Asset als nicht verwaltetes Gerät.
 func (s *Server) handleAdoptAsset(w http.ResponseWriter, r *http.Request) {
+	if s.denyAsset(w, r, chi.URLParam(r, "id")) {
+		return
+	}
 	id, err := s.store.AdoptNetworkAsset(r.Context(), chi.URLParam(r, "id"))
 	if err != nil {
 		s.mapStoreErr(w, err)
@@ -180,6 +205,9 @@ func (s *Server) handleAdoptAsset(w http.ResponseWriter, r *http.Request) {
 
 // handleAdoptAllAssets übernimmt alle noch nicht verwalteten Assets einer Site.
 func (s *Server) handleAdoptAllAssets(w http.ResponseWriter, r *http.Request) {
+	if s.denySite(w, r, chi.URLParam(r, "id")) {
+		return
+	}
 	n, err := s.store.AdoptAllForSite(r.Context(), chi.URLParam(r, "id"))
 	if err != nil {
 		s.mapStoreErr(w, err)
@@ -189,6 +217,9 @@ func (s *Server) handleAdoptAllAssets(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleDeleteAsset(w http.ResponseWriter, r *http.Request) {
+	if s.denyAsset(w, r, chi.URLParam(r, "id")) {
+		return
+	}
 	if err := s.store.DeleteNetworkAsset(r.Context(), chi.URLParam(r, "id")); err != nil {
 		s.mapStoreErr(w, err)
 		return

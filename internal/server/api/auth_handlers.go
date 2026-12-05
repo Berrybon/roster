@@ -25,8 +25,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	if !s.decodeJSON(w, r, &req) {
 		return
 	}
-	keys := s.loginKeys(r, req.Username)
-	if s.tooMany(w, keys...) {
+	if s.tooMany(w, s.loginKeys(r, req.Username)...) || s.userBlocked(w, req.Username) {
 		return
 	}
 	if !s.acquirePasswordSlot(w) {
@@ -38,9 +37,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		// keine Nutzernamen verrät.
 		_, _ = auth.VerifyPassword(req.Password, dummyPasswordHash)
 		s.releasePasswordSlot()
-		for _, k := range keys {
-			s.limiter.fail(k)
-		}
+		s.failLogin(r, req.Username)
 		s.logAudit(r, "", req.Username, "Anmeldung fehlgeschlagen", http.StatusUnauthorized)
 		s.writeErr(w, http.StatusUnauthorized, "ungültige anmeldedaten")
 		return
@@ -48,16 +45,12 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	ok, err := auth.VerifyPassword(req.Password, user.PasswordHash)
 	s.releasePasswordSlot()
 	if err != nil || !ok {
-		for _, k := range keys {
-			s.limiter.fail(k)
-		}
+		s.failLogin(r, req.Username)
 		s.logAudit(r, user.ID, req.Username, "Anmeldung fehlgeschlagen", http.StatusUnauthorized)
 		s.writeErr(w, http.StatusUnauthorized, "ungültige anmeldedaten")
 		return
 	}
-	for _, k := range keys {
-		s.limiter.reset(k)
-	}
+	s.resetLogin(r, req.Username)
 
 	// Hat der Benutzer 2FA aktiv, zuerst den zweiten Faktor verlangen (keine Session).
 	if user.TOTPEnabled {
@@ -98,7 +91,10 @@ func (s *Server) startSession(w http.ResponseWriter, r *http.Request, user *mode
 	// Effektive Rechte für die direkte Login-Antwort berechnen (kein requireUser davor).
 	var customPerms []string
 	if user.Role != model.RoleAdmin && user.CustomRoleID != "" {
-		customPerms, _ = s.store.CustomRolePermissions(r.Context(), user.CustomRoleID)
+		var perr error
+		if customPerms, perr = s.store.CustomRolePermissions(r.Context(), user.CustomRoleID); perr != nil || customPerms == nil {
+			customPerms = []string{} // fail closed wie requireUser
+		}
 	}
 	user.Permissions = model.EffectivePermissions(user, customPerms)
 	s.logAudit(r, user.ID, user.Username, "Anmeldung", http.StatusOK)
@@ -185,5 +181,18 @@ func (s *Server) handleChangePassword(w http.ResponseWriter, r *http.Request) {
 		s.mapStoreErr(w, err)
 		return
 	}
+	// Alle anderen Sessions und sämtliche API-Tokens beenden – wer das alte Passwort
+	// oder eine geklaute Session hatte, ist damit draußen. Die eigene Session bleibt.
+	if err := s.store.RevokeUserAccess(r.Context(), u.ID, currentSessionHash(r)); err != nil {
+		s.log.Error("zugänge nach passwortänderung widerrufen", "user", u.Username, "err", err)
+	}
 	s.writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+// currentSessionHash liefert den Hash des Session-Cookies der Anfrage ("" ohne Cookie).
+func currentSessionHash(r *http.Request) string {
+	if c, err := r.Cookie(sessionCookie); err == nil && c.Value != "" {
+		return auth.HashToken(c.Value)
+	}
+	return ""
 }

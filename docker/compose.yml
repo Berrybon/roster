@@ -52,6 +52,7 @@ services:
       # TLS für die Entwicklung: selbstsigniertes Zertifikat, das der Server beim
       # ersten Start erzeugt und in den geteilten Ordner schreibt (Agents pinnen es).
       ROSTER_TLS_SELFSIGNED: "true"
+      ROSTER_RUN_AS_ROOT: "true"   # schreibt das Zertifikat in ein Host-Verzeichnis (/certs)
       ROSTER_TLS_CERT: "/certs/cert.pem"
       ROSTER_TLS_KEY: "/certs/key.pem"
       ROSTER_TLS_HOSTS: "inventory-host,localhost,127.0.0.1,172.19.0.11"

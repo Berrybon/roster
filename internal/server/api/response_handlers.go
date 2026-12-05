@@ -91,6 +91,9 @@ func (s *Server) handleAddResponse(w http.ResponseWriter, r *http.Request) {
 	if !s.decodeJSON(w, r, &req) {
 		return
 	}
+	if s.denyScripts(w, r, &req.ScriptID) {
+		return
+	}
 	rule := model.PolicyResponse{PolicyID: chi.URLParam(r, "id")}
 	if err := req.apply(&rule); err != nil {
 		s.writeErr(w, http.StatusBadRequest, err.Error())
@@ -106,6 +109,9 @@ func (s *Server) handleAddResponse(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleUpdateResponse(w http.ResponseWriter, r *http.Request) {
 	var req responseRequest
 	if !s.decodeJSON(w, r, &req) {
+		return
+	}
+	if s.denyScripts(w, r, &req.ScriptID) {
 		return
 	}
 	rule, err := s.store.GetResponse(r.Context(), chi.URLParam(r, "id"))

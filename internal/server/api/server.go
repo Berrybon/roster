@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"strings"
 	"sync"
 	"time"
@@ -16,24 +17,29 @@ import (
 
 	"github.com/boonkerz/roster/internal/server/config"
 	"github.com/boonkerz/roster/internal/server/model"
+	"github.com/boonkerz/roster/internal/server/netguard"
 	"github.com/boonkerz/roster/internal/server/store"
 )
 
 // Server bündelt Abhängigkeiten der HTTP-Handler.
 type Server struct {
-	store    *store.Store
-	cfg      config.Config
-	log      *slog.Logger
-	webFS    fs.FS           // gebautes React-Frontend (kann nil sein)
-	version  string          // Version der eingebetteten Agent-Binaries (für Auto-Update)
-	term     *termHub        // flüchtiger Zustand für Remote-Terminal-Sessions
-	files    *fileHub        // flüchtige Datei-Übertragungen
-	flowMu   sync.Mutex      // gestufter Ablauf-Rollout: nur ein Verteiler gleichzeitig
-	filePool *filePool       // direkte Datei-Sitzungen zu Agents (Web-Dateibrowser)
-	limiter  *attemptLimiter // Fehlversuche bei Anmeldung/Enrollment
-	pwSem    chan struct{}   // gleichzeitige argon2-Prüfungen
-	fileCaps *fileCapHub     // Datei-Capabilities des nativen Viewers (Token→Gerät)
-	router   http.Handler
+	proxyOnce     sync.Once
+	proxyPrefixes []netip.Prefix // vertraute Reverse-Proxys, siehe proxy.go
+	internalOnce  sync.Once
+	internalList  netguard.List // freigegebene interne Ziele (internal_targets)
+	store         *store.Store
+	cfg           config.Config
+	log           *slog.Logger
+	webFS         fs.FS           // gebautes React-Frontend (kann nil sein)
+	version       string          // Version der eingebetteten Agent-Binaries (für Auto-Update)
+	term          *termHub        // flüchtiger Zustand für Remote-Terminal-Sessions
+	files         *fileHub        // flüchtige Datei-Übertragungen
+	flowMu        sync.Mutex      // gestufter Ablauf-Rollout: nur ein Verteiler gleichzeitig
+	filePool      *filePool       // direkte Datei-Sitzungen zu Agents (Web-Dateibrowser)
+	limiter       *attemptLimiter // Fehlversuche bei Anmeldung/Enrollment
+	pwSem         chan struct{}   // gleichzeitige argon2-Prüfungen
+	fileCaps      *fileCapHub     // Datei-Capabilities des nativen Viewers (Token→Gerät)
+	router        http.Handler
 
 	secSumMu    sync.Mutex // schützt secSumCache (siehe securitySummary)
 	secSumCache map[string]secSumEntry
@@ -43,14 +49,17 @@ type Server struct {
 	responses     chan responseJob // Aufträge für den seriellen Reaktions-Worker (Sperren usw.)
 	imageVulnKick chan struct{}    // stößt den OSV-Abgleich der Container-Images an
 
-	tzMu   sync.RWMutex   // schützt den Zeitzonen-Cache (siehe timezone.go)
-	tzName string         // zuletzt gelesener IANA-Name aus app_settings
-	tzLoc  *time.Location // dazu aufgelöste Zone
+	tzMu        sync.RWMutex    // schützt den Zeitzonen-Cache (siehe timezone.go)
+	tzName      string          // zuletzt gelesener IANA-Name aus app_settings
+	tzLoc       *time.Location  // dazu aufgelöste Zone
+	userLimiter *attemptLimiter // kontoweite Fehlversuche über alle IPs (höhere Grenze)
+	totpSteps   *totpStepGuard  // verhindert die Wiederverwendung von TOTP-Codes
+	releases    *releaseChecker // neuestes GitHub-Release für die Versionsanzeige
 }
 
 // New erstellt den Server und registriert alle Routen.
 func New(st *store.Store, cfg config.Config, log *slog.Logger, webFS fs.FS, version string) *Server {
-	s := &Server{store: st, cfg: cfg, log: log, webFS: webFS, version: version, term: newTermHub(), files: newFileHub(spoolDirFor(cfg.DatabaseURL)), filePool: newFilePool(), limiter: newAttemptLimiter(10, 15*time.Minute, 15*time.Minute), pwSem: make(chan struct{}, 4), fileCaps: newFileCapHub(), responses: make(chan responseJob, 4096), imageVulnKick: make(chan struct{}, 1)}
+	s := &Server{store: st, cfg: cfg, log: log, webFS: webFS, version: version, term: newTermHub(), files: newFileHub(spoolDirFor(cfg.DatabaseURL)), filePool: newFilePool(), limiter: newAttemptLimiter(10, 15*time.Minute, 15*time.Minute), userLimiter: newAttemptLimiter(50, 15*time.Minute, 15*time.Minute), totpSteps: &totpStepGuard{}, releases: newReleaseChecker(), pwSem: make(chan struct{}, 4), fileCaps: newFileCapHub(), responses: make(chan responseJob, 4096), imageVulnKick: make(chan struct{}, 1)}
 	s.router = s.routes()
 	go s.responseWorker()
 	return s
@@ -130,6 +139,7 @@ func (s *Server) routes() http.Handler {
 				r.Use(s.audit) // ändernde Aktionen protokollieren
 				// Immer erlaubt – auch während der 2FA-Einrichtung:
 				r.Get("/auth/me", s.handleMe)
+				r.Get("/version", s.handleVersion)
 				r.Put("/auth/me/theme", s.handleSetTheme)
 				r.Get("/auth/me/prefs", s.handleGetUserPrefs)
 				r.Put("/auth/me/prefs/{key}", s.handleSetUserPref)
@@ -417,8 +427,9 @@ func (s *Server) routes() http.Handler {
 						r.Put("/settings/alert-channels/{id}", s.handleUpdateAlertChannel)
 						r.Delete("/settings/alert-channels/{id}", s.handleDeleteAlertChannel)
 						r.Post("/settings/alert-channels/{id}/test", s.handleTestAlertChannel)
-						r.Post("/proxmox/hosts", s.handleCreateProxmoxHost)
-						r.Delete("/proxmox/hosts/{id}", s.handleDeleteProxmoxHost)
+						// Proxmox-URLs zeigen ins interne Netz und tragen ein API-Token – nur Admins.
+						r.With(s.requireAdmin).Post("/proxmox/hosts", s.handleCreateProxmoxHost)
+						r.With(s.requireAdmin).Delete("/proxmox/hosts/{id}", s.handleDeleteProxmoxHost)
 						r.Post("/proxmox/hosts/{id}/reboot", s.handleRebootProxmoxGuest)
 						r.Put("/remote-consent", s.handleSetRemoteConsent)
 						r.Post("/software-packages", s.handleCreatePackage)

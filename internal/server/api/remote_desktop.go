@@ -5,13 +5,15 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"time"
 
 	"github.com/coder/websocket"
 	"github.com/go-chi/chi/v5"
 
-	"github.com/boonkerz/roster/internal/server/model"
+	"github.com/boonkerz/roster/internal/server/auth"
+
 	"github.com/boonkerz/roster/internal/shared"
 )
 
@@ -75,11 +77,18 @@ func (s *Server) handleRemoteStart(w http.ResponseWriter, r *http.Request) {
 	// Datei-Capability für den nativen Viewer – von der VNC-Session entkoppelt
 	// (die nach remoteSessionTTL aus der Map fliegt), damit der Dateimanager auch
 	// in langen Sitzungen weiterläuft.
-	var starter string
+	// An den Zugang gebunden, mit dem gestartet wurde (Cookie hat wie in requireUser
+	// Vorrang vor dem Bearer-Token): Abmelden/Widerruf beendet auch das Datei-Token.
+	fc := fileCap{deviceID: deviceID}
 	if u := userFrom(r.Context()); u != nil {
-		starter = u.Username
+		fc.user, fc.userID = u.Username, u.ID
 	}
-	s.fileCaps.addFor(viewerToken, deviceID, starter)
+	if h := currentSessionHash(r); h != "" {
+		fc.credKind, fc.credHash = "session", h
+	} else if t := bearerToken(r); t != "" {
+		fc.credKind, fc.credHash = "token", auth.HashToken(t)
+	}
+	s.fileCaps.put(viewerToken, fc)
 
 	// Sitzung aufräumen, falls die Browser-WS nie kommt (kein Leak).
 	go func() {
@@ -95,14 +104,12 @@ func (s *Server) handleRemoteStart(w http.ResponseWriter, r *http.Request) {
 		Type: "open_vnc", Session: sessID, Password: pass, Consent: consent, Monitor: monitor,
 	})
 
-	var uname string
-	if u := userFrom(r.Context()); u != nil {
-		uname = u.Username
+	consentNote := "unbeaufsichtigt"
+	if consent {
+		consentNote = "mit Bestätigung am Gerät"
 	}
-	_ = s.store.InsertAudit(r.Context(), model.AuditEntry{
-		TS: time.Now().UTC(), Username: uname, Action: "Fernsteuerung gestartet",
-		Method: r.Method, Path: "/devices/" + deviceID, Status: http.StatusOK,
-	})
+	s.logAuditDetail(r, fc.userID, fc.user, "Fernsteuerung gestartet",
+		fmt.Sprintf("monitor=%d; %s", monitor, consentNote), http.StatusOK)
 	s.writeJSON(w, http.StatusOK, remoteStartResponse{Session: sessID, Password: pass, Token: viewerToken, Version: s.version})
 }
 

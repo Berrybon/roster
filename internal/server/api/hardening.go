@@ -34,6 +34,9 @@ func newAttemptLimiter(max int, window, block time.Duration) *attemptLimiter {
 
 // blocked meldet, ob der Schlüssel gesperrt ist, und wie lange noch.
 func (l *attemptLimiter) blocked(key string) (time.Duration, bool) {
+	if l == nil {
+		return 0, false
+	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	e := l.m[key]
@@ -46,14 +49,21 @@ func (l *attemptLimiter) blocked(key string) (time.Duration, bool) {
 	return 0, false
 }
 
-// fail zählt einen Fehlversuch; ab max im Fenster wird gesperrt (Sperre verlängert sich
-// mit jedem weiteren Fehlversuch).
+// fail zählt einen Fehlversuch; ab max im Fenster wird gesperrt. Während einer Sperre
+// zählen weitere Fehlversuche nicht – sonst könnte jeder im Netz ein Konto (etwa das des
+// Admins) durch ständige Fehlversuche dauerhaft ausgesperrt halten.
 func (l *attemptLimiter) fail(key string) {
+	if l == nil {
+		return
+	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := l.now()
 	l.gc(now)
 	e := l.m[key]
+	if e != nil && now.Before(e.until) {
+		return
+	}
 	if e == nil || now.Sub(e.first) > l.window && now.After(e.until) {
 		e = &attemptEntry{first: now}
 		l.m[key] = e
@@ -66,6 +76,9 @@ func (l *attemptLimiter) fail(key string) {
 
 // reset löscht den Zähler (erfolgreiche Anmeldung).
 func (l *attemptLimiter) reset(key string) {
+	if l == nil {
+		return
+	}
 	l.mu.Lock()
 	delete(l.m, key)
 	l.mu.Unlock()
@@ -82,13 +95,46 @@ func (l *attemptLimiter) gc(now time.Time) {
 	}
 }
 
-// loginKeys liefert die Zähl-Schlüssel eines Anmeldeversuchs: Quell-IP und Nutzername.
+// loginKeys liefert die Zähl-Schlüssel eines Anmeldeversuchs für s.limiter: Quell-IP
+// und Nutzer je Quell-IP. Die kontoweite Grenze über alle IPs zählt s.userLimiter
+// (deutlich höher), damit ein Angreifer ein Konto nicht mit wenigen Versuchen sperrt.
 func (s *Server) loginKeys(r *http.Request, username string) []string {
-	keys := []string{"ip:" + s.clientIP(r)}
+	ip := s.clientIP(r)
+	keys := []string{"ip:" + ip}
 	if u := strings.ToLower(strings.TrimSpace(username)); u != "" {
-		keys = append(keys, "user:"+u)
+		keys = append(keys, "user:"+u+"@"+ip)
 	}
 	return keys
+}
+
+func userKey(username string) string { return "user:" + strings.ToLower(strings.TrimSpace(username)) }
+
+// userBlocked: das Konto ist wegen zu vieler Fehlversuche (alle IPs) gesperrt.
+func (s *Server) userBlocked(w http.ResponseWriter, username string) bool {
+	if rest, ok := s.userLimiter.blocked(userKey(username)); ok {
+		w.Header().Set("Retry-After", itoa(int(rest.Seconds())+1))
+		s.writeErr(w, http.StatusTooManyRequests, "zu viele Fehlversuche – bitte in "+humanWait(rest)+" erneut versuchen")
+		return true
+	}
+	return false
+}
+
+// failLogin zählt einen Fehlversuch für IP, Nutzer@IP und das Konto insgesamt.
+func (s *Server) failLogin(r *http.Request, username string) {
+	for _, k := range s.loginKeys(r, username) {
+		s.limiter.fail(k)
+	}
+	if strings.TrimSpace(username) != "" {
+		s.userLimiter.fail(userKey(username))
+	}
+}
+
+// resetLogin löscht die Zähler nach erfolgreicher Anmeldung.
+func (s *Server) resetLogin(r *http.Request, username string) {
+	for _, k := range s.loginKeys(r, username) {
+		s.limiter.reset(k)
+	}
+	s.userLimiter.reset(userKey(username))
 }
 
 // tooMany antwortet mit 429, wenn einer der Schlüssel gesperrt ist.
@@ -147,7 +193,7 @@ func (s *Server) trustedHosts(r *http.Request) []string {
 			hosts = append(hosts, strings.ToLower(u.Host))
 		}
 	}
-	if s.cfg.BehindProxy {
+	if s.fromTrustedProxy(r) {
 		if h := r.Header.Get("X-Forwarded-Host"); h != "" {
 			hosts = append(hosts, strings.ToLower(strings.TrimSpace(strings.Split(h, ",")[0])))
 		}

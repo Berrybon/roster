@@ -23,9 +23,14 @@ func (s *Server) handleListTokens(w http.ResponseWriter, r *http.Request) {
 type createTokenRequest struct {
 	Label      string  `json:"label"`
 	MaxUses    int     `json:"max_uses"`
-	ExpiresInH int     `json:"expires_in_hours"` // 0 = nie
+	ExpiresInH int     `json:"expires_in_hours"` // 0 = Standard (24 h), höchstens 1 Jahr
 	SiteID     *string `json:"site_id"`          // optional: Token an Standort binden
 }
+
+const (
+	enrollTokenDefaultTTL = 24 * time.Hour
+	enrollTokenMaxTTL     = 365 * 24 * time.Hour
+)
 
 // handleCreateToken erzeugt ein Enrollment-Token und gibt es EINMALIG im Klartext zurück.
 func (s *Server) handleCreateToken(w http.ResponseWriter, r *http.Request) {
@@ -42,10 +47,21 @@ func (s *Server) handleCreateToken(w http.ResponseWriter, r *http.Request) {
 		CreatedBy: user.Username,
 		SiteID:    req.SiteID,
 	}
+	// Enrollment-Tokens laufen immer ab: ein vergessenes, nie ablaufendes Token in
+	// einem Skript oder einer GPO erlaubt sonst dauerhaft fremde Geräte.
+	ttl := enrollTokenDefaultTTL
 	if req.ExpiresInH > 0 {
-		exp := time.Now().Add(time.Duration(req.ExpiresInH) * time.Hour).UTC()
-		tok.ExpiresAt = &exp
+		ttl = time.Duration(req.ExpiresInH) * time.Hour
 	}
+	if ttl > enrollTokenMaxTTL {
+		ttl = enrollTokenMaxTTL
+	}
+	if req.MaxUses < 0 {
+		req.MaxUses = 0
+	}
+	tok.MaxUses = req.MaxUses
+	exp := time.Now().Add(ttl).UTC()
+	tok.ExpiresAt = &exp
 	if err := s.store.CreateEnrollmentToken(r.Context(), tok, auth.HashToken(plain)); err != nil {
 		s.mapStoreErr(w, err)
 		return

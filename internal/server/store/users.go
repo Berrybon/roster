@@ -166,6 +166,9 @@ func scanUser(row scanner) (*model.User, error) {
 	if err != nil {
 		return nil, err
 	}
+	if u.TOTPSecret, err = unseal(u.TOTPSecret); err != nil {
+		return nil, err
+	}
 	u.Role = model.Role(role)
 	u.CustomRoleID = customRoleID.String
 	u.AuthSource = model.AuthSource(src)
@@ -199,4 +202,37 @@ func (s *Store) UserBySession(ctx context.Context, tokenHash string) (*model.Use
 func (s *Store) DeleteSession(ctx context.Context, tokenHash string) error {
 	_, err := s.db.ExecContext(ctx, s.rebind(`DELETE FROM sessions WHERE token_hash = ?`), tokenHash)
 	return err
+}
+
+// SessionCreatedAt liefert den Anlagezeitpunkt einer gültigen Session (für „frische
+// Anmeldung"-Prüfungen, z. B. vor dem Anlegen eines API-Tokens).
+func (s *Store) SessionCreatedAt(ctx context.Context, tokenHash string) (time.Time, error) {
+	var t time.Time
+	err := s.db.QueryRowContext(ctx, s.rebind(`
+		SELECT created_at FROM sessions WHERE token_hash = ? AND expires_at > ?`),
+		tokenHash, time.Now().UTC()).Scan(&t)
+	if errors.Is(err, sql.ErrNoRows) {
+		return time.Time{}, ErrNotFound
+	}
+	return t, err
+}
+
+// RevokeUserAccess beendet alle Sessions eines Benutzers (außer keepSessionHash, der
+// gerade benutzten) und widerruft alle seine API-Tokens – nach Passwortänderung,
+// Passwort- oder 2FA-Reset, damit ein gestohlener Zugang nicht weiterlebt.
+func (s *Store) RevokeUserAccess(ctx context.Context, userID, keepSessionHash string) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback() //nolint:errcheck
+	if _, err := tx.ExecContext(ctx, s.rebind(`DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?`),
+		userID, keepSessionHash); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, s.rebind(`UPDATE user_api_tokens SET revoked = TRUE WHERE user_id = ? AND revoked = FALSE`),
+		userID); err != nil {
+		return err
+	}
+	return tx.Commit()
 }

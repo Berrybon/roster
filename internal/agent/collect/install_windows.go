@@ -4,8 +4,8 @@ package collect
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
-	"strings"
 )
 
 // InstallUpdates lädt und installiert ausstehende Updates über den Windows-Update-Agenten.
@@ -13,9 +13,11 @@ import (
 // Kein automatischer Neustart – "Reboot erforderlich" wird nur gemeldet.
 func InstallUpdates(ctx context.Context, names []string, _ bool, _ bool) (int, string) {
 	// Genehmigte Titel als JSON-Array ins Skript geben (leer = alle).
+	// Base64 statt String-Escaping: PowerShell beendet '…' auch an typografischen
+	// Anführungszeichen (‘ ’), ein präparierter Titel käme sonst als Code an.
 	approved, _ := json.Marshal(names)
 	script := `$ProgressPreference='SilentlyContinue'
-$approved = '` + strings.ReplaceAll(string(approved), "'", "''") + `' | ConvertFrom-Json
+$approved = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('` + base64.StdEncoding.EncodeToString(approved) + `')) | ConvertFrom-Json
 try {
   $s = New-Object -ComObject Microsoft.Update.Session
   $r = $s.CreateUpdateSearcher().Search('IsInstalled=0 and IsHidden=0')

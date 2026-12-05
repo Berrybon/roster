@@ -929,6 +929,9 @@ export interface AuditEntry {
   path: string;
   status: number;
   ip?: string;
+  device_id?: string;
+  detail?: string;
+  hostname?: string;
 }
 
 export interface MaintenanceWindow {
@@ -1148,3 +1151,6 @@ export interface FlowRun {
   devices: FlowRunDevice[];
 }
 export interface FlowRunSummary { id: string; flow_name: string; started_by?: string; created_at: string; devices: number; ok: number; failed: number; pending: number }
+
+/** Laufende Server-Version und neuestes GitHub-Release (GET /version). */
+export interface VersionInfo { version: string; latest?: string; latest_url?: string; outdated?: boolean; }

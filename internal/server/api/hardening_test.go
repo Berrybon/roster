@@ -70,6 +70,10 @@ func TestSameSiteAndOrigins(t *testing.T) {
 	}
 	r := req("GET", "inventory.example.de", "", "")
 	r.Header.Set("X-Forwarded-Host", "inv2.example.de")
+	if pats := s.wsOriginPatterns(r); len(pats) != 2 {
+		t.Fatal("X-Forwarded-Host von fremder Adresse geglaubt:", pats)
+	}
+	r.RemoteAddr = "172.18.0.1:5555" // Docker-Bridge = vertrauter Proxy
 	pats := s.wsOriginPatterns(r)
 	if len(pats) != 3 || pats[0] != "inventory.example.de" || pats[2] != "inv2.example.de" {
 		t.Fatal(pats)
@@ -80,14 +84,45 @@ func TestSameSiteAndOrigins(t *testing.T) {
 }
 
 func TestClientIPForwarded(t *testing.T) {
-	r := httptest.NewRequest("GET", "/", nil)
-	r.RemoteAddr = "203.0.113.9:4444"
-	r.Header.Set("X-Forwarded-For", "10.9.9.9, 192.0.2.1")
-	if ip := (&Server{}).clientIP(r); ip != "203.0.113.9" {
+	mk := func(remote string, xff ...string) *http.Request {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.RemoteAddr = remote + ":4444"
+		for _, v := range xff {
+			r.Header.Add("X-Forwarded-For", v)
+		}
+		return r
+	}
+	plain := &Server{}
+	if ip := plain.clientIP(mk("203.0.113.9", "10.9.9.9, 192.0.2.1")); ip != "203.0.113.9" {
 		t.Fatal("ohne Proxy wurde XFF geglaubt:", ip)
 	}
-	if ip := (&Server{cfg: config.Config{BehindProxy: true}}).clientIP(r); ip != "10.9.9.9" {
-		t.Fatal("hinter Proxy:", ip)
+	proxied := &Server{cfg: config.Config{BehindProxy: true}}
+	own := &Server{cfg: config.Config{BehindProxy: true, TrustedProxies: []string{"127.0.0.1"}}}
+	cases := []struct {
+		s    *Server
+		r    *http.Request
+		want string
+	}{
+		// Proxy auf dem Host hängt die echte IP rechts an; links Gefälschtes vom Client.
+		{proxied, mk("127.0.0.1", "6.6.6.6, 198.51.100.7"), "198.51.100.7"},
+		{proxied, mk("172.18.0.1", "198.51.100.7"), "198.51.100.7"},
+		// Kette aus mehreren vertrauten Proxys: erster nicht-vertrauter von rechts.
+		{proxied, mk("127.0.0.1", "198.51.100.7, 10.0.0.2"), "198.51.100.7"},
+		{proxied, mk("127.0.0.1", "198.51.100.7", "10.0.0.2"), "198.51.100.7"},
+		// Direkter Zugriff am Proxy vorbei: XFF wird ignoriert.
+		{proxied, mk("203.0.113.9", "1.2.3.4"), "203.0.113.9"},
+		// Eingeschränkte Liste: aus dem LAN direkt kommt man nicht mehr durch.
+		{own, mk("192.168.1.50", "1.2.3.4"), "192.168.1.50"},
+		{own, mk("127.0.0.1", "1.2.3.4"), "1.2.3.4"},
+		// Kein/kaputter Header: Proxy-Adresse bzw. letzter gültiger Hop.
+		{proxied, mk("127.0.0.1"), "127.0.0.1"},
+		{proxied, mk("127.0.0.1", "unsinn, 198.51.100.7"), "198.51.100.7"},
+		{proxied, mk("127.0.0.1", "198.51.100.7, unsinn"), "127.0.0.1"},
+	}
+	for i, c := range cases {
+		if got := c.s.clientIP(c.r); got != c.want {
+			t.Errorf("fall %d: %q, erwartet %q", i, got, c.want)
+		}
 	}
 }
 
@@ -100,5 +135,34 @@ func TestSecurityHeaders(t *testing.T) {
 		if rec.Header().Get(k) != v {
 			t.Errorf("%s = %q", k, rec.Header().Get(k))
 		}
+	}
+}
+
+// TestLockoutNotExtended (#14): Fehlversuche während einer Sperre verlängern sie nicht;
+// danach ist das Konto wieder nutzbar, auch wenn weiter geraten wird.
+func TestLockoutNotExtended(t *testing.T) {
+	now := time.Unix(1_000_000, 0)
+	l := newAttemptLimiter(3, 15*time.Minute, 15*time.Minute)
+	l.now = func() time.Time { return now }
+	for i := 0; i < 3; i++ {
+		l.fail("user:admin")
+	}
+	if _, b := l.blocked("user:admin"); !b {
+		t.Fatal("nicht gesperrt")
+	}
+	for i := 0; i < 100; i++ { // Angreifer rät weiter
+		now = now.Add(5 * time.Second)
+		l.fail("user:admin")
+	}
+	now = time.Unix(1_000_000, 0).Add(15*time.Minute + time.Second)
+	if _, b := l.blocked("user:admin"); b {
+		t.Fatal("sperre wurde durch weitere fehlversuche verlängert")
+	}
+}
+
+func TestTOTPStepGuard(t *testing.T) {
+	g := &totpStepGuard{}
+	if !g.use("u", 100) || g.use("u", 100) || g.use("u", 99) || !g.use("u", 101) || !g.use("v", 100) {
+		t.Fatal("wiederverwendung nicht erkannt")
 	}
 }

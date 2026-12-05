@@ -9,6 +9,11 @@ addr: ":8443"
 database_url: "sqlite:///var/lib/roster/inventory.db"
 # database_url: "postgres://inventory:passwort@db-host:5432/inventory?sslmode=require"
 
+# Schlüssel für gespeicherte Geheimnisse (TOTP, BitLocker, Proxmox, Alarmkanäle).
+# Leer = secret.key neben der SQLite-Datei (wird beim ersten Start erzeugt). MIT SICHERN –
+# ohne ihn sind diese Geheimnisse verloren. Alternativ ROSTER_SECRET_KEY (base64, 32 Byte).
+# secret_key_file: "/etc/roster/secret.key"
+
 # TLS – in Produktion zwingend setzen (sonst läuft der Server als reines HTTP).
 tls_cert: "/etc/roster/server.crt"
 tls_key: "/etc/roster/server.key"
@@ -23,9 +28,24 @@ checkin_interval: "5m"
 offline_after: ""
 
 # Seed-Admin beim allerersten Start (nur falls noch kein Benutzer existiert).
-# Bleibt das Passwort leer, wird eines generiert und einmalig ins Log geschrieben.
+# Bleibt das Passwort leer, wird eines generiert und einmalig in der Startausgabe (stderr) gezeigt.
 seed_admin_user: "admin"
 seed_admin_password: ""
 
+# Hinter einem TLS-terminierenden Reverse-Proxy:
+# behind_proxy: true
+# Nur von diesen Adressen werden X-Forwarded-For/-Host/-Proto geglaubt (CIDR oder IP).
+# Leer = Loopback + private Netze. Ist der Server-Port aus dem LAN erreichbar, eingrenzen.
+# trusted_proxies: ["127.0.0.1", "172.16.0.0/12"]
+
+# Interne Netze, die auch Nutzer ohne Admin-Rolle als Ziel von Alarmkanälen (Webhook,
+# ntfy, SMTP) eintragen dürfen und die der Außen-Scan prüfen darf. Admins dürfen interne
+# Ziele immer eintragen; link-local/Cloud-Metadaten (169.254.x.x) sind immer gesperrt.
+# internal_targets: ["192.168.10.25", "10.0.5.0/24"]
+
 # Cookie nur über HTTPS senden (Produktion: true).
 secure_cookie: true
+
+# Neuestes Release auf GitHub abfragen (höchstens alle 6 h) und in der Oberfläche
+# neben der Version einen Update-Hinweis zeigen. false = kein Kontakt zu GitHub.
+# update_check: true

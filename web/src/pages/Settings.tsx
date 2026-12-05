@@ -1,4 +1,4 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../api";
 import { useI18n } from "../i18n";
@@ -384,14 +384,14 @@ function Proxmox() {
   const [url, setUrl] = useState("");
   const [tokenId, setTokenId] = useState("");
   const [secret, setSecret] = useState("");
-  const [verify, setVerify] = useState(false);
+  const [verify, setVerify] = useState(true);
   const [openHost, setOpenHost] = useState<string | null>(null);
   const [err, setErr] = useState("");
   const invalidate = () => qc.invalidateQueries({ queryKey: ["proxmox-hosts"] });
 
   const add = useMutation({
     mutationFn: () => api.post("/proxmox/hosts", { name, base_url: url.trim(), token_id: tokenId.trim(), token_secret: secret.trim(), verify_tls: verify }),
-    onSuccess: () => { setName(""); setUrl(""); setTokenId(""); setSecret(""); setVerify(false); setErr(""); invalidate(); },
+    onSuccess: () => { setName(""); setUrl(""); setTokenId(""); setSecret(""); setVerify(true); setErr(""); invalidate(); },
     onError: (e) => setErr(e instanceof ApiError ? e.message : String(e)),
   });
   const del = useMutation({ mutationFn: (id: string) => api.del(`/proxmox/hosts/${id}`), onSuccess: invalidate });
@@ -591,26 +591,63 @@ function SoftwarePackages() {
   );
 }
 
-// AuditLog zeigt die jüngsten ändernden Aktionen (wer/was/wann).
+// AuditLog zeigt ändernde Aktionen (wer/was/wann/auf welchem Gerät), filterbar und
+// seitenweise („Ältere laden“ holt die nächsten 300 vor dem letzten Eintrag).
 function AuditLog() {
   const { t } = useI18n();
-  const { data } = useQuery({ queryKey: ["audit"], queryFn: () => api.get<AuditEntry[]>("/audit"), refetchInterval: 20000 });
+  const [q, setQ] = useState("");
+  const [user, setUser] = useState("");
+  const [older, setOlder] = useState<AuditEntry[]>([]);
+  const [more, setMore] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const params = (before?: string) => {
+    const p = new URLSearchParams({ limit: "300" });
+    if (q.trim()) p.set("q", q.trim());
+    if (user.trim()) p.set("user", user.trim());
+    if (before) p.set("before", before);
+    return p.toString();
+  };
+  const { data } = useQuery({
+    queryKey: ["audit", q, user],
+    queryFn: () => api.get<AuditEntry[]>(`/audit?${params()}`),
+    refetchInterval: 20000,
+  });
+  useEffect(() => { setOlder([]); setMore(true); }, [q, user]);
+  const rows = [...(data ?? []), ...older];
+  const loadOlder = async () => {
+    const last = rows[rows.length - 1];
+    if (!last) return;
+    setLoading(true);
+    try {
+      const next = await api.get<AuditEntry[]>(`/audit?${params(last.ts)}`);
+      setOlder((o) => [...o, ...next]);
+      if (next.length < 300) setMore(false);
+    } finally {
+      setLoading(false);
+    }
+  };
   return (
     <section className="card">
       <h2>{t("Audit-Log")}</h2>
-      <p className="muted small">{t("Ändernde Aktionen (letzte 300). Anmeldungen inkl. Fehlversuche.")}</p>
-      {(data ?? []).length === 0 ? (
+      <p className="muted small">{t("Ändernde Aktionen, Terminal, Fernsteuerung und Dateizugriffe. Anmeldungen inkl. Fehlversuche.")}</p>
+      <div className="inline-form" style={{ marginBottom: 8 }}>
+        <input placeholder={t("Suche (Aktion, Gerät, Pfad, Skript)")} value={q} onChange={(e) => setQ(e.target.value)} />
+        <input placeholder={t("Benutzer")} value={user} onChange={(e) => setUser(e.target.value)} />
+      </div>
+      {rows.length === 0 ? (
         <p className="muted">{t("Noch keine Einträge.")}</p>
       ) : (
-        <div className="scroll-list" style={{ maxHeight: 380 }}>
+        <div className="scroll-list" style={{ maxHeight: 480 }}>
           <table className="table">
-            <thead><tr><th>{t("Zeitpunkt")}</th><th>{t("Benutzer")}</th><th>{t("Aktion")}</th><th>{t("Status")}</th><th>IP</th></tr></thead>
+            <thead><tr><th>{t("Zeitpunkt")}</th><th>{t("Benutzer")}</th><th>{t("Aktion")}</th><th>{t("Gerät")}</th><th>{t("Details")}</th><th>{t("Status")}</th><th>IP</th></tr></thead>
             <tbody>
-              {data!.map((e) => (
+              {rows.map((e) => (
                 <tr key={e.id}>
                   <td className="muted small" title={new Date(e.ts).toLocaleString()}>{new Date(e.ts).toLocaleString()}</td>
                   <td>{e.username || "—"}</td>
-                  <td>{e.action}</td>
+                  <td title={e.path}>{e.action}</td>
+                  <td>{e.device_id ? (e.hostname || <span className="mono small">{e.device_id.slice(0, 8)}</span>) : "—"}</td>
+                  <td className="muted small" style={{ maxWidth: 360, wordBreak: "break-word" }}>{e.detail || ""}</td>
                   <td><span className={`badge ${e.status < 400 ? "badge-online" : "badge-offline"}`}>{e.status}</span></td>
                   <td className="muted mono small">{e.ip || "—"}</td>
                 </tr>
@@ -618,6 +655,9 @@ function AuditLog() {
             </tbody>
           </table>
         </div>
+      )}
+      {rows.length >= 300 && more && (
+        <button className="btn ghost sm" style={{ marginTop: 8 }} onClick={loadOlder} disabled={loading}>{t("Ältere laden")}</button>
       )}
     </section>
   );
@@ -1157,7 +1197,7 @@ function Tokens() {
       <form className="inline-form" onSubmit={submit}>
         <input placeholder={t("Bezeichnung")} value={label} onChange={(e) => setLabel(e.target.value)} />
         <label className="num">{t("Max. Nutzungen")}<input type="number" min={0} value={maxUses} onChange={(e) => setMaxUses(+e.target.value)} /></label>
-        <label className="num">Gültig (Std., 0=∞)<input type="number" min={0} value={expiresInH} onChange={(e) => setExpiresInH(+e.target.value)} /></label>
+        <label className="num">{t("Gültig (Std., max. 8760)")}<input type="number" min={1} max={8760} value={expiresInH} onChange={(e) => setExpiresInH(+e.target.value)} /></label>
         <button className="btn primary" type="submit" disabled={create.isPending}>{t("Erzeugen")}</button>
       </form>
 

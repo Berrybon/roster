@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
+	"strings"
 )
 
 // InstallPackage installiert ein Paket über den auf dem System verfügbaren
@@ -42,6 +43,9 @@ func InstallPackage(ctx context.Context, ids map[string]string) (int, string) {
 		if id == "" {
 			continue
 		}
+		if !ValidPackageName(id) {
+			return 2, "ungültige Paket-ID für " + m.key + ": " + id
+		}
 		bin, err := exec.LookPath(m.bin)
 		if err != nil {
 			continue
@@ -69,4 +73,22 @@ func InstallPackage(ctx context.Context, ids map[string]string) (int, string) {
 		return exit, m.key + " " + id + ":\n" + string(out)
 	}
 	return -1, "kein passender Paketmanager oder keine Paket-ID für dieses System (" + runtime.GOOS + ")"
+}
+
+// ValidPackageName lässt nur übliche Paketnamen/-IDs zu (Buchstaben, Ziffern und
+// . _ + - : @ ~ /), nie mit „-“ am Anfang – der Paketmanager würde sie sonst als
+// Option lesen (z. B. „--config=…“ oder „-o APT::…“).
+func ValidPackageName(s string) bool {
+	if s == "" || len(s) > 256 || s[0] == '-' {
+		return false
+	}
+	for _, c := range s {
+		switch {
+		case c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z', c >= '0' && c <= '9':
+		case strings.ContainsRune("._+-:@~/", c):
+		default:
+			return false
+		}
+	}
+	return true
 }

@@ -10,6 +10,10 @@ func (s *Store) SaveBitLockerKey(ctx context.Context, deviceID, mount, recoveryI
 	if key == "" {
 		return nil // ohne Schlüssel nichts zu escrowen
 	}
+	key, err := seal(key)
+	if err != nil {
+		return err
+	}
 	res, err := s.db.ExecContext(ctx, s.rebind(`
 		UPDATE bitlocker_keys SET recovery_id=?, recovery_key=?, updated_at=? WHERE device_id=? AND mount_point=?`),
 		recoveryID, key, now.UTC(), deviceID, mount)
@@ -32,5 +36,5 @@ func (s *Store) BitLockerKey(ctx context.Context, deviceID, mount string) (strin
 	if err != nil {
 		return "", err
 	}
-	return key, nil
+	return unseal(key)
 }

@@ -110,12 +110,16 @@ func (s *Store) ConsumeEnrollmentToken(ctx context.Context, tokenHash string) (*
 	if exp.Valid && time.Now().After(exp.Time) {
 		return nil, ErrTokenExhausted
 	}
-	if maxUses > 0 && used >= maxUses {
-		return nil, ErrTokenExhausted
-	}
-	if _, err := tx.ExecContext(ctx, s.rebind(`
-		UPDATE enrollment_tokens SET used_count = used_count + 1 WHERE id = ?`), id); err != nil {
+	// Bedingtes Hochzählen: zwei gleichzeitige Enrollments können so nicht beide den
+	// letzten freien Platz bekommen (Lesen-dann-Schreiben wäre nicht atomar).
+	res, err := tx.ExecContext(ctx, s.rebind(`
+		UPDATE enrollment_tokens SET used_count = used_count + 1
+		WHERE id = ? AND (max_uses <= 0 OR used_count < max_uses)`), id)
+	if err != nil {
 		return nil, err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return nil, ErrTokenExhausted
 	}
 	if err := tx.Commit(); err != nil {
 		return nil, err

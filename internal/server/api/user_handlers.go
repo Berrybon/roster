@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 
@@ -33,8 +34,12 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 	if !s.decodeJSON(w, r, &req) {
 		return
 	}
-	if req.Username == "" || req.Password == "" {
+	if strings.TrimSpace(req.Username) == "" || req.Password == "" {
 		s.writeErr(w, http.StatusBadRequest, "username und password erforderlich")
+		return
+	}
+	if len(req.Password) < 8 {
+		s.writeErr(w, http.StatusBadRequest, "das passwort muss mindestens 8 zeichen haben")
 		return
 	}
 	role := model.Role(req.Role)
@@ -152,6 +157,15 @@ func (s *Server) handleAdminReset2FA(w http.ResponseWriter, r *http.Request) {
 	if err := s.store.ClearUserTOTP(r.Context(), id); err != nil {
 		s.mapStoreErr(w, err)
 		return
+	}
+	// Bestehende Sessions und API-Tokens des Kontos beenden: der Reset ist meist die
+	// Reaktion auf ein verlorenes/kompromittiertes Gerät.
+	keep := ""
+	if me := userFrom(r.Context()); me != nil && me.ID == id {
+		keep = currentSessionHash(r)
+	}
+	if err := s.store.RevokeUserAccess(r.Context(), id, keep); err != nil {
+		s.log.Error("zugänge nach 2fa-reset widerrufen", "user_id", id, "err", err)
 	}
 	s.writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }

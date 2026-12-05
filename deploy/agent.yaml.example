@@ -8,7 +8,8 @@
 server_url: "https://inventory.example.com:8443"
 
 # Enrollment-Token (in der Web-UI unter Einstellungen erzeugt, per GPO verteilt).
-# Wird nur beim ersten Start benötigt; danach nutzt der Agent sein eigenes Token.
+# Wird nur beim ersten Start benötigt; danach nutzt der Agent sein eigenes Token und
+# entfernt diese Zeile selbst aus der Datei. Datei nur für root/SYSTEM lesbar ablegen.
 enrollment_token: "HIER_ENROLLMENT_TOKEN_EINFUEGEN"
 
 # Optional: CA-Zertifikat des Servers pinnen (empfohlen bei eigener CA).

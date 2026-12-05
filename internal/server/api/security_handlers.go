@@ -51,6 +51,12 @@ func (s *Server) handleBitLockerResult(w http.ResponseWriter, r *http.Request) {
 		s.mapStoreErr(w, err)
 		return
 	}
+	// Befehl muss zum Gerät im Pfad gehören (dessen Scope prüft scopeDevice) – sonst
+	// ließen sich über ein erlaubtes Gerät Ergebnisse fremder Geräte abrufen.
+	if cmd.DeviceID != chi.URLParam(r, "id") {
+		s.writeErr(w, http.StatusNotFound, "nicht gefunden")
+		return
+	}
 	if cmd.Status != "done" || cmd.Output == "" {
 		s.writeJSON(w, http.StatusOK, map[string]string{"status": cmd.Status})
 		return

@@ -486,6 +486,10 @@ func (s *Server) handleGetCommand(w http.ResponseWriter, r *http.Request) {
 		s.mapStoreErr(w, err)
 		return
 	}
+	if !s.deviceAllowed(r.Context(), cmd.DeviceID) {
+		s.writeErr(w, http.StatusNotFound, "nicht gefunden")
+		return
+	}
 	s.writeJSON(w, http.StatusOK, cmd)
 }
 

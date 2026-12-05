@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -65,6 +66,35 @@ func TestEnrollmentTokenConsume(t *testing.T) {
 	}
 	if _, err := st.ConsumeEnrollmentToken(ctx, auth.HashToken("falsch")); err != store.ErrNotFound {
 		t.Errorf("unbekanntes token sollte ErrNotFound geben, bekam %v", err)
+	}
+}
+
+// TestEnrollmentTokenConcurrent: bei max_uses=3 und 20 gleichzeitigen Enrollments
+// dürfen genau 3 durchkommen (Zählen per bedingtem UPDATE statt Lesen-dann-Schreiben).
+func TestEnrollmentTokenConcurrent(t *testing.T) {
+	st := newStore(t)
+	ctx := context.Background()
+	hash := auth.HashToken("parallel")
+	if err := st.CreateEnrollmentToken(ctx, &model.EnrollmentToken{ID: store.NewID(), Label: "p", MaxUses: 3}, hash); err != nil {
+		t.Fatal(err)
+	}
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	ok := 0
+	for i := 0; i < 20; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if _, err := st.ConsumeEnrollmentToken(ctx, hash); err == nil {
+				mu.Lock()
+				ok++
+				mu.Unlock()
+			}
+		}()
+	}
+	wg.Wait()
+	if ok != 3 {
+		t.Fatalf("%d enrollments durchgekommen, erwartet 3", ok)
 	}
 }
 

@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -52,7 +53,7 @@ func (s *Server) flowToDocument(ctx context.Context, f *model.Flow) (flowDocumen
 			if scripts == nil {
 				var err error
 				if scripts, err = s.store.ListScripts(ctx); err != nil {
-					return doc, err
+					return doc, &internalErr{err}
 				}
 			}
 			found := false
@@ -116,6 +117,11 @@ func (s *Server) handleExportFlow(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	doc, err := s.flowToDocument(r.Context(), f)
+	var ie *internalErr
+	if errors.As(err, &ie) {
+		s.mapStoreErr(w, ie.err) // DB-Fehler nicht an den Client
+		return
+	}
 	if err != nil {
 		s.writeErr(w, http.StatusConflict, err.Error())
 		return
@@ -171,3 +177,9 @@ func (s *Server) handleImportFlow(w http.ResponseWriter, r *http.Request) {
 	}
 	s.writeJSON(w, http.StatusCreated, f)
 }
+
+// internalErr markiert Fehler, deren Text nicht an den Client gehört (DB usw.).
+type internalErr struct{ err error }
+
+func (e *internalErr) Error() string { return e.err.Error() }
+func (e *internalErr) Unwrap() error { return e.err }

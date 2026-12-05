@@ -6,6 +6,35 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-05
+
+### Added
+
+- The UI shows the server version next to "Roster" and, when GitHub has a newer release, an "Update" badge linking to it. The server asks GitHub at most every 6 hours; turn it off with `update_check: false` / `ROSTER_UPDATE_CHECK=false`. Only visible after sign-in.
+
+### Security
+- **Session and token revocation (#7):** Changing your password ends all your other sessions and revokes all your API tokens; the same happens on `server reset-password`, `server disable-2fa` and the admin's 2FA reset.
+- **API tokens (#6):** Tokens now always expire (default 90 days, at most one year). Creating one needs a fresh login (under 10 minutes old) or the password – a stolen session cookie can no longer be turned into permanent access, and a token cannot create further tokens. The tray app and iOS app are unaffected (they create their token right after login); tray tokens now expire after 90 days and ask for a new login.
+- **Hardening (#14):** The server container now runs as the unprivileged user `roster` (uid 10001); on start the entrypoint takes over `/var/lib/roster`, so existing volumes keep working (`ROSTER_RUN_AS_ROOT=true` keeps root). Base images updated to Alpine 3.23 and Node 24 LTS. New Proxmox hosts verify the TLS certificate by default (untick for self-signed certificates). The HTTP server closes idle connections after 2 minutes and limits headers to 64 KiB. Releases carry `SHA256SUMS`, and GitHub Actions are pinned to commit SHAs. On OPNsense the agent signs its local pkg repository with its own key and keeps it readable by root only. Flow export no longer returns database errors to the client.
+- **Agent: no shell or option injection from package and user names (#14):** Package updates on Linux no longer run through `sh -c`; package names, package IDs, macOS update labels and user names for Active Response are checked and may not start with `-` (would be read as an option). Windows update titles are passed to PowerShell base64-encoded, since PowerShell also ends a quoted string at typographic quotes.
+- **Sign-in hardening (#14):** An account lock is no longer extended by further failed attempts, and the strict limit (10 attempts) now counts per user *and* source IP – a wider per-account limit across all IPs (50) remains. Before, anyone on the network could keep an admin locked out indefinitely. A TOTP code is accepted only once (no reuse within its validity window). New users need a password of at least 8 characters. If a custom role cannot be loaded, the user gets no permissions instead of falling back to the built-in role's.
+- **Secrets encrypted at rest (#8):** TOTP secrets, BitLocker recovery keys, Proxmox token secrets and alert channel configurations (SMTP passwords, tokens) are now stored encrypted with AES-256-GCM. The key lives outside the database: `secret.key` next to the SQLite file (created on first start, in Docker inside the data volume), or `secret_key_file` / `ROSTER_SECRET_KEY_FILE` / `ROSTER_SECRET_KEY`. Existing values are encrypted on the first start after the update. **Back up the key separately** – without it these secrets are lost; with a non-matching key the server refuses to start instead of locking out every 2FA account. Old plain values may still exist in earlier database backups.
+- **Server-side request forgery (#12):** Users without the admin role can no longer point alert channels (webhook, ntfy, SMTP) at internal addresses – private, loopback, link-local, CGNAT – unless the network is released in the new setting `internal_targets` / `ROSTER_INTERNAL_TARGETS`; channels an admin set up keep working and stay editable. Link-local targets (including cloud metadata `169.254.169.254`) and multicast are always refused when connecting, even if a host name later resolves differently. Creating and deleting Proxmox hosts is admin-only, and Proxmox errors no longer echo the response body. The external port test only connects to public IPs (or released networks) – the IP comes from the agent.
+- **Audit log (#5):** Entries now store the **device** (shown with hostname) and a detail line taken from a fixed list of request fields – e.g. the script with its name, the target path, service or process – never passwords, tokens or configuration; the path keeps its query string (e.g. the upload target) minus secret parameters. Opening and closing a terminal (with shell, user and duration) and starting remote control are audited, and every queued command records the user who triggered it (`created_by`). The audit API pages (`before`, `limit` up to 1000) and filters (`user`, `device`, `q`); the settings page has search fields and "Load older".
+- **Native viewer file token (#4):** The file token from `/remote/start` is now bound to the credential that started remote control (session cookie or API token): logging out, revoking the token, changing the password, deleting or demoting the user ends it immediately. It also has a hard limit of 12 hours regardless of use. Browse, download, upload, create folder and delete over the viewer's HTTP endpoints are now written to the audit log under the starting user.
+- **Data scope (#3):** Routes that take a device, site, client, network asset or command ID from the body or query now check the user's data scope: running/pruning backups, network scan and SNMP query, site assets (list, adopt, note, delete), custom field values, command results (`/commands/{id}`; BitLocker results must belong to the device in the path), policy assignments and maintenance windows (create and delete). **Bulk actions** on a site, client, group or "all" previously reached the whole fleet for scoped users – they are now limited to devices in scope. Network scans and SNMP queries run **by the server itself** are admin-only (part of #12).
+- **Scripts in policies (#3):** Scheduling a library script through a policy (task, script check, remediation, backup script or follow-up action, active response) or a Proxmox remediation now also requires the "operate devices" permission – the policies permission alone could run any script on any device before.
+- **Enrollment tokens (#2):** Tokens now always expire (default 24 hours, at most one year; "0 = never" is gone) and the use limit is enforced atomically, so parallel enrollments can no longer exceed it. After enrolling, the agent removes the enrollment token from `agent.yaml` and restricts config, state (agent token) and log to root – on Windows to SYSTEM and Administrators via ACL; under `C:\ProgramData` every local user could read them before, including the agent token. Existing installations are fixed on the next agent start. The install scripts (one-liner, setup assistant, GPO script) create the config with these permissions from the start.
+- **Alert channels (#10):** If the SMTP host/port or the ntfy server of a channel changes, the stored password/token is no longer reused – it must be entered again. Previously a settings user could redirect the password to their own server with "Test".
+- **Mail header injection (#11):** Hostnames reported by agents are stripped of control characters on enrollment and check-in, and all mail header values are cleaned of CR/LF.
+- **Client IP behind a proxy (#13):** `X-Forwarded-*` is only honoured from trusted proxies (new setting `trusted_proxies` / `ROSTER_TRUSTED_PROXIES`, default loopback and private networks), and the client IP is the rightmost entry not added by a trusted proxy – the left part is client-controlled. The production compose file takes the proxy address from `ROSTER_TRUSTED_PROXIES` in `.env` and the HTTP binding from `ROSTER_HTTP_BIND` (e.g. `127.0.0.1:80` when the proxy runs on the same host).
+- **Secrets in the log (#9):** The database URL is logged with the password masked; a generated first admin password only appears once in the startup output (stderr), no longer in the structured log.
+- Added `SECURITY.md` and enabled private vulnerability reporting on GitHub.
+
+### Fixed
+
+- Login: the 2FA code field now has `id`/`name`, so password managers such as Bitwarden and 1Password recognise it (#15, thanks @Berrybon).
+
 ## [0.32.0] - 2026-11-27
 
 ### Added
@@ -534,7 +563,8 @@ All notable changes to Roster are documented here. The format follows
 - Proxmox guests via the agent on the PVE host (start/stop, backup status).
 - Temperature sensors with history and `temperature` check.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.32.0...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.33.0...HEAD
+[0.33.0]: https://github.com/boonkerz/roster/compare/v0.32.0...v0.33.0
 [0.32.0]: https://github.com/boonkerz/roster/compare/v0.31.4...v0.32.0
 [0.31.4]: https://github.com/boonkerz/roster/compare/v0.31.3...v0.31.4
 [0.31.3]: https://github.com/boonkerz/roster/compare/v0.31.2...v0.31.3

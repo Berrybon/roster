@@ -10,6 +10,20 @@ import (
 	"github.com/boonkerz/roster/internal/shared"
 )
 
+type actorKey struct{}
+
+// WithActor hängt den auslösenden Nutzer an den Kontext; alle darin angelegten Befehle
+// tragen ihn als created_by (Audit: wer hat was auf welchem Gerät ausgeführt).
+func WithActor(ctx context.Context, username string) context.Context {
+	return context.WithValue(ctx, actorKey{}, username)
+}
+
+// ActorFrom liefert den Nutzer aus WithActor ("" = System).
+func ActorFrom(ctx context.Context) string {
+	v, _ := ctx.Value(actorKey{}).(string)
+	return v
+}
+
 // CreateCommand legt einen Ad-hoc-Befehl für ein Gerät an (Status pending).
 // Das Label wird ins Payload eingebettet; result bleibt dem Ergebnis vorbehalten.
 func (s *Store) CreateCommand(ctx context.Context, deviceID, typ, label string, payload map[string]any) (string, error) {
@@ -30,9 +44,9 @@ func (s *Store) insertCommand(ctx context.Context, ex cmdExecer, deviceID, typ, 
 	payload["label"] = label
 	data, _ := json.Marshal(payload)
 	_, err := ex.ExecContext(ctx, s.rebind(`
-		INSERT INTO commands (id, device_id, type, payload, status, created_at, result)
-		VALUES (?, ?, ?, ?, 'pending', ?, '')`),
-		id, deviceID, typ, string(data), time.Now().UTC())
+		INSERT INTO commands (id, device_id, type, payload, status, created_at, result, created_by)
+		VALUES (?, ?, ?, ?, 'pending', ?, '', ?)`),
+		id, deviceID, typ, string(data), time.Now().UTC(), ActorFrom(ctx))
 	return id, err
 }
 
@@ -97,9 +111,9 @@ func (s *Store) CommandByID(ctx context.Context, id string) (model.Command, erro
 	var payload, result string
 	var sentAt sql.NullTime
 	err := s.db.QueryRowContext(ctx, s.rebind(`
-		SELECT id, device_id, type, payload, status, created_at, sent_at, result
+		SELECT id, device_id, type, payload, status, created_at, sent_at, result, created_by
 		FROM commands WHERE id=?`), id).
-		Scan(&c.ID, &c.DeviceID, &c.Type, &payload, &c.Status, &c.CreatedAt, &sentAt, &result)
+		Scan(&c.ID, &c.DeviceID, &c.Type, &payload, &c.Status, &c.CreatedAt, &sentAt, &result, &c.CreatedBy)
 	if err == sql.ErrNoRows {
 		return c, ErrNotFound
 	}
@@ -132,7 +146,7 @@ func (s *Store) CommandByID(ctx context.Context, id string) (model.Command, erro
 // CommandsFor liefert die letzten Befehle eines Geräts (für die Anzeige).
 func (s *Store) CommandsFor(ctx context.Context, deviceID string, limit int) ([]model.Command, error) {
 	rows, err := s.db.QueryContext(ctx, s.rebind(`
-		SELECT id, type, payload, status, created_at, sent_at, result
+		SELECT id, type, payload, status, created_at, sent_at, result, created_by
 		FROM commands WHERE device_id=? ORDER BY created_at DESC LIMIT ?`), deviceID, limit)
 	if err != nil {
 		return nil, err
@@ -143,7 +157,7 @@ func (s *Store) CommandsFor(ctx context.Context, deviceID string, limit int) ([]
 		var c model.Command
 		var payload, result string
 		var sentAt sql.NullTime
-		if err := rows.Scan(&c.ID, &c.Type, &payload, &c.Status, &c.CreatedAt, &sentAt, &result); err != nil {
+		if err := rows.Scan(&c.ID, &c.Type, &payload, &c.Status, &c.CreatedAt, &sentAt, &result, &c.CreatedBy); err != nil {
 			return nil, err
 		}
 		c.DeviceID = deviceID
