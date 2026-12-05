@@ -1,14 +1,20 @@
 package api
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
+	"fmt"
+	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 
 	"github.com/boonkerz/roster/internal/server/model"
+	"github.com/boonkerz/roster/internal/server/store"
 )
 
 // statusRecorder merkt sich den geschriebenen HTTP-Status für das Audit-Log.
@@ -100,9 +106,24 @@ func auditAction(method, pattern string) string {
 	return method + " " + pattern
 }
 
-// handleListAudit liefert die jüngsten Audit-Einträge (Admin).
+// handleListAudit liefert Audit-Einträge, neueste zuerst (Admin). Query:
+// limit (≤1000, Standard 300), before (RFC 3339, für die nächste Seite: ts des letzten
+// Eintrags), user, device, q (Suche in Aktion/Detail/Pfad/Hostname).
 func (s *Server) handleListAudit(w http.ResponseWriter, r *http.Request) {
-	items, err := s.store.ListAudit(r.Context(), 300)
+	q := r.URL.Query()
+	f := store.AuditFilter{Username: q.Get("user"), DeviceID: q.Get("device"), Query: q.Get("q")}
+	if n, err := strconv.Atoi(q.Get("limit")); err == nil {
+		f.Limit = n
+	}
+	if b := q.Get("before"); b != "" {
+		t, err := time.Parse(time.RFC3339Nano, b)
+		if err != nil {
+			s.writeErr(w, http.StatusBadRequest, "before muss ein RFC-3339-Zeitpunkt sein")
+			return
+		}
+		f.Before = &t
+	}
+	items, err := s.store.QueryAudit(r.Context(), f)
 	if err != nil {
 		s.mapStoreErr(w, err)
 		return
@@ -112,10 +133,96 @@ func (s *Server) handleListAudit(w http.ResponseWriter, r *http.Request) {
 
 // logAudit schreibt einen expliziten Audit-Eintrag (z.B. Login) außerhalb der Middleware.
 func (s *Server) logAudit(r *http.Request, userID, username, action string, status int) {
-	_ = s.store.InsertAudit(context.Background(), model.AuditEntry{
+	s.logAuditDetail(r, userID, username, action, "", status)
+}
+
+func (s *Server) logAuditDetail(r *http.Request, userID, username, action, detail string, status int) {
+	_ = s.store.InsertAudit(context.WithoutCancel(r.Context()), model.AuditEntry{
 		TS: time.Now().UTC(), UserID: userID, Username: username,
-		Action: action, Method: r.Method, Path: r.URL.Path, Status: status, IP: s.clientIP(r),
+		Action: action, Method: r.Method, Path: auditPath(r), Status: status, IP: s.clientIP(r),
+		DeviceID: auditDeviceID(r), Detail: detail,
 	})
+}
+
+// auditDeviceID: Gerät aus /devices/{id}/… (Route-Parameter, sonst Pfad).
+func auditDeviceID(r *http.Request) string {
+	p := strings.TrimPrefix(r.URL.Path, "/api/v1")
+	if !strings.HasPrefix(p, "/devices/") {
+		return ""
+	}
+	if id := chi.URLParam(r, "id"); id != "" {
+		return id
+	}
+	return ""
+}
+
+// sensitiveQuery: Query-Parameter, die nie ins Audit-Log dürfen.
+var sensitiveQuery = map[string]bool{"token": true, "password": true, "pass": true, "secret": true, "key": true, "pending": true}
+
+// auditPath: Pfad samt Query (z. B. Zielpfad beim Hochladen), ohne geheime Parameter.
+func auditPath(r *http.Request) string {
+	if r.URL.RawQuery == "" {
+		return r.URL.Path
+	}
+	q := r.URL.Query()
+	for k := range q {
+		if sensitiveQuery[strings.ToLower(k)] {
+			q.Del(k)
+		}
+	}
+	if len(q) == 0 {
+		return r.URL.Path
+	}
+	return r.URL.Path + "?" + q.Encode()
+}
+
+// auditBodyKeys: Felder aus JSON-Bodies, die ins Audit-Detail übernommen werden. Bewusst
+// eine Positivliste – Passwörter, Tokens, Konfigurationen und Skriptinhalte bleiben draußen.
+var auditBodyKeys = []string{
+	"script_id", "path", "name", "service", "action", "pid", "package_id", "cidr", "ip",
+	"target_type", "target_id", "device_id", "shell", "runas", "monitor", "mode", "username",
+	"label", "role", "approved", "security_only", "dry_run",
+}
+
+const auditBodyMax = 64 << 10
+
+// captureAuditBody liest einen kleinen JSON-Body vorab (der Handler bekommt ihn
+// unverändert) und liefert die Positivlisten-Felder als „key=wert; …“.
+func (s *Server) captureAuditBody(r *http.Request) string {
+	if r.Body == nil || !strings.Contains(r.Header.Get("Content-Type"), "json") ||
+		r.ContentLength > auditBodyMax {
+		return ""
+	}
+	buf, err := io.ReadAll(io.LimitReader(r.Body, auditBodyMax+1))
+	r.Body = io.NopCloser(io.MultiReader(bytes.NewReader(buf), r.Body))
+	if err != nil || len(buf) > auditBodyMax {
+		return ""
+	}
+	var m map[string]any
+	if json.Unmarshal(buf, &m) != nil {
+		return ""
+	}
+	var parts []string
+	for _, k := range auditBodyKeys {
+		v, ok := m[k]
+		if !ok || v == nil || v == "" {
+			continue
+		}
+		str := fmt.Sprint(v)
+		if k == "script_id" {
+			if sc, err := s.store.ScriptByID(r.Context(), str); err == nil && sc != nil {
+				str = fmt.Sprintf("%s (%s)", sc.Name, str)
+			}
+		}
+		if len(str) > 300 {
+			str = str[:300] + "…"
+		}
+		parts = append(parts, k+"="+str)
+	}
+	if ids, ok := m["device_ids"].([]any); ok && len(ids) > 0 {
+		parts = append(parts, fmt.Sprintf("device_ids=%d Gerät(e)", len(ids)))
+	}
+	return strings.Join(parts, "; ")
 }
 
 // audit protokolliert ändernde Anfragen (POST/PUT/DELETE) angemeldeter Nutzer.
@@ -125,6 +232,7 @@ func (s *Server) audit(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
+		detail := s.captureAuditBody(r)
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(rec, r)
 
@@ -146,7 +254,8 @@ func (s *Server) audit(next http.Handler) http.Handler {
 		_ = s.store.InsertAudit(context.Background(), model.AuditEntry{
 			TS: time.Now().UTC(), UserID: uid, Username: uname,
 			Action: auditAction(r.Method, pattern), Method: r.Method,
-			Path: r.URL.Path, Status: rec.status, IP: s.clientIP(r),
+			Path: auditPath(r), Status: rec.status, IP: s.clientIP(r),
+			DeviceID: auditDeviceID(r), Detail: detail,
 		})
 	})
 }

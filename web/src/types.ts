@@ -929,6 +929,9 @@ export interface AuditEntry {
   path: string;
   status: number;
   ip?: string;
+  device_id?: string;
+  detail?: string;
+  hostname?: string;
 }
 
 export interface MaintenanceWindow {

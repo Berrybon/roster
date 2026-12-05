@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -13,7 +14,6 @@ import (
 
 	"github.com/boonkerz/roster/internal/server/auth"
 
-	"github.com/boonkerz/roster/internal/server/model"
 	"github.com/boonkerz/roster/internal/shared"
 )
 
@@ -104,14 +104,12 @@ func (s *Server) handleRemoteStart(w http.ResponseWriter, r *http.Request) {
 		Type: "open_vnc", Session: sessID, Password: pass, Consent: consent, Monitor: monitor,
 	})
 
-	var uname string
-	if u := userFrom(r.Context()); u != nil {
-		uname = u.Username
+	consentNote := "unbeaufsichtigt"
+	if consent {
+		consentNote = "mit Bestätigung am Gerät"
 	}
-	_ = s.store.InsertAudit(r.Context(), model.AuditEntry{
-		TS: time.Now().UTC(), Username: uname, Action: "Fernsteuerung gestartet",
-		Method: r.Method, Path: "/devices/" + deviceID, Status: http.StatusOK,
-	})
+	s.logAuditDetail(r, fc.userID, fc.user, "Fernsteuerung gestartet",
+		fmt.Sprintf("monitor=%d; %s", monitor, consentNote), http.StatusOK)
 	s.writeJSON(w, http.StatusOK, remoteStartResponse{Session: sessID, Password: pass, Token: viewerToken, Version: s.version})
 }
 

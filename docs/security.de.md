@@ -54,7 +54,12 @@ Roster ist dafür gebaut, sicher im Internet erreichbar zu sein.
 
 ## Audit
 
-- Ein **Audit-Log** protokolliert jede ändernde Aktion (wer, was, wann, Quell-IP).
+- Ein **Audit-Log** protokolliert jede ändernde Aktion (wer, was, wann, Quell-IP) samt **Gerät**
+  und Details wie dem Skript (mit Namen) oder dem Zielpfad – nie Passwörter, Tokens oder
+  Konfigurationen. Terminal-Sitzungen (Öffnen/Ende mit Dauer), Fernsteuerung und
+  Dateiübertragungen sind enthalten; jeder eingereihte Befehl speichert den auslösenden Nutzer.
+  Das Log lässt sich nach Nutzer, Gerät oder Text filtern und bis zur Aufbewahrungsgrenze
+  zurückblättern.
 - Fernsitzungen werden auditiert und können eine **Zustimmung am Gerät** erfordern.
 
 ## Fernsitzungen

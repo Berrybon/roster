@@ -50,7 +50,11 @@ Roster is built to be exposed to the internet safely.
 
 ## Auditing
 
-- An **audit log** records every changing action (who, what, when, source IP).
+- An **audit log** records every changing action (who, what, when, source IP) together with the
+  **device** and details such as the script (with name) or the target path – never passwords,
+  tokens or configuration. Terminal sessions (open/close with duration), remote control and
+  file transfers are included; every queued command stores the user who triggered it. The
+  log can be filtered by user, device or text and paged back to its retention limit.
 - Remote sessions are audited and can require **consent at the device**.
 
 ## Remote sessions
