@@ -9,6 +9,10 @@ import (
 
 // SetUserTOTP speichert Secret und Aktivierungsstatus des zweiten Faktors.
 func (s *Store) SetUserTOTP(ctx context.Context, userID, secret string, enabled bool) error {
+	secret, err := seal(secret)
+	if err != nil {
+		return err
+	}
 	return s.affect(s.db.ExecContext(ctx, s.rebind(
 		`UPDATE users SET totp_secret=?, totp_enabled=? WHERE id=?`), secret, enabled, userID))
 }

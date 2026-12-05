@@ -166,6 +166,9 @@ func scanUser(row scanner) (*model.User, error) {
 	if err != nil {
 		return nil, err
 	}
+	if u.TOTPSecret, err = unseal(u.TOTPSecret); err != nil {
+		return nil, err
+	}
 	u.Role = model.Role(role)
 	u.CustomRoleID = customRoleID.String
 	u.AuthSource = model.AuthSource(src)

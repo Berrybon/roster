@@ -19,6 +19,11 @@ Roster is built to be exposed to the internet safely.
   restricts its config, state (agent token) and log to root, or SYSTEM and Administrators
   on Windows.
 - Tokens are stored **hashed** (SHA-256); an agent token can be revoked per device.
+- Secrets the server needs in clear (TOTP secrets, BitLocker recovery keys, Proxmox token
+  secrets, alert channel credentials) are **encrypted** with AES-256-GCM. The key lives outside
+  the database (`secret.key` next to the SQLite file, or `ROSTER_SECRET_KEY[_FILE]`); back it up
+  separately – without it these secrets are lost, and the server refuses to start with a key
+  that does not match.
 
 ## Accounts
 

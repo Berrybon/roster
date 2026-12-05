@@ -20,6 +20,11 @@ Roster ist dafür gebaut, sicher im Internet erreichbar zu sein.
   und Administratoren.
 - Tokens werden **gehasht** gespeichert (SHA-256); ein Agent-Token lässt sich pro Gerät
   widerrufen.
+- Geheimnisse, die der Server im Klartext braucht (TOTP-Secrets, BitLocker-Wiederherstellungs-
+  schlüssel, Proxmox-Token-Secrets, Zugangsdaten von Alarmkanälen), liegen **verschlüsselt**
+  (AES-256-GCM) in der Datenbank. Der Schlüssel liegt außerhalb (`secret.key` neben der
+  SQLite-Datei oder `ROSTER_SECRET_KEY[_FILE]`) und gehört separat gesichert – ohne ihn sind
+  diese Geheimnisse verloren; mit einem unpassenden Schlüssel startet der Server nicht.
 
 ## Konten
 

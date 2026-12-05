@@ -18,6 +18,12 @@ type Config struct {
 	Addr string `yaml:"addr"`
 	// DatabaseURL: "sqlite:///pfad/inventory.db" oder "postgres://user:pw@host/db".
 	DatabaseURL string `yaml:"database_url"`
+	// SecretKeyFile: Datei mit dem Schlüssel (32 Byte, base64) für die Verschlüsselung
+	// gespeicherter Geheimnisse (TOTP, BitLocker, Proxmox, Alarmkanäle). Leer = neben der
+	// SQLite-Datei „secret.key“ (bzw. ./secret.key), wird beim ersten Start erzeugt.
+	// Alternativ direkt per ROSTER_SECRET_KEY. Schlüssel verloren = Geheimnisse verloren.
+	SecretKeyFile string `yaml:"secret_key_file"`
+	SecretKey     string `yaml:"-"`
 	// TLSCert/TLSKey: Pfade zum Serverzertifikat. Leer => HTTP (nur für lokale Tests).
 	TLSCert string `yaml:"tls_cert"`
 	TLSKey  string `yaml:"tls_key"`
@@ -167,6 +173,12 @@ func applyEnv(cfg *Config) {
 				cfg.TrustedProxies = append(cfg.TrustedProxies, p)
 			}
 		}
+	}
+	if v := os.Getenv("ROSTER_SECRET_KEY_FILE"); v != "" {
+		cfg.SecretKeyFile = v
+	}
+	if v := os.Getenv("ROSTER_SECRET_KEY"); v != "" {
+		cfg.SecretKey = v
 	}
 	if v := os.Getenv("ROSTER_INTERNAL_TARGETS"); v != "" {
 		cfg.InternalTargets = nil

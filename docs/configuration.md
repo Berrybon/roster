@@ -14,6 +14,9 @@ file wins over defaults). The most common settings:
 | `ROSTER_RESULT_RETENTION_DAYS` | History retention (default `30`; `0` = keep forever) |
 | `ROSTER_CHECK_HISTORY_DAYS` | Check history (one sample per check-in) retention (default `10`; `0` = keep forever) |
 | `ROSTER_TLS_CERT` / `ROSTER_TLS_KEY` | Serve TLS directly (instead of a proxy) |
+| `ROSTER_TRUSTED_PROXIES` | Proxy addresses (CIDR/IP) whose `X-Forwarded-*` headers are trusted (default: loopback + private networks) |
+| `ROSTER_INTERNAL_TARGETS` | Internal networks non-admins may use as alert channel targets and the external port test may reach |
+| `ROSTER_SECRET_KEY_FILE` / `ROSTER_SECRET_KEY` | Key for encrypting stored secrets (default: `secret.key` next to the SQLite file, created on first start) – **back it up** |
 
 !!! info "Legacy env names"
     Older `PCINV_*` variables (from before the rename to Roster) are still accepted and

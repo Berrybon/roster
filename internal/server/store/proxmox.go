@@ -39,14 +39,21 @@ func (s *Store) GetProxmoxHost(ctx context.Context, id string) (*model.ProxmoxHo
 	if err != nil {
 		return nil, err
 	}
+	if h.TokenSecret, err = unseal(h.TokenSecret); err != nil {
+		return nil, err
+	}
 	return &h, nil
 }
 
 // CreateProxmoxHost legt einen Host an (h.ID muss gesetzt sein).
 func (s *Store) CreateProxmoxHost(ctx context.Context, h *model.ProxmoxHost) error {
-	_, err := s.db.ExecContext(ctx, s.rebind(`
+	secret, err := seal(h.TokenSecret)
+	if err != nil {
+		return err
+	}
+	_, err = s.db.ExecContext(ctx, s.rebind(`
 		INSERT INTO proxmox_hosts (id, name, base_url, token_id, token_secret, verify_tls) VALUES (?, ?, ?, ?, ?, ?)`),
-		h.ID, h.Name, h.BaseURL, h.TokenID, h.TokenSecret, h.VerifyTLS)
+		h.ID, h.Name, h.BaseURL, h.TokenID, secret, h.VerifyTLS)
 	return err
 }
 

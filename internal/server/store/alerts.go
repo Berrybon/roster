@@ -19,11 +19,20 @@ func (s *Store) GetAlertConfig(ctx context.Context) (model.AlertConfig, error) {
 	if errors.Is(err, sql.ErrNoRows) {
 		return model.AlertConfig{SMTPPort: 587, SMTPTLS: true, AlertAfterRemediation: true}, nil
 	}
+	if err != nil {
+		return c, err
+	}
+	c.SMTPPass, err = unseal(c.SMTPPass)
 	return c, err
 }
 
 // SaveAlertConfig speichert die Alert-Konfiguration (Upsert auf id=1).
 func (s *Store) SaveAlertConfig(ctx context.Context, c model.AlertConfig) error {
+	pass, err := seal(c.SMTPPass)
+	if err != nil {
+		return err
+	}
+	c.SMTPPass = pass
 	res, err := s.db.ExecContext(ctx, s.rebind(`
 		UPDATE alert_config SET enabled=?, alert_software=?, alert_after_remediation=?, smtp_host=?, smtp_port=?, smtp_user=?, smtp_pass=?,
 			smtp_from=?, smtp_tls=?, recipient=?, webhook_url=? WHERE id=1`),
@@ -53,8 +62,7 @@ func (s *Store) AlertChannels(ctx context.Context) ([]model.AlertChannel, error)
 			rows.Close()
 			return nil, err
 		}
-		ch.Config = map[string]string{}
-		_ = json.Unmarshal([]byte(cfg), &ch.Config)
+		ch.Config = decodeChannelConfig(cfg)
 		out = append(out, ch)
 	}
 	rows.Close()
@@ -84,8 +92,7 @@ func (s *Store) AlertChannel(ctx context.Context, id string) (model.AlertChannel
 	if err != nil {
 		return ch, err
 	}
-	ch.Config = map[string]string{}
-	_ = json.Unmarshal([]byte(cfg), &ch.Config)
+	ch.Config = decodeChannelConfig(cfg)
 	if ch.Assignments, err = s.channelAssignments(ctx, ch.ID); err != nil {
 		return ch, err
 	}
@@ -113,7 +120,11 @@ func (s *Store) channelAssignments(ctx context.Context, channelID string) ([]mod
 // SaveAlertChannel legt einen Kanal an oder aktualisiert ihn (Upsert, portabel) und
 // ersetzt seinen Geltungsbereich.
 func (s *Store) SaveAlertChannel(ctx context.Context, ch model.AlertChannel) error {
-	cfg, err := json.Marshal(ch.Config)
+	raw, err := json.Marshal(ch.Config)
+	if err != nil {
+		return err
+	}
+	cfg, err := seal(string(raw)) // Zugangsdaten (SMTP-Passwort, Tokens) verschlüsselt
 	if err != nil {
 		return err
 	}
@@ -123,14 +134,14 @@ func (s *Store) SaveAlertChannel(ctx context.Context, ch model.AlertChannel) err
 	}
 	res, err := s.db.ExecContext(ctx, s.rebind(`
 		UPDATE alert_channels SET type=?, name=?, enabled=?, config=?, min_severity=? WHERE id=?`),
-		ch.Type, ch.Name, ch.Enabled, string(cfg), sev, ch.ID)
+		ch.Type, ch.Name, ch.Enabled, cfg, sev, ch.ID)
 	if err != nil {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
 		if _, err = s.db.ExecContext(ctx, s.rebind(`
 			INSERT INTO alert_channels (id, type, name, enabled, config, min_severity) VALUES (?, ?, ?, ?, ?, ?)`),
-			ch.ID, ch.Type, ch.Name, ch.Enabled, string(cfg), sev); err != nil {
+			ch.ID, ch.Type, ch.Name, ch.Enabled, cfg, sev); err != nil {
 			return err
 		}
 	}
@@ -180,8 +191,7 @@ func (s *Store) ChannelsForDevice(ctx context.Context, deviceID string) ([]model
 		if err := rows.Scan(&ch.ID, &ch.Type, &ch.Name, &ch.Enabled, &cfg, &ch.MinSeverity); err != nil {
 			return nil, err
 		}
-		ch.Config = map[string]string{}
-		_ = json.Unmarshal([]byte(cfg), &ch.Config)
+		ch.Config = decodeChannelConfig(cfg)
 		out = append(out, ch)
 	}
 	return out, rows.Err()
@@ -197,4 +207,17 @@ func (s *Store) DeleteAlertChannel(ctx context.Context, id string) error {
 		return ErrNotFound
 	}
 	return nil
+}
+
+// decodeChannelConfig entschlüsselt (falls nötig) und parst die Kanal-Konfiguration.
+// Nicht entschlüsselbar → leere Konfiguration (Versand scheitert sichtbar statt mit
+// Datenmüll); der Start prüft den Schlüssel ohnehin vorab.
+func decodeChannelConfig(raw string) map[string]string {
+	cfg := map[string]string{}
+	pt, err := unseal(raw)
+	if err != nil {
+		return cfg
+	}
+	_ = json.Unmarshal([]byte(pt), &cfg)
+	return cfg
 }

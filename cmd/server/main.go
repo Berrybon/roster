@@ -14,6 +14,7 @@ import (
 	"net/http/pprof"
 	"net/url"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -28,6 +29,7 @@ import (
 	"github.com/boonkerz/roster/internal/server/config"
 	"github.com/boonkerz/roster/internal/server/cve"
 	"github.com/boonkerz/roster/internal/server/model"
+	"github.com/boonkerz/roster/internal/server/secretbox"
 	"github.com/boonkerz/roster/internal/server/selfsign"
 	"github.com/boonkerz/roster/internal/server/store"
 	"github.com/boonkerz/roster/web"
@@ -100,7 +102,7 @@ func (p *program) Start(s service.Service) error {
 	if err != nil {
 		return err
 	}
-	st, err := store.Open(cfg.DatabaseURL)
+	st, err := openStore(cfg, p.log)
 	if err != nil {
 		return err
 	}
@@ -313,7 +315,7 @@ func runAdminCLI(configPath string, args []string) error {
 	if err != nil {
 		return err
 	}
-	st, err := store.Open(cfg.DatabaseURL)
+	st, err := openStore(cfg, slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn})))
 	if err != nil {
 		return err
 	}
@@ -474,3 +476,60 @@ func redactDSN(dsn string) string {
 }
 
 var dsnPasswordRe = regexp.MustCompile(`(?i)(password\s*=\s*)('[^']*'|\S+)`)
+
+// openStore öffnet die Datenbank, lädt den Schlüssel für gespeicherte Geheimnisse und
+// verschlüsselt Klartext-Altbestand. Passt der Schlüssel nicht zu bereits
+// verschlüsselten Werten, startet der Server nicht (sonst wären z. B. alle 2FA-Konten
+// stillschweigend ausgesperrt).
+func openStore(cfg config.Config, log *slog.Logger) (*store.Store, error) {
+	st, err := store.Open(cfg.DatabaseURL)
+	if err != nil {
+		return nil, err
+	}
+	var key []byte
+	if cfg.SecretKey != "" {
+		if key, err = secretbox.DecodeKey(cfg.SecretKey); err != nil {
+			st.Close()
+			return nil, fmt.Errorf("ROSTER_SECRET_KEY: %w", err)
+		}
+	} else {
+		path := cfg.SecretKeyFile
+		if path == "" {
+			path = defaultSecretKeyPath(cfg.DatabaseURL)
+		}
+		var created bool
+		if key, created, err = secretbox.LoadOrCreateKeyFile(path); err != nil {
+			st.Close()
+			return nil, fmt.Errorf("schlüsseldatei: %w", err)
+		}
+		if created {
+			log.Warn("neuer Schlüssel für gespeicherte Geheimnisse angelegt – mit sichern, ohne ihn sind TOTP-, BitLocker-, Proxmox- und Alarmkanal-Geheimnisse verloren", "datei", path)
+		}
+	}
+	b, err := secretbox.New(key)
+	if err != nil {
+		st.Close()
+		return nil, err
+	}
+	store.SetSecretBox(b)
+	n, err := st.EncryptExistingSecrets(context.Background())
+	if err != nil {
+		st.Close()
+		return nil, fmt.Errorf("gespeicherte geheimnisse: %w", err)
+	}
+	if n > 0 {
+		log.Info("gespeicherte Geheimnisse verschlüsselt", "anzahl", n)
+	}
+	return st, nil
+}
+
+// defaultSecretKeyPath: secret.key neben der SQLite-Datei, sonst im Arbeitsverzeichnis.
+func defaultSecretKeyPath(dbURL string) string {
+	if p, ok := strings.CutPrefix(dbURL, "sqlite://"); ok && p != "" && p != ":memory:" {
+		if i := strings.IndexByte(p, '?'); i >= 0 {
+			p = p[:i]
+		}
+		return filepath.Join(filepath.Dir(p), "secret.key")
+	}
+	return "secret.key"
+}

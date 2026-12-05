@@ -9,6 +9,11 @@ addr: ":8443"
 database_url: "sqlite:///var/lib/roster/inventory.db"
 # database_url: "postgres://inventory:passwort@db-host:5432/inventory?sslmode=require"
 
+# Schlüssel für gespeicherte Geheimnisse (TOTP, BitLocker, Proxmox, Alarmkanäle).
+# Leer = secret.key neben der SQLite-Datei (wird beim ersten Start erzeugt). MIT SICHERN –
+# ohne ihn sind diese Geheimnisse verloren. Alternativ ROSTER_SECRET_KEY (base64, 32 Byte).
+# secret_key_file: "/etc/roster/secret.key"
+
 # TLS – in Produktion zwingend setzen (sonst läuft der Server als reines HTTP).
 tls_cert: "/etc/roster/server.crt"
 tls_key: "/etc/roster/server.key"
