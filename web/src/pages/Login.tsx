@@ -49,7 +49,7 @@ export function Login() {
           <div className="brand login-brand"><span className="brand-mark">▣</span> Roster</div>
           <p className="muted small">{t("Bestätigungscode aus deiner Authenticator-App (oder ein Backup-Code).")}</p>
           <label htmlFor="totp-code">
-          {t("Code")}
+            {t("Code")}
             <input
               id="totp-code"
               name="otp"
