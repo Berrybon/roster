@@ -11,6 +11,8 @@ import (
 	"github.com/coder/websocket"
 	"github.com/go-chi/chi/v5"
 
+	"github.com/boonkerz/roster/internal/server/auth"
+
 	"github.com/boonkerz/roster/internal/server/model"
 	"github.com/boonkerz/roster/internal/shared"
 )
@@ -75,11 +77,18 @@ func (s *Server) handleRemoteStart(w http.ResponseWriter, r *http.Request) {
 	// Datei-Capability für den nativen Viewer – von der VNC-Session entkoppelt
 	// (die nach remoteSessionTTL aus der Map fliegt), damit der Dateimanager auch
 	// in langen Sitzungen weiterläuft.
-	var starter string
+	// An den Zugang gebunden, mit dem gestartet wurde (Cookie hat wie in requireUser
+	// Vorrang vor dem Bearer-Token): Abmelden/Widerruf beendet auch das Datei-Token.
+	fc := fileCap{deviceID: deviceID}
 	if u := userFrom(r.Context()); u != nil {
-		starter = u.Username
+		fc.user, fc.userID = u.Username, u.ID
 	}
-	s.fileCaps.addFor(viewerToken, deviceID, starter)
+	if h := currentSessionHash(r); h != "" {
+		fc.credKind, fc.credHash = "session", h
+	} else if t := bearerToken(r); t != "" {
+		fc.credKind, fc.credHash = "token", auth.HashToken(t)
+	}
+	s.fileCaps.put(viewerToken, fc)
 
 	// Sitzung aufräumen, falls die Browser-WS nie kommt (kein Leak).
 	go func() {
