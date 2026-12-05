@@ -6,6 +6,10 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The UI shows the server version next to "Roster" and, when GitHub has a newer release, an "Update" badge linking to it. The server asks GitHub at most every 6 hours; turn it off with `update_check: false` / `ROSTER_UPDATE_CHECK=false`. Only visible after sign-in.
+
 ### Security
 - **Session and token revocation (#7):** Changing your password ends all your other sessions and revokes all your API tokens; the same happens on `server reset-password`, `server disable-2fa` and the admin's 2FA reset.
 - **API tokens (#6):** Tokens now always expire (default 90 days, at most one year). Creating one needs a fresh login (under 10 minutes old) or the password – a stolen session cookie can no longer be turned into permanent access, and a token cannot create further tokens. The tray app and iOS app are unaffected (they create their token right after login); tray tokens now expire after 90 days and ask for a new login.

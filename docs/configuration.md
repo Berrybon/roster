@@ -16,6 +16,7 @@ file wins over defaults). The most common settings:
 | `ROSTER_TLS_CERT` / `ROSTER_TLS_KEY` | Serve TLS directly (instead of a proxy) |
 | `ROSTER_TRUSTED_PROXIES` | Proxy addresses (CIDR/IP) whose `X-Forwarded-*` headers are trusted (default: loopback + private networks) |
 | `ROSTER_INTERNAL_TARGETS` | Internal networks non-admins may use as alert channel targets and the external port test may reach |
+| `ROSTER_UPDATE_CHECK` | Ask GitHub for the latest release (at most every 6 h) and show "Update" next to the version in the UI (default `true`) |
 | `ROSTER_SECRET_KEY_FILE` / `ROSTER_SECRET_KEY` | Key for encrypting stored secrets (default: `secret.key` next to the SQLite file, created on first start) – **back it up** |
 
 !!! info "Legacy env names"

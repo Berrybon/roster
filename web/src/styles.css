@@ -64,6 +64,9 @@ h2 { font-size: 15px; margin: 0 0 14px; letter-spacing: .02em; }
 }
 .brand { font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .brand-mark { color: var(--accent); font-size: 18px; }
+.brand-version { font-weight: 400; font-size: 12px; color: var(--muted); margin-left: -2px; }
+.brand-update { font-weight: 500; font-size: 11px; padding: 1px 7px; border-radius: 10px; background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--amber); text-decoration: none; }
+.brand-update:hover { text-decoration: underline; }
 .topnav { display: flex; gap: 2px; flex: 1; }
 .topnav a, .navbtn {
   padding: 8px 13px; border-radius: 8px; color: var(--muted); font-weight: 500;

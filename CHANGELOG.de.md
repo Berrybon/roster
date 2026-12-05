@@ -6,6 +6,10 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Die Oberfläche zeigt neben „Roster“ die Server-Version und, wenn auf GitHub ein neueres Release liegt, einen „Update“-Hinweis mit Link dorthin. Der Server fragt GitHub höchstens alle 6 Stunden; abschalten mit `update_check: false` / `ROSTER_UPDATE_CHECK=false`. Erst nach der Anmeldung sichtbar.
+
 ### Sicherheit
 - **Sitzungen und Tokens widerrufen (#7):** Eine Passwortänderung beendet alle anderen Sitzungen und widerruft alle API-Tokens des Kontos; ebenso `server reset-password`, `server disable-2fa` und der 2FA-Reset durch einen Admin.
 - **API-Tokens (#6):** Tokens laufen jetzt immer ab (Standard 90 Tage, höchstens ein Jahr). Anlegen nur mit frischer Anmeldung (jünger als 10 Minuten) oder mit Passwort – ein geklautes Session-Cookie wird so nicht mehr zum Dauerzugang, und ein Token kann keine weiteren Tokens erzeugen. Taskleisten-App und iOS-App funktionieren unverändert (sie legen ihr Token direkt nach dem Login an); Tokens der Taskleisten-App laufen nun nach 90 Tagen ab und fragen dann neu nach der Anmeldung.

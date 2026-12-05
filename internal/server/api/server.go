@@ -54,11 +54,12 @@ type Server struct {
 	tzLoc       *time.Location  // dazu aufgelöste Zone
 	userLimiter *attemptLimiter // kontoweite Fehlversuche über alle IPs (höhere Grenze)
 	totpSteps   *totpStepGuard  // verhindert die Wiederverwendung von TOTP-Codes
+	releases    *releaseChecker // neuestes GitHub-Release für die Versionsanzeige
 }
 
 // New erstellt den Server und registriert alle Routen.
 func New(st *store.Store, cfg config.Config, log *slog.Logger, webFS fs.FS, version string) *Server {
-	s := &Server{store: st, cfg: cfg, log: log, webFS: webFS, version: version, term: newTermHub(), files: newFileHub(spoolDirFor(cfg.DatabaseURL)), filePool: newFilePool(), limiter: newAttemptLimiter(10, 15*time.Minute, 15*time.Minute), userLimiter: newAttemptLimiter(50, 15*time.Minute, 15*time.Minute), totpSteps: &totpStepGuard{}, pwSem: make(chan struct{}, 4), fileCaps: newFileCapHub(), responses: make(chan responseJob, 4096), imageVulnKick: make(chan struct{}, 1)}
+	s := &Server{store: st, cfg: cfg, log: log, webFS: webFS, version: version, term: newTermHub(), files: newFileHub(spoolDirFor(cfg.DatabaseURL)), filePool: newFilePool(), limiter: newAttemptLimiter(10, 15*time.Minute, 15*time.Minute), userLimiter: newAttemptLimiter(50, 15*time.Minute, 15*time.Minute), totpSteps: &totpStepGuard{}, releases: newReleaseChecker(), pwSem: make(chan struct{}, 4), fileCaps: newFileCapHub(), responses: make(chan responseJob, 4096), imageVulnKick: make(chan struct{}, 1)}
 	s.router = s.routes()
 	go s.responseWorker()
 	return s
@@ -138,6 +139,7 @@ func (s *Server) routes() http.Handler {
 				r.Use(s.audit) // ändernde Aktionen protokollieren
 				// Immer erlaubt – auch während der 2FA-Einrichtung:
 				r.Get("/auth/me", s.handleMe)
+				r.Get("/version", s.handleVersion)
 				r.Put("/auth/me/theme", s.handleSetTheme)
 				r.Get("/auth/me/prefs", s.handleGetUserPrefs)
 				r.Put("/auth/me/prefs/{key}", s.handleSetUserPref)

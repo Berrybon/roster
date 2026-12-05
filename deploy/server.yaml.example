@@ -45,3 +45,7 @@ seed_admin_password: ""
 
 # Cookie nur über HTTPS senden (Produktion: true).
 secure_cookie: true
+
+# Neuestes Release auf GitHub abfragen (höchstens alle 6 h) und in der Oberfläche
+# neben der Version einen Update-Hinweis zeigen. false = kein Kontakt zu GitHub.
+# update_check: true

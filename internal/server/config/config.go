@@ -46,6 +46,9 @@ type Config struct {
 	SecureCookie bool `yaml:"secure_cookie"`
 	// Require2FA: alle Benutzer müssen Zwei-Faktor (TOTP) einrichten (Default true).
 	Require2FA bool `yaml:"require_2fa"`
+	// UpdateCheck: neuestes Release auf GitHub abfragen (höchstens alle 6 h) und in der
+	// Oberfläche anzeigen, ob eine neuere Version vorliegt (Default true).
+	UpdateCheck bool `yaml:"update_check"`
 	// BehindProxy: der Server läuft hinter einem TLS-terminierenden Reverse-Proxy.
 	// Dann bleibt SecureCookie aktiv, obwohl der Server selbst nur HTTP spricht.
 	BehindProxy bool `yaml:"behind_proxy"`
@@ -78,6 +81,7 @@ func Default() Config {
 		SeedAdminPassword:     "",
 		SecureCookie:          true,
 		Require2FA:            true,
+		UpdateCheck:           true,
 		ResultRetention:       30 * 24 * time.Hour,
 		CheckHistoryRetention: 10 * 24 * time.Hour,
 	}
@@ -159,6 +163,9 @@ func applyEnv(cfg *Config) {
 		if d, err := time.ParseDuration(v); err == nil {
 			cfg.CheckinInterval = d
 		}
+	}
+	if v := os.Getenv("ROSTER_UPDATE_CHECK"); v != "" {
+		cfg.UpdateCheck = v == "true" || v == "1"
 	}
 	if v := os.Getenv("ROSTER_REQUIRE_2FA"); v != "" {
 		cfg.Require2FA = v == "true" || v == "1"
