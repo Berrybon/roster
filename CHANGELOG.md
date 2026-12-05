@@ -6,6 +6,10 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- Dependencies updated: go-chi/chi 5.4.0 (#17) and seven frontend packages including vite 6.4.6, postcss 8.5.34 and react-router 6.30.6 (#18); this clears the known vulnerabilities in the frontend build tools. Roster was not affected by the chi advisory (client IP middleware), since it determines the client IP itself via `trusted_proxies`.
+
 ## [0.33.0] - 2026-12-05
 
 ### Added

@@ -6,6 +6,10 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Sicherheit
+
+- Abhängigkeiten aktualisiert: go-chi/chi 5.4.0 (#17) und sieben Frontend-Pakete, darunter vite 6.4.6, postcss 8.5.34 und react-router 6.30.6 (#18); damit sind die bekannten Lücken in den Frontend-Build-Werkzeugen behoben. Die chi-Sicherheitsmeldung (Middleware für die Client-IP) betraf Roster nicht, weil es die Client-IP selbst über `trusted_proxies` bestimmt.
+
 ## [0.33.0] - 2026-12-05
 
 ### Hinzugefügt
