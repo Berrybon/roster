@@ -3,13 +3,16 @@ package api
 import (
 	"net"
 	"net/http"
+	"net/netip"
 	"sort"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/boonkerz/roster/internal/server/netguard"
 	"github.com/boonkerz/roster/internal/server/store"
 )
 
@@ -29,6 +32,13 @@ func (s *Server) handleExternalScan(w http.ResponseWriter, r *http.Request) {
 	}
 	if dev.PublicIP == "" {
 		s.writeErr(w, http.StatusBadRequest, "keine öffentliche IP bekannt (Gerät hat noch nicht eingecheckt)")
+		return
+	}
+	// Die IP meldet der Agent selbst – ein manipulierter Agent könnte den Server sonst
+	// interne Adressen abklopfen lassen. Nur öffentliche (oder freigegebene) Ziele.
+	if a, err := netip.ParseAddr(strings.TrimSpace(dev.PublicIP)); err != nil ||
+		(netguard.Internal(a) && !s.internalTargets().Contains(a)) {
+		s.writeErr(w, http.StatusBadRequest, "gemeldete öffentliche IP ist keine öffentliche Adresse – Test abgelehnt")
 		return
 	}
 	// Distinkte öffentliche TCP-Ports sammeln.

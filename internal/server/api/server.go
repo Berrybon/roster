@@ -17,6 +17,7 @@ import (
 
 	"github.com/boonkerz/roster/internal/server/config"
 	"github.com/boonkerz/roster/internal/server/model"
+	"github.com/boonkerz/roster/internal/server/netguard"
 	"github.com/boonkerz/roster/internal/server/store"
 )
 
@@ -24,6 +25,8 @@ import (
 type Server struct {
 	proxyOnce     sync.Once
 	proxyPrefixes []netip.Prefix // vertraute Reverse-Proxys, siehe proxy.go
+	internalOnce  sync.Once
+	internalList  netguard.List // freigegebene interne Ziele (internal_targets)
 	store         *store.Store
 	cfg           config.Config
 	log           *slog.Logger
@@ -420,8 +423,9 @@ func (s *Server) routes() http.Handler {
 						r.Put("/settings/alert-channels/{id}", s.handleUpdateAlertChannel)
 						r.Delete("/settings/alert-channels/{id}", s.handleDeleteAlertChannel)
 						r.Post("/settings/alert-channels/{id}/test", s.handleTestAlertChannel)
-						r.Post("/proxmox/hosts", s.handleCreateProxmoxHost)
-						r.Delete("/proxmox/hosts/{id}", s.handleDeleteProxmoxHost)
+						// Proxmox-URLs zeigen ins interne Netz und tragen ein API-Token – nur Admins.
+						r.With(s.requireAdmin).Post("/proxmox/hosts", s.handleCreateProxmoxHost)
+						r.With(s.requireAdmin).Delete("/proxmox/hosts/{id}", s.handleDeleteProxmoxHost)
 						r.Post("/proxmox/hosts/{id}/reboot", s.handleRebootProxmoxGuest)
 						r.Put("/remote-consent", s.handleSetRemoteConsent)
 						r.Post("/software-packages", s.handleCreatePackage)

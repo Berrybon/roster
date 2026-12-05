@@ -110,3 +110,39 @@ func TestScopeChecks(t *testing.T) {
 		t.Fatalf("bulk all: %v %v", ids, ok)
 	}
 }
+
+// TestAlertChannelInternalTarget (#12): Nicht-Admins dürfen Alarmkanäle nicht auf
+// interne Adressen richten (außer internal_targets); Admins schon.
+func TestAlertChannelInternalTarget(t *testing.T) {
+	st, err := store.Open("sqlite://" + filepath.Join(t.TempDir(), "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+	s := &Server{store: st, cfg: config.Config{InternalTargets: []string{"192.168.50.0/24"}},
+		log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	settings := &model.User{ID: "u2", Username: "sam", Role: model.RoleViewer, Permissions: []string{model.PermSettings}}
+	admin := &model.User{ID: "u1", Username: "ada", Role: model.RoleAdmin}
+	create := func(u *model.User, body string) int {
+		r := httptest.NewRequest("POST", "/x", strings.NewReader(body))
+		r = r.WithContext(context.WithValue(r.Context(), ctxUser, u))
+		rec := httptest.NewRecorder()
+		s.handleCreateAlertChannel(rec, r)
+		return rec.Code
+	}
+	for body, want := range map[string]int{
+		`{"type":"webhook","name":"w","config":{"url":"http://10.0.0.5/hook"}}`:           http.StatusBadRequest,
+		`{"type":"webhook","name":"w","config":{"url":"http://169.254.169.254/latest"}}`:  http.StatusBadRequest,
+		`{"type":"email","name":"m","config":{"host":"127.0.0.1","recipient":"a@b"}}`:     http.StatusBadRequest,
+		`{"type":"ntfy","name":"n","config":{"server":"http://192.168.1.9","topic":"x"}}`: http.StatusBadRequest,
+		`{"type":"webhook","name":"w","config":{"url":"http://192.168.50.7/hook"}}`:       http.StatusCreated,
+		`{"type":"webhook","name":"w","config":{"url":"https://8.8.8.8/hook"}}`:           http.StatusCreated,
+	} {
+		if got := create(settings, body); got != want {
+			t.Errorf("einstellungsnutzer %s: %d, erwartet %d", body, got, want)
+		}
+	}
+	if got := create(admin, `{"type":"email","name":"m","config":{"host":"10.0.0.25","recipient":"a@b"}}`); got != http.StatusCreated {
+		t.Errorf("admin internes smtp: %d", got)
+	}
+}

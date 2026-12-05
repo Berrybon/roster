@@ -33,5 +33,10 @@ seed_admin_password: ""
 # Leer = Loopback + private Netze. Ist der Server-Port aus dem LAN erreichbar, eingrenzen.
 # trusted_proxies: ["127.0.0.1", "172.16.0.0/12"]
 
+# Interne Netze, die auch Nutzer ohne Admin-Rolle als Ziel von Alarmkanälen (Webhook,
+# ntfy, SMTP) eintragen dürfen und die der Außen-Scan prüfen darf. Admins dürfen interne
+# Ziele immer eintragen; link-local/Cloud-Metadaten (169.254.x.x) sind immer gesperrt.
+# internal_targets: ["192.168.10.25", "10.0.5.0/24"]
+
 # Cookie nur über HTTPS senden (Produktion: true).
 secure_cookie: true

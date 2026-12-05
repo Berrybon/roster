@@ -47,6 +47,9 @@ type Config struct {
 	// dürfen X-Forwarded-* setzen; die Client-IP ist der rechteste X-Forwarded-For-Eintrag,
 	// der kein vertrauter Proxy ist. Leer = Loopback + private Netze (Docker-Bridge, LAN).
 	TrustedProxies []string `yaml:"trusted_proxies"`
+	// InternalTargets: interne Netze (CIDR/IP), die auch Nicht-Admins als Ziel von
+	// Alarmkanälen eintragen dürfen und die der Außen-Scan prüfen darf. Leer = keine.
+	InternalTargets []string `yaml:"internal_targets"`
 	// ExternalURL: von außen sichtbare Basis-URL (z.B. https://inventory.example.com).
 	// Wird für Install-Links/One-Liner genutzt; falls leer, aus der Anfrage abgeleitet.
 	ExternalURL string `yaml:"external_url"`
@@ -162,6 +165,14 @@ func applyEnv(cfg *Config) {
 		for _, p := range strings.Split(v, ",") {
 			if p = strings.TrimSpace(p); p != "" {
 				cfg.TrustedProxies = append(cfg.TrustedProxies, p)
+			}
+		}
+	}
+	if v := os.Getenv("ROSTER_INTERNAL_TARGETS"); v != "" {
+		cfg.InternalTargets = nil
+		for _, p := range strings.Split(v, ",") {
+			if p = strings.TrimSpace(p); p != "" {
+				cfg.InternalTargets = append(cfg.InternalTargets, p)
 			}
 		}
 	}

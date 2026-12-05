@@ -8,6 +8,7 @@ import (
 
 	"github.com/boonkerz/roster/internal/server/alert"
 	"github.com/boonkerz/roster/internal/server/model"
+	"github.com/boonkerz/roster/internal/server/netguard"
 	"github.com/boonkerz/roster/internal/server/store"
 )
 
@@ -98,6 +99,9 @@ func (s *Server) handleCreateAlertChannel(w http.ResponseWriter, r *http.Request
 	if ch.Config == nil {
 		ch.Config = map[string]string{}
 	}
+	if s.denyInternalTarget(w, r, ch.Type, ch.Config, "") {
+		return
+	}
 	if err := s.store.SaveAlertChannel(r.Context(), ch); err != nil {
 		s.mapStoreErr(w, err)
 		return
@@ -140,6 +144,9 @@ func (s *Server) handleUpdateAlertChannel(w http.ResponseWriter, r *http.Request
 			return
 		}
 		cfg[key] = old
+	}
+	if s.denyInternalTarget(w, r, cur.Type, cfg, alert.TargetHost(cur.Type, cur.Config)) {
+		return
 	}
 	ch := model.AlertChannel{
 		ID: id, Type: cur.Type, Name: req.Name, Enabled: req.Enabled, Config: cfg,
@@ -191,4 +198,23 @@ func maskSecrets(ch *model.AlertChannel) {
 			ch.Config[key] = ""
 		}
 	}
+}
+
+// denyInternalTarget: Nicht-Admins dürfen Alarmkanäle nicht auf interne Adressen
+// richten (SSRF aus dem internen Netz heraus), außer auf freigegebene Netze aus
+// internal_targets. Ein unverändertes Ziel (prevHost) bleibt erlaubt – sonst könnte
+// ein Einstellungsnutzer einen vom Admin angelegten Kanal nicht mehr bearbeiten.
+func (s *Server) denyInternalTarget(w http.ResponseWriter, r *http.Request, typ string, cfg map[string]string, prevHost string) bool {
+	if u := userFrom(r.Context()); u != nil && u.Role == model.RoleAdmin {
+		return false
+	}
+	host := alert.TargetHost(typ, cfg)
+	if host == "" || strings.EqualFold(host, prevHost) {
+		return false
+	}
+	if err := netguard.CheckHost(r.Context(), host, s.internalTargets()); err != nil {
+		s.writeErr(w, http.StatusBadRequest, "interne ziele dürfen nur admins eintragen (oder per internal_targets freigeben): "+host)
+		return true
+	}
+	return false
 }

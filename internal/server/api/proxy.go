@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"net/netip"
 	"strings"
+
+	"github.com/boonkerz/roster/internal/server/netguard"
 )
 
 // defaultTrustedProxies gilt, wenn trusted_proxies leer ist: Loopback und private
@@ -88,4 +90,16 @@ func (s *Server) clientIP(r *http.Request) string {
 		remote = h
 	}
 	return remote
+}
+
+// internalTargets liefert die freigegebenen internen Netze (internal_targets).
+func (s *Server) internalTargets() netguard.List {
+	s.internalOnce.Do(func() {
+		l, err := netguard.ParseList(s.cfg.InternalTargets)
+		if err != nil && s.log != nil {
+			s.log.Warn("internal_targets ungültig – ignoriert", "err", err)
+		}
+		s.internalList = l
+	})
+	return s.internalList
 }

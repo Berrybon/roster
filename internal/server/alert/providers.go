@@ -6,15 +6,51 @@ import (
 	"crypto/tls"
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http"
 	"net/smtp"
 	"net/url"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/boonkerz/roster/internal/server/netguard"
 )
 
-var httpClient = &http.Client{Timeout: 15 * time.Second}
+// httpClient weist link-local-/Metadaten-/Multicast-Ziele beim Verbindungsaufbau ab
+// (netguard.SafeControl) – auch wenn ein Webhook-Name nachträglich umgebogen wird.
+var httpClient = &http.Client{
+	Timeout: 15 * time.Second,
+	Transport: &http.Transport{
+		Proxy:               http.ProxyFromEnvironment,
+		DialContext:         (&net.Dialer{Timeout: 10 * time.Second, Control: netguard.SafeControl}).DialContext,
+		TLSHandshakeTimeout: 10 * time.Second,
+	},
+}
+
+// TargetHost liefert den Host, an den ein Kanal sendet ("" = fester, öffentlicher Dienst).
+func TargetHost(typ string, cfg map[string]string) string {
+	switch typ {
+	case "email":
+		return strings.TrimSpace(cfg["host"])
+	case "webhook":
+		if u, err := url.Parse(strings.TrimSpace(cfg["url"])); err == nil {
+			return u.Hostname()
+		}
+	case "ntfy":
+		srv := strings.TrimSpace(cfg["server"])
+		if srv == "" {
+			return ""
+		}
+		if !strings.Contains(srv, "://") {
+			srv = "https://" + srv
+		}
+		if u, err := url.Parse(srv); err == nil {
+			return u.Hostname()
+		}
+	}
+	return ""
+}
 
 // --- E-Mail (SMTP) ---
 
@@ -49,6 +85,13 @@ func (emailProvider) Send(_ context.Context, cfg map[string]string, n Notificati
 	to := splitList(cfg["recipient"])
 	msg := buildMessage(from, to, n.Subject, n.Body)
 	addr := fmt.Sprintf("%s:%d", host, port)
+	if addrs, err := netguard.Resolve(context.Background(), host); err == nil {
+		for _, a := range addrs {
+			if netguard.AlwaysBlocked(a) {
+				return fmt.Errorf("smtp-ziel %s gesperrt (link-local/multicast)", a)
+			}
+		}
+	}
 
 	var auth smtp.Auth
 	if cfg["user"] != "" {
