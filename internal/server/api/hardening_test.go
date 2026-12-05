@@ -137,3 +137,32 @@ func TestSecurityHeaders(t *testing.T) {
 		}
 	}
 }
+
+// TestLockoutNotExtended (#14): Fehlversuche während einer Sperre verlängern sie nicht;
+// danach ist das Konto wieder nutzbar, auch wenn weiter geraten wird.
+func TestLockoutNotExtended(t *testing.T) {
+	now := time.Unix(1_000_000, 0)
+	l := newAttemptLimiter(3, 15*time.Minute, 15*time.Minute)
+	l.now = func() time.Time { return now }
+	for i := 0; i < 3; i++ {
+		l.fail("user:admin")
+	}
+	if _, b := l.blocked("user:admin"); !b {
+		t.Fatal("nicht gesperrt")
+	}
+	for i := 0; i < 100; i++ { // Angreifer rät weiter
+		now = now.Add(5 * time.Second)
+		l.fail("user:admin")
+	}
+	now = time.Unix(1_000_000, 0).Add(15*time.Minute + time.Second)
+	if _, b := l.blocked("user:admin"); b {
+		t.Fatal("sperre wurde durch weitere fehlversuche verlängert")
+	}
+}
+
+func TestTOTPStepGuard(t *testing.T) {
+	g := &totpStepGuard{}
+	if !g.use("u", 100) || g.use("u", 100) || g.use("u", 99) || !g.use("u", 101) || !g.use("v", 100) {
+		t.Fatal("wiederverwendung nicht erkannt")
+	}
+}

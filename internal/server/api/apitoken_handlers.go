@@ -2,7 +2,6 @@ package api
 
 import (
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -89,15 +88,15 @@ func (s *Server) recentlyAuthenticated(r *http.Request, u *model.User, password 
 	if password == "" || u.AuthSource != model.AuthLocal {
 		return false
 	}
-	key := "user:" + strings.ToLower(u.Username)
-	if _, blocked := s.limiter.blocked(key); blocked {
+	key := userKey(u.Username)
+	if _, blocked := s.userLimiter.blocked(key); blocked {
 		return false
 	}
 	s.pwSem <- struct{}{}
 	ok, err := auth.VerifyPassword(password, u.PasswordHash)
 	<-s.pwSem
 	if err != nil || !ok {
-		s.limiter.fail(key)
+		s.failLogin(r, u.Username)
 		return false
 	}
 	return true

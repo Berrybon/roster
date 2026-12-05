@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 
@@ -33,8 +34,12 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 	if !s.decodeJSON(w, r, &req) {
 		return
 	}
-	if req.Username == "" || req.Password == "" {
+	if strings.TrimSpace(req.Username) == "" || req.Password == "" {
 		s.writeErr(w, http.StatusBadRequest, "username und password erforderlich")
+		return
+	}
+	if len(req.Password) < 8 {
+		s.writeErr(w, http.StatusBadRequest, "das passwort muss mindestens 8 zeichen haben")
 		return
 	}
 	role := model.Role(req.Role)

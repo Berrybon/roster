@@ -3,6 +3,7 @@ package api
 import (
 	"net/http"
 	"strings"
+	"sync"
 
 	"github.com/boonkerz/roster/internal/server/auth"
 	"github.com/boonkerz/roster/internal/server/model"
@@ -35,9 +36,11 @@ func (s *Server) handleLoginTOTP(w http.ResponseWriter, r *http.Request) {
 		s.writeErr(w, http.StatusUnauthorized, "ungültige anmeldedaten")
 		return
 	}
+	if s.userBlocked(w, user.Username) {
+		return
+	}
 	if !s.verifySecondFactor(r, user, req.Code) {
-		s.limiter.fail(ipKey)
-		s.limiter.fail("user:" + strings.ToLower(user.Username))
+		s.failLogin(r, user.Username)
 		s.logAudit(r, user.ID, user.Username, "Anmeldung fehlgeschlagen (2FA-Code)", http.StatusUnauthorized)
 		s.writeErr(w, http.StatusUnauthorized, "code ungültig")
 		return
@@ -48,8 +51,8 @@ func (s *Server) handleLoginTOTP(w http.ResponseWriter, r *http.Request) {
 // verifySecondFactor akzeptiert einen gültigen TOTP-Code oder einen ungenutzten Backup-Code.
 func (s *Server) verifySecondFactor(r *http.Request, user *model.User, code string) bool {
 	code = strings.TrimSpace(code)
-	if auth.VerifyTOTP(user.TOTPSecret, code) {
-		return true
+	if step, ok := auth.VerifyTOTPStep(user.TOTPSecret, code); ok {
+		return s.totpSteps.use(user.ID, step)
 	}
 	used, err := s.store.ConsumeRecoveryCode(r.Context(), user.ID, auth.HashToken(strings.ToLower(code)))
 	return err == nil && used
@@ -92,7 +95,8 @@ func (s *Server) handle2FAEnable(w http.ResponseWriter, r *http.Request) {
 		s.writeErr(w, http.StatusBadRequest, "2FA ist bereits aktiv")
 		return
 	}
-	if user.TOTPSecret == "" || !auth.VerifyTOTP(user.TOTPSecret, req.Code) {
+	step, ok := auth.VerifyTOTPStep(user.TOTPSecret, req.Code)
+	if user.TOTPSecret == "" || !ok || !s.totpSteps.use(user.ID, step) {
 		s.writeErr(w, http.StatusBadRequest, "code ungültig – bitte erneut versuchen")
 		return
 	}
@@ -152,4 +156,29 @@ func (s *Server) newRecoveryCodes(r *http.Request, userID string) []string {
 	}
 	_ = s.store.ReplaceRecoveryCodes(r.Context(), userID, hashes)
 	return codes
+}
+
+// totpStepGuard merkt sich je Nutzer das zuletzt akzeptierte TOTP-Zeitfenster: ein Code
+// gilt nur einmal (auch nicht in den ±1 Nachbarfenstern), ein mitgelesener Code lässt
+// sich so nicht innerhalb seiner Gültigkeit erneut verwenden.
+type totpStepGuard struct {
+	mu   sync.Mutex
+	last map[string]uint64
+}
+
+// use akzeptiert step nur, wenn er neuer ist als der zuletzt genutzte des Nutzers.
+func (g *totpStepGuard) use(userID string, step uint64) bool {
+	if g == nil {
+		return true
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.last == nil {
+		g.last = map[string]uint64{}
+	}
+	if step <= g.last[userID] {
+		return false
+	}
+	g.last[userID] = step
+	return true
 }

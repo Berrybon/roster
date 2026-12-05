@@ -51,7 +51,12 @@ func (s *Server) requireUser(next http.Handler) http.Handler {
 		// Effektive Rechte berechnen (Admin = alle; sonst Custom-Rolle oder Default).
 		var customPerms []string
 		if user.Role != model.RoleAdmin && user.CustomRoleID != "" {
-			customPerms, _ = s.store.CustomRolePermissions(r.Context(), user.CustomRoleID)
+			var perr error
+			if customPerms, perr = s.store.CustomRolePermissions(r.Context(), user.CustomRoleID); perr != nil || customPerms == nil {
+				// Fehler beim Laden der Custom-Rolle: keine Rechte statt Rückfall auf die
+				// (ggf. weitergehende) eingebaute Rolle.
+				customPerms = []string{}
+			}
 		}
 		user.Permissions = model.EffectivePermissions(user, customPerms)
 		ctx := context.WithValue(r.Context(), ctxUser, user)

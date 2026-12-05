@@ -25,8 +25,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	if !s.decodeJSON(w, r, &req) {
 		return
 	}
-	keys := s.loginKeys(r, req.Username)
-	if s.tooMany(w, keys...) {
+	if s.tooMany(w, s.loginKeys(r, req.Username)...) || s.userBlocked(w, req.Username) {
 		return
 	}
 	if !s.acquirePasswordSlot(w) {
@@ -38,9 +37,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		// keine Nutzernamen verrät.
 		_, _ = auth.VerifyPassword(req.Password, dummyPasswordHash)
 		s.releasePasswordSlot()
-		for _, k := range keys {
-			s.limiter.fail(k)
-		}
+		s.failLogin(r, req.Username)
 		s.logAudit(r, "", req.Username, "Anmeldung fehlgeschlagen", http.StatusUnauthorized)
 		s.writeErr(w, http.StatusUnauthorized, "ungültige anmeldedaten")
 		return
@@ -48,16 +45,12 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	ok, err := auth.VerifyPassword(req.Password, user.PasswordHash)
 	s.releasePasswordSlot()
 	if err != nil || !ok {
-		for _, k := range keys {
-			s.limiter.fail(k)
-		}
+		s.failLogin(r, req.Username)
 		s.logAudit(r, user.ID, req.Username, "Anmeldung fehlgeschlagen", http.StatusUnauthorized)
 		s.writeErr(w, http.StatusUnauthorized, "ungültige anmeldedaten")
 		return
 	}
-	for _, k := range keys {
-		s.limiter.reset(k)
-	}
+	s.resetLogin(r, req.Username)
 
 	// Hat der Benutzer 2FA aktiv, zuerst den zweiten Faktor verlangen (keine Session).
 	if user.TOTPEnabled {
