@@ -140,6 +140,9 @@ func (s *Server) handleGetCustomFieldValues(w http.ResponseWriter, r *http.Reque
 		s.writeErr(w, http.StatusBadRequest, "model und entity_id erforderlich")
 		return
 	}
+	if s.denyTarget(w, r, mdl, entityID) {
+		return
+	}
 	vals, err := s.store.CustomFieldValues(r.Context(), mdl, entityID)
 	if err != nil {
 		s.mapStoreErr(w, err)
@@ -161,6 +164,9 @@ func (s *Server) handleSetCustomFieldValues(w http.ResponseWriter, r *http.Reque
 	}
 	if !validFieldModels[req.Model] || req.EntityID == "" {
 		s.writeErr(w, http.StatusBadRequest, "model und entity_id erforderlich")
+		return
+	}
+	if s.denyTarget(w, r, req.Model, req.EntityID) {
 		return
 	}
 	// Agent-verwaltete Felder ermitteln – die darf der Nutzer nicht überschreiben.

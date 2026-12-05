@@ -50,6 +50,12 @@ func (s *Server) resolveBulkDevices(w http.ResponseWriter, r *http.Request, req 
 		s.writeErr(w, http.StatusBadRequest, "ungültiges Ziel")
 		return nil, false
 	}
+	// Auch bei Standort/Kunde/Gruppe/„alle“ nur Geräte im Daten-Scope – sonst erreicht
+	// ein eingeschränkter Nutzer über target_type=all die ganze Flotte.
+	if ids, err = s.filterDevicesInScope(r.Context(), ids); err != nil {
+		s.mapStoreErr(w, err)
+		return nil, false
+	}
 	return ids, true
 }
 

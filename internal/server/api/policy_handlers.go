@@ -206,6 +206,13 @@ func (s *Server) handleAddCheck(w http.ResponseWriter, r *http.Request) {
 	if !s.decodeJSON(w, r, &req) {
 		return
 	}
+	if s.denyScripts(w, r, req.ScriptID, req.RemediationScriptID) {
+		return
+	}
+	if req.RemediationProxmox != nil && req.RemediationProxmox.HostID != "" &&
+		(s.denyOperate(w, r, "Proxmox-Behebungen") || s.denyDevice(w, r, req.RemediationProxmox.HostID)) {
+		return
+	}
 	rp := req.RemediationProxmox
 	if rp != nil && rp.HostID == "" {
 		rp = nil // leeres Objekt = keine Proxmox-Remediation
@@ -225,6 +232,13 @@ func (s *Server) handleAddCheck(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleUpdateCheck(w http.ResponseWriter, r *http.Request) {
 	var req checkRequest
 	if !s.decodeJSON(w, r, &req) {
+		return
+	}
+	if s.denyScripts(w, r, req.ScriptID, req.RemediationScriptID) {
+		return
+	}
+	if req.RemediationProxmox != nil && req.RemediationProxmox.HostID != "" &&
+		(s.denyOperate(w, r, "Proxmox-Behebungen") || s.denyDevice(w, r, req.RemediationProxmox.HostID)) {
 		return
 	}
 	rp := req.RemediationProxmox
@@ -271,6 +285,9 @@ func (s *Server) handleAddTask(w http.ResponseWriter, r *http.Request) {
 		s.writeErr(w, http.StatusBadRequest, "script_id erforderlich")
 		return
 	}
+	if s.denyScripts(w, r, req.ScriptID) {
+		return
+	}
 	t := &model.PolicyTask{
 		ID: store.NewID(), PolicyID: chi.URLParam(r, "id"),
 		Name: req.Name, ScriptID: req.ScriptID, IntervalMinutes: req.IntervalMinutes,
@@ -308,6 +325,9 @@ func (s *Server) handleAddAssignment(w http.ResponseWriter, r *http.Request) {
 		s.writeErr(w, http.StatusBadRequest, "target_type muss client|site|device sein")
 		return
 	}
+	if s.denyTarget(w, r, req.TargetType, req.TargetID) {
+		return
+	}
 	a := &model.Assignment{
 		ID: store.NewID(), PolicyID: chi.URLParam(r, "id"),
 		TargetType: req.TargetType, TargetID: req.TargetID,
@@ -320,6 +340,9 @@ func (s *Server) handleAddAssignment(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleDeleteAssignment(w http.ResponseWriter, r *http.Request) {
+	if s.denyStoredTarget(w, r, "policy_assignments") {
+		return
+	}
 	if err := s.store.DeleteAssignment(r.Context(), chi.URLParam(r, "id")); err != nil {
 		s.mapStoreErr(w, err)
 		return
