@@ -6,6 +6,8 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-05
+
 ### Added
 
 - The UI shows the server version next to "Roster" and, when GitHub has a newer release, an "Update" badge linking to it. The server asks GitHub at most every 6 hours; turn it off with `update_check: false` / `ROSTER_UPDATE_CHECK=false`. Only visible after sign-in.
@@ -561,7 +563,8 @@ All notable changes to Roster are documented here. The format follows
 - Proxmox guests via the agent on the PVE host (start/stop, backup status).
 - Temperature sensors with history and `temperature` check.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.32.0...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.33.0...HEAD
+[0.33.0]: https://github.com/boonkerz/roster/compare/v0.32.0...v0.33.0
 [0.32.0]: https://github.com/boonkerz/roster/compare/v0.31.4...v0.32.0
 [0.31.4]: https://github.com/boonkerz/roster/compare/v0.31.3...v0.31.4
 [0.31.3]: https://github.com/boonkerz/roster/compare/v0.31.2...v0.31.3
