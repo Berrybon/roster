@@ -4,6 +4,7 @@ package collect
 
 import (
 	"context"
+	"os"
 	"os/exec"
 	"strings"
 )
@@ -16,72 +17,85 @@ import (
 // phased=true nimmt unter Ubuntu auch per Phasing zurückgestellte Updates mit
 // (APT::Get::Always-Include-Phased-Updates).
 func InstallUpdates(ctx context.Context, names []string, full, phased bool) (int, string) {
-	aptOpt := ""
-	if phased {
-		aptOpt = " -o APT::Get::Always-Include-Phased-Updates=true"
+	// Paketnamen kommen vom Server: nie in eine Shell-Zeile einsetzen und nichts
+	// annehmen, was der Paketmanager als Option lesen würde.
+	for _, n := range names {
+		if !ValidPackageName(n) {
+			return 2, "ungültiger Paketname: " + n
+		}
 	}
-	pkgs := strings.Join(names, " ")
+	var aptOpt []string
+	if phased {
+		aptOpt = []string{"-o", "APT::Get::Always-Include-Phased-Updates=true"}
+	}
 	specific := len(names) > 0
-	var cmd *exec.Cmd
+	var steps [][]string // nacheinander, Abbruch beim ersten Fehler (wie „&&“)
+	var env []string
 	switch {
 	case have("pacman"):
 		if specific {
-			cmd = exec.CommandContext(ctx, "sh", "-c", "pacman -S --noconfirm "+pkgs)
+			steps = [][]string{append([]string{"pacman", "-S", "--noconfirm", "--"}, names...)}
 		} else {
-			cmd = exec.CommandContext(ctx, "pacman", "-Syu", "--noconfirm")
+			steps = [][]string{{"pacman", "-Syu", "--noconfirm"}}
 		}
 	case have("apt-get"):
+		env = []string{"DEBIAN_FRONTEND=noninteractive"}
+		install := append([]string{"apt-get"}, aptOpt...)
 		if specific {
-			cmd = exec.CommandContext(ctx, "sh", "-c",
-				"apt-get update && DEBIAN_FRONTEND=noninteractive apt-get"+aptOpt+" install --only-upgrade -y "+pkgs)
+			install = append(append(install, "install", "--only-upgrade", "-y", "--"), names...)
 		} else {
 			mode := "upgrade"
 			if full {
 				mode = "dist-upgrade"
 			}
-			cmd = exec.CommandContext(ctx, "sh", "-c",
-				"apt-get update && DEBIAN_FRONTEND=noninteractive apt-get"+aptOpt+" -y "+mode)
+			install = append(install, "-y", mode)
 		}
+		steps = [][]string{{"apt-get", "update"}, install}
 	case have("dnf"):
 		if specific {
-			cmd = exec.CommandContext(ctx, "sh", "-c", "dnf -y upgrade "+pkgs)
+			steps = [][]string{append([]string{"dnf", "-y", "upgrade", "--"}, names...)}
 		} else {
-			cmd = exec.CommandContext(ctx, "dnf", "-y", "upgrade")
+			steps = [][]string{{"dnf", "-y", "upgrade"}}
 		}
 	case have("apk"):
+		upgrade := []string{"apk", "upgrade"}
 		if specific {
 			// apk upgrade erwartet den bloßen Paketnamen, nicht den voll
 			// versionierten Token (z. B. "busybox", nicht "busybox-1.36.0-r9").
-			cmd = exec.CommandContext(ctx, "sh", "-c", "apk update && apk upgrade "+apkBaseNames(names))
-		} else {
-			cmd = exec.CommandContext(ctx, "sh", "-c", "apk update && apk upgrade")
+			upgrade = append(upgrade, apkBaseNames(names)...)
 		}
+		steps = [][]string{{"apk", "update"}, upgrade}
 	default:
 		return -1, "kein unterstützter Paketmanager gefunden"
 	}
-	if cmd == nil {
-		return -1, "kein unterstützter Paketmanager gefunden"
-	}
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		if ee, ok := err.(*exec.ExitError); ok {
-			return ee.ExitCode(), capOutput(string(out))
+	var all strings.Builder
+	for _, st := range steps {
+		cmd := exec.CommandContext(ctx, st[0], st[1:]...)
+		if env != nil {
+			cmd.Env = append(os.Environ(), env...)
 		}
-		return -1, capOutput(string(out) + err.Error())
+		out, err := cmd.CombinedOutput()
+		all.Write(out)
+		if err != nil {
+			if ee, ok := err.(*exec.ExitError); ok {
+				return ee.ExitCode(), capOutput(all.String())
+			}
+			return -1, capOutput(all.String() + err.Error())
+		}
 	}
-	return 0, capOutput(string(out))
+	return 0, capOutput(all.String())
 }
 
 // apkBaseNames wandelt voll versionierte apk-Tokens (wie sie `apk version -l`
 // liefert) in bloße Paketnamen um, getrennt durch Leerzeichen. Das Suffix
 // "-<version>-r<rev>" wird entfernt; sieht ein Token nicht danach aus, bleibt es
 // unverändert (z. B. wenn schon ein bloßer Name übergeben wurde).
-func apkBaseNames(names []string) string {
+func apkBaseNames(names []string) []string {
 	out := make([]string, 0, len(names))
 	for _, n := range names {
 		out = append(out, apkBaseName(n))
 	}
-	return strings.Join(out, " ")
+	return out
 }
 
 func apkBaseName(s string) string {

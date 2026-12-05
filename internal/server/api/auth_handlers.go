@@ -91,7 +91,10 @@ func (s *Server) startSession(w http.ResponseWriter, r *http.Request, user *mode
 	// Effektive Rechte für die direkte Login-Antwort berechnen (kein requireUser davor).
 	var customPerms []string
 	if user.Role != model.RoleAdmin && user.CustomRoleID != "" {
-		customPerms, _ = s.store.CustomRolePermissions(r.Context(), user.CustomRoleID)
+		var perr error
+		if customPerms, perr = s.store.CustomRolePermissions(r.Context(), user.CustomRoleID); perr != nil || customPerms == nil {
+			customPerms = []string{} // fail closed wie requireUser
+		}
 	}
 	user.Permissions = model.EffectivePermissions(user, customPerms)
 	s.logAudit(r, user.ID, user.Username, "Anmeldung", http.StatusOK)

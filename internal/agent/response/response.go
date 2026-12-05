@@ -223,7 +223,7 @@ func ListJSON() string {
 // LockUser sperrt ein lokales Konto (nie root/Administrator).
 func LockUser(ctx context.Context, user string) (int, string) {
 	user = strings.TrimSpace(user)
-	if user == "" || strings.ContainsAny(user, " \t\n;&|$`\"'\\/") {
+	if !validUserName(user) {
 		return 2, "ungültiger Benutzername"
 	}
 	if protectedUsers[strings.ToLower(user)] {
@@ -238,7 +238,7 @@ func LockUser(ctx context.Context, user string) (int, string) {
 // UnlockUser entsperrt ein lokales Konto.
 func UnlockUser(ctx context.Context, user string) (int, string) {
 	user = strings.TrimSpace(user)
-	if user == "" || strings.ContainsAny(user, " \t\n;&|$`\"'\\/") {
+	if !validUserName(user) {
 		return 2, "ungültiger Benutzername"
 	}
 	if err := lockUserOS(ctx, user, false); err != nil {
@@ -248,3 +248,10 @@ func UnlockUser(ctx context.Context, user string) (int, string) {
 }
 
 var errNoTool = errors.New("kein Firewall-Werkzeug verfügbar (nft/iptables)")
+
+// validUserName: kein leerer Name, kein „-“ am Anfang (usermod/passwd/pwpolicy würden ihn
+// als Option lesen) und keine Zeichen mit Sonderbedeutung in Shell/PowerShell.
+func validUserName(user string) bool {
+	return user != "" && len(user) <= 256 && user[0] != '-' &&
+		!strings.ContainsAny(user, " \t\r\n;&|$`\"'\\/<>(){}\u2018\u2019\u201a\u201b\u201c\u201d\u201e")
+}
