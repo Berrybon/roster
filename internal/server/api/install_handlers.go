@@ -70,6 +70,8 @@ $Token  = "%s"
 
 $dir = "$env:ProgramFiles\Roster"
 New-Item -ItemType Directory -Force $dir, "$env:ProgramData\Roster" | Out-Null
+# Datenordner nur für SYSTEM + Administratoren (Konfiguration, Agent-Token im State).
+icacls "$env:ProgramData\Roster" /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" /T /C /Q | Out-Null
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072 } catch {}
 Invoke-WebRequest "$Server/api/v1/agents/windows-amd64" -OutFile "$dir\agent.exe" -UseBasicParsing
 
@@ -104,6 +106,7 @@ esac
 sudo curl -fsSL "$SERVER/api/v1/agents/$PLAT" -o /usr/local/bin/roster-agent
 sudo chmod +x /usr/local/bin/roster-agent
 sudo mkdir -p /etc/roster /var/lib/roster
+sudo install -m 600 /dev/null /etc/roster/agent.yaml   # nur root darf das Token lesen
 sudo tee /etc/roster/agent.yaml >/dev/null <<EOF
 server_url: "$SERVER"
 enrollment_token: "$TOKEN"

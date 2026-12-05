@@ -38,6 +38,9 @@ $ExePath     = Join-Path $InstallDir "agent.exe"
 $ConfigPath  = Join-Path $DataDir "agent.yaml"
 
 New-Item -ItemType Directory -Force -Path $InstallDir, $DataDir | Out-Null
+# Datenordner nur für SYSTEM + Administratoren: Konfiguration und State (Agent-Token)
+# erben sonst unter ProgramData Lesezugriff für alle Benutzer.
+& icacls $DataDir /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" /T /C /Q | Out-Null
 
 # Binary kopieren bzw. aktualisieren.
 Copy-Item -Path $SourceExe -Destination $ExePath -Force

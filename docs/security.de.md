@@ -13,6 +13,11 @@ Roster ist dafür gebaut, sicher im Internet erreichbar zu sein.
 
 - Ein Admin stellt ein **kurzlebiges Enrollment-Token** aus. Beim ersten Start tauscht der
   Agent es gegen ein eindeutiges **Agent-Token pro Gerät**.
+- Enrollment-Tokens laufen immer ab (Standard 24 Stunden, höchstens ein Jahr) und lassen sich
+  auf eine Anzahl Nutzungen begrenzen; die Zählung ist atomar.
+- Nach dem Enrollment **entfernt der Agent das Enrollment-Token aus seiner Konfiguration** und
+  beschränkt Konfiguration, State (Agent-Token) und Log auf root bzw. unter Windows auf SYSTEM
+  und Administratoren.
 - Tokens werden **gehasht** gespeichert (SHA-256); ein Agent-Token lässt sich pro Gerät
   widerrufen.
 

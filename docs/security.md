@@ -13,6 +13,11 @@ Roster is built to be exposed to the internet safely.
 
 - An admin issues a **short-lived enrollment token**. On first start the agent exchanges it
   for a unique, **per-device agent token**.
+- Enrollment tokens always expire (default 24 hours, at most one year) and can be limited to
+  a number of uses; the count is enforced atomically.
+- After enrolling, the agent **removes the enrollment token from its configuration** and
+  restricts its config, state (agent token) and log to root, or SYSTEM and Administrators
+  on Windows.
 - Tokens are stored **hashed** (SHA-256); an agent token can be revoked per device.
 
 ## Accounts

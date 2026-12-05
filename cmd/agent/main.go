@@ -214,6 +214,7 @@ func (p *program) run(ctx context.Context) {
 			return
 		}
 	}
+	p.protectAgentFiles(cfg)
 
 	p.client = client
 	p.agentToken = state.AgentToken
@@ -292,6 +293,21 @@ func (p *program) run(ctx context.Context) {
 		case <-time.After(interval):
 		}
 	}
+}
+
+// protectAgentFiles entfernt nach dem Enrollment das nicht mehr benötigte
+// Enrollment-Token aus der Konfiguration und beschränkt Konfiguration, State
+// (Agent-Token) und Log auf root bzw. SYSTEM/Administratoren. Läuft bei jedem Start,
+// damit auch bestehende Installationen nachgezogen werden.
+func (p *program) protectAgentFiles(cfg agentcfg.Config) {
+	if removed, err := agentcfg.StripEnrollmentToken(p.configPath); err != nil {
+		p.log.Warn("enrollment-token aus konfiguration entfernen", "err", err)
+	} else if removed {
+		p.log.Info("enrollment-token aus der konfiguration entfernt (wird nicht mehr benötigt)")
+	}
+	dir := filepath.Dir(p.configPath)
+	agentcfg.ProtectFiles(p.configPath, cfg.StatePath,
+		filepath.Join(dir, "agent.log"), filepath.Join(dir, "agent.log.1"))
 }
 
 // enroll registriert den Agent einmalig und speichert das erhaltene Token.

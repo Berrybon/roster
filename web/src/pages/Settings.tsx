@@ -1157,7 +1157,7 @@ function Tokens() {
       <form className="inline-form" onSubmit={submit}>
         <input placeholder={t("Bezeichnung")} value={label} onChange={(e) => setLabel(e.target.value)} />
         <label className="num">{t("Max. Nutzungen")}<input type="number" min={0} value={maxUses} onChange={(e) => setMaxUses(+e.target.value)} /></label>
-        <label className="num">Gültig (Std., 0=∞)<input type="number" min={0} value={expiresInH} onChange={(e) => setExpiresInH(+e.target.value)} /></label>
+        <label className="num">{t("Gültig (Std., max. 8760)")}<input type="number" min={1} max={8760} value={expiresInH} onChange={(e) => setExpiresInH(+e.target.value)} /></label>
         <button className="btn primary" type="submit" disabled={create.isPending}>{t("Erzeugen")}</button>
       </form>
 
