@@ -48,10 +48,18 @@ export function Login() {
           <div className="login-top"><LangSwitch /><ThemeToggle /></div>
           <div className="brand login-brand"><span className="brand-mark">▣</span> Roster</div>
           <p className="muted small">{t("Bestätigungscode aus deiner Authenticator-App (oder ein Backup-Code).")}</p>
-          <label>
+          <label htmlFor="totp-code">
             {t("Code")}
-            <input value={code} onChange={(e) => setCode(e.target.value)} autoFocus inputMode="numeric"
-              autoComplete="one-time-code" placeholder="123456" />
+            <input
+              id="totp-code"
+              name="otp"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              autoFocus
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              placeholder="123456"
+            />
           </label>
           {error && <div className="form-error">{error}</div>}
           <button className="btn primary" disabled={busy} type="submit">{busy ? t("Prüfe…") : t("Bestätigen")}</button>
