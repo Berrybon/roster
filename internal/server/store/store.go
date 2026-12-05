@@ -99,8 +99,54 @@ func (s *Store) migrate() error {
 	if err := goose.Up(s.db, "migrations"); err != nil {
 		return fmt.Errorf("migrationen: %w", err)
 	}
+	if s.dialect == DialectPostgres {
+		return s.widenPostgresColumns()
+	}
 	return nil
 }
+
+// widenPostgresColumns bringt INTEGER- und REAL-Spalten auf PostgreSQL auf 64 Bit. Die
+// Migrationen sind für SQLite geschrieben, wo beide Typen immer 8 Byte breit sind; in
+// PostgreSQL sind sie nur 4 Byte groß. Byte-Angaben (RAM, Platten) liefen dort über, und
+// Temperaturen bekamen Rundungsreste. Läuft bei jedem Start; ist nichts mehr zu tun, bleibt
+// es bei der einen Abfrage.
+func (s *Store) widenPostgresColumns() error {
+	rows, err := s.db.Query(`
+		SELECT table_name, column_name, data_type FROM information_schema.columns
+		WHERE table_schema = current_schema() AND data_type IN ('integer', 'real')
+		ORDER BY table_name, column_name`)
+	if err != nil {
+		return fmt.Errorf("spaltentypen lesen: %w", err)
+	}
+	type col struct{ table, name, typ string }
+	var cols []col
+	for rows.Next() {
+		var c col
+		if err := rows.Scan(&c.table, &c.name, &c.typ); err != nil {
+			rows.Close()
+			return fmt.Errorf("spaltentypen lesen: %w", err)
+		}
+		cols = append(cols, c)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("spaltentypen lesen: %w", err)
+	}
+	for _, c := range cols {
+		to := "BIGINT"
+		if c.typ == "real" {
+			to = "DOUBLE PRECISION"
+		}
+		q := fmt.Sprintf(`ALTER TABLE %q ALTER COLUMN %q TYPE %s`, c.table, c.name, to)
+		if _, err := s.db.Exec(q); err != nil {
+			return fmt.Errorf("spalte %s.%s erweitern: %w", c.table, c.name, err)
+		}
+	}
+	return nil
+}
+
+// Rebind ist rebind für Tests, die eigenes SQL gegen DB() absetzen.
+func (s *Store) Rebind(query string) string { return s.rebind(query) }
 
 // rebind wandelt `?`-Platzhalter für PostgreSQL in `$1, $2, ...` um.
 // Für SQLite bleibt die Query unverändert.

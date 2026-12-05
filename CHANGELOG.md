@@ -6,6 +6,10 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **PostgreSQL (Discussion #16):** A fresh installation with PostgreSQL stopped at migration `0034_unmanaged_devices.sql` (boolean default written as `1`). Several queries also compared boolean columns with `0`/`1`, grouped history buckets in a way PostgreSQL rejects, and `INTEGER`/`REAL` columns were only 32 bits wide there – memory and disk sizes above 2 GB could not be stored. On PostgreSQL the server now widens these columns to `BIGINT`/`DOUBLE PRECISION` on start; existing PostgreSQL databases are repaired as well. The store tests can now also run against PostgreSQL (`ROSTER_TEST_POSTGRES_URL`).
+
 ### Security
 
 - Dependencies updated: go-chi/chi 5.4.0 (#17) and seven frontend packages including vite 6.4.6, postcss 8.5.34 and react-router 6.30.6 (#18); this clears the known vulnerabilities in the frontend build tools. Roster was not affected by the chi advisory (client IP middleware), since it determines the client IP itself via `trusted_proxies`.

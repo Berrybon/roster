@@ -8,7 +8,7 @@ CREATE TABLE listen_ports (
     port       INTEGER NOT NULL,
     process    TEXT    NOT NULL DEFAULT '',
     pid        INTEGER NOT NULL DEFAULT 0,
-    public     BOOLEAN NOT NULL DEFAULT 0,
+    public     BOOLEAN NOT NULL DEFAULT FALSE,
     updated_at TIMESTAMP NOT NULL
 );
 CREATE INDEX idx_listen_ports_device ON listen_ports(device_id);

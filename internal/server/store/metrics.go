@@ -33,8 +33,8 @@ func (s *Store) MetricsHistory(ctx context.Context, deviceID string, sinceMillis
 	rows, err := s.db.QueryContext(ctx, s.rebind(`
 		SELECT (ts/?)*? AS bucket, AVG(cpu), AVG(mem), AVG(disk), AVG(temp)
 		FROM metrics_samples WHERE device_id=? AND ts>=?
-		GROUP BY ts/? ORDER BY bucket`),
-		bucketMillis, bucketMillis, deviceID, sinceMillis, bucketMillis)
+		GROUP BY bucket ORDER BY bucket`),
+		bucketMillis, bucketMillis, deviceID, sinceMillis)
 	if err != nil {
 		return nil, err
 	}

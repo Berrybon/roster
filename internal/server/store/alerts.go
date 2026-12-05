@@ -174,7 +174,7 @@ func (s *Store) ChannelsForDevice(ctx context.Context, deviceID string) ([]model
 	rows, err := s.db.QueryContext(ctx, s.rebind(`
 		SELECT c.id, c.type, c.name, c.enabled, c.config, c.min_severity
 		FROM alert_channels c
-		WHERE c.enabled=1 AND (
+		WHERE c.enabled=TRUE AND (
 			NOT EXISTS (SELECT 1 FROM alert_channel_assignments a WHERE a.channel_id=c.id)
 			OR EXISTS (SELECT 1 FROM alert_channel_assignments a WHERE a.channel_id=c.id AND (
 				(a.target_type='device' AND a.target_id=?) OR
