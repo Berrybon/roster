@@ -52,7 +52,7 @@ func (s *Server) externalBaseURL(r *http.Request) string {
 		scheme = "https"
 	}
 	host := r.Host
-	if s.cfg.BehindProxy { // nur dann sind die Forwarded-Header vertrauenswürdig
+	if s.fromTrustedProxy(r) { // nur dann sind die Forwarded-Header vertrauenswürdig
 		if p := r.Header.Get("X-Forwarded-Proto"); p != "" {
 			scheme = p
 		}

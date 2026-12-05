@@ -2,7 +2,6 @@ package api
 
 import (
 	"context"
-	"net"
 	"net/http"
 	"strings"
 	"time"
@@ -99,21 +98,6 @@ func auditAction(method, pattern string) string {
 		return a
 	}
 	return method + " " + pattern
-}
-
-// clientIP ermittelt die Client-IP (hinter Reverse-Proxy via X-Forwarded-For).
-// X-Forwarded-For zählt nur hinter einem Reverse-Proxy (BehindProxy) – sonst könnte
-// jeder Client eine beliebige IP vorgeben und damit Audit-Log und Sperren täuschen.
-func (s *Server) clientIP(r *http.Request) string {
-	if s.cfg.BehindProxy {
-		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-			return strings.TrimSpace(strings.Split(xff, ",")[0])
-		}
-	}
-	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
-		return host
-	}
-	return r.RemoteAddr
 }
 
 // handleListAudit liefert die jüngsten Audit-Einträge (Admin).

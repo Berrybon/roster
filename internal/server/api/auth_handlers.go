@@ -185,5 +185,18 @@ func (s *Server) handleChangePassword(w http.ResponseWriter, r *http.Request) {
 		s.mapStoreErr(w, err)
 		return
 	}
+	// Alle anderen Sessions und sämtliche API-Tokens beenden – wer das alte Passwort
+	// oder eine geklaute Session hatte, ist damit draußen. Die eigene Session bleibt.
+	if err := s.store.RevokeUserAccess(r.Context(), u.ID, currentSessionHash(r)); err != nil {
+		s.log.Error("zugänge nach passwortänderung widerrufen", "user", u.Username, "err", err)
+	}
 	s.writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+// currentSessionHash liefert den Hash des Session-Cookies der Anfrage ("" ohne Cookie).
+func currentSessionHash(r *http.Request) string {
+	if c, err := r.Cookie(sessionCookie); err == nil && c.Value != "" {
+		return auth.HashToken(c.Value)
+	}
+	return ""
 }

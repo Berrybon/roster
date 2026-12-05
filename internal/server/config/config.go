@@ -43,6 +43,10 @@ type Config struct {
 	// BehindProxy: der Server läuft hinter einem TLS-terminierenden Reverse-Proxy.
 	// Dann bleibt SecureCookie aktiv, obwohl der Server selbst nur HTTP spricht.
 	BehindProxy bool `yaml:"behind_proxy"`
+	// TrustedProxies: Adressen/Netze (CIDR) des Reverse-Proxys. Nur Anfragen von dort
+	// dürfen X-Forwarded-* setzen; die Client-IP ist der rechteste X-Forwarded-For-Eintrag,
+	// der kein vertrauter Proxy ist. Leer = Loopback + private Netze (Docker-Bridge, LAN).
+	TrustedProxies []string `yaml:"trusted_proxies"`
 	// ExternalURL: von außen sichtbare Basis-URL (z.B. https://inventory.example.com).
 	// Wird für Install-Links/One-Liner genutzt; falls leer, aus der Anfrage abgeleitet.
 	ExternalURL string `yaml:"external_url"`
@@ -152,6 +156,14 @@ func applyEnv(cfg *Config) {
 	}
 	if v := os.Getenv("ROSTER_BEHIND_PROXY"); v != "" {
 		cfg.BehindProxy = v == "true" || v == "1"
+	}
+	if v := os.Getenv("ROSTER_TRUSTED_PROXIES"); v != "" {
+		cfg.TrustedProxies = nil
+		for _, p := range strings.Split(v, ",") {
+			if p = strings.TrimSpace(p); p != "" {
+				cfg.TrustedProxies = append(cfg.TrustedProxies, p)
+			}
+		}
 	}
 	if v := os.Getenv("ROSTER_EXTERNAL_URL"); v != "" {
 		cfg.ExternalURL = v

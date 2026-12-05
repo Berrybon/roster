@@ -19,6 +19,10 @@ type Field struct {
 	Type     string `json:"type"` // text | password | number | checkbox
 	Required bool   `json:"required,omitempty"`
 	Help     string `json:"help,omitempty"`
+	// Target markiert Felder, die bestimmen, wohin Geheimnisse geschickt werden
+	// (Host, Port, Server-URL). Ändert sich eins davon, verfallen gespeicherte
+	// Geheimnisse – sonst ließe sich das Passwort an einen fremden Host lenken.
+	Target bool `json:"-"`
 }
 
 // Provider ist ein Benachrichtigungs-Integrationstyp (E-Mail, Webhook, …).
@@ -70,6 +74,21 @@ func SecretKeys(t string) map[string]bool {
 	for _, f := range p.Fields() {
 		if f.Type == "password" {
 			out[f.Key] = true
+		}
+	}
+	return out
+}
+
+// TargetKeys liefert die Ziel-Felder eines Provider-Typs (siehe Field.Target).
+func TargetKeys(t string) []string {
+	p := registry[t]
+	if p == nil {
+		return nil
+	}
+	var out []string
+	for _, f := range p.Fields() {
+		if f.Target {
+			out = append(out, f.Key)
 		}
 	}
 	return out

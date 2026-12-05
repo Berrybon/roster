@@ -6,6 +6,15 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Sicherheit
+- **Sitzungen und Tokens widerrufen (#7):** Eine Passwortänderung beendet alle anderen Sitzungen und widerruft alle API-Tokens des Kontos; ebenso `server reset-password`, `server disable-2fa` und der 2FA-Reset durch einen Admin.
+- **API-Tokens (#6):** Tokens laufen jetzt immer ab (Standard 90 Tage, höchstens ein Jahr). Anlegen nur mit frischer Anmeldung (jünger als 10 Minuten) oder mit Passwort – ein geklautes Session-Cookie wird so nicht mehr zum Dauerzugang, und ein Token kann keine weiteren Tokens erzeugen. Taskleisten-App und iOS-App funktionieren unverändert (sie legen ihr Token direkt nach dem Login an); Tokens der Taskleisten-App laufen nun nach 90 Tagen ab und fragen dann neu nach der Anmeldung.
+- **Alarmkanäle (#10):** Ändern sich SMTP-Host/-Port oder der ntfy-Server eines Kanals, wird das gespeicherte Passwort/Token nicht mehr übernommen, sondern muss neu eingegeben werden. Bisher konnte ein Nutzer mit Einstellungsrechten das Passwort per „Test“ an seinen eigenen Server umleiten.
+- **Mail-Header-Injection (#11):** Von Agents gemeldete Hostnamen werden bei Anmeldung und Check-in von Steuerzeichen befreit, alle Mail-Header-Werte von CR/LF.
+- **Client-IP hinter Proxy (#13):** `X-Forwarded-*` zählt nur noch von vertrauten Proxys (neue Einstellung `trusted_proxies` / `ROSTER_TRUSTED_PROXIES`, Standard Loopback und private Netze), und als Client-IP gilt der rechteste Eintrag, den kein vertrauter Proxy angehängt hat – der linke Teil kommt vom Client. Der Produktions-Compose übernimmt die Proxy-Adresse aus `ROSTER_TRUSTED_PROXIES` in der `.env` und die HTTP-Bindung aus `ROSTER_HTTP_BIND` (z. B. `127.0.0.1:80`, wenn der Proxy auf demselben Host läuft).
+- **Geheimnisse im Log (#9):** Die Datenbank-URL wird mit maskiertem Passwort geloggt; ein erzeugtes Erst-Admin-Passwort steht nur noch einmal in der Startausgabe (stderr), nicht mehr im strukturierten Log.
+- `SECURITY.md` ergänzt und vertrauliche Sicherheitsmeldungen auf GitHub eingeschaltet.
+
 ## [0.32.0] - 2026-11-27
 
 ### Hinzugefügt

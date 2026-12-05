@@ -22,12 +22,20 @@ services:
         VERSION: "${VERSION:-0.1.0}"
     restart: unless-stopped
     ports:
-      - "80:8443"            # Host-Port 80 -> Container-HTTP 8443 (Proxy zielt hierauf)
+      # Host-Port 80 -> Container-HTTP 8443 (Proxy zielt hierauf). Läuft der Proxy auf
+      # demselben Host, ROSTER_HTTP_BIND=127.0.0.1:80 setzen; läuft er auf einem anderen
+      # Host/Container, ROSTER_TRUSTED_PROXIES auf seine IP setzen (siehe unten) und den
+      # Port per Firewall nur für ihn öffnen.
+      - "${ROSTER_HTTP_BIND:-80}:8443"
     environment:
       ROSTER_ADDR: ":8443"
       ROSTER_DB: "sqlite:///var/lib/roster/inventory.db"
       # Hinter HTTPS-Proxy: Secure-Cookies behalten, obwohl der Server HTTP spricht.
       ROSTER_BEHIND_PROXY: "true"
+      # Nur von diesen Adressen werden X-Forwarded-* geglaubt, z. B. die IP des Caddy-
+      # Containers (in .env: ROSTER_TRUSTED_PROXIES=192.168.1.10). Leer = Loopback + alle
+      # privaten Netze – dann kann jeder im LAN, der Port 80 direkt erreicht, seine IP fälschen.
+      ROSTER_TRUSTED_PROXIES: "${ROSTER_TRUSTED_PROXIES:-}"
       ROSTER_SECURE_COOKIE: "true"
       ROSTER_REQUIRE_2FA: "true"
       ROSTER_SEED_ADMIN_USER: "admin"

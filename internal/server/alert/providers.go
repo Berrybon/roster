@@ -24,8 +24,8 @@ func (emailProvider) Type() string  { return "email" }
 func (emailProvider) Label() string { return "E-Mail (SMTP)" }
 func (emailProvider) Fields() []Field {
 	return []Field{
-		{Key: "host", Label: "SMTP-Host", Type: "text", Required: true},
-		{Key: "port", Label: "Port", Type: "number", Help: "587 = STARTTLS, 465 = implizites TLS"},
+		{Key: "host", Label: "SMTP-Host", Type: "text", Required: true, Target: true},
+		{Key: "port", Label: "Port", Type: "number", Help: "587 = STARTTLS, 465 = implizites TLS", Target: true},
 		{Key: "user", Label: "Benutzer", Type: "text"},
 		{Key: "pass", Label: "Passwort", Type: "password"},
 		{Key: "from", Label: "Absender (From)", Type: "text"},
@@ -95,12 +95,26 @@ func sendImplicitTLS(addr, host string, auth smtp.Auth, from string, to []string
 
 func buildMessage(from string, to []string, subject, body string) []byte {
 	var b bytes.Buffer
-	fmt.Fprintf(&b, "From: %s\r\n", from)
-	fmt.Fprintf(&b, "To: %s\r\n", strings.Join(to, ", "))
-	fmt.Fprintf(&b, "Subject: %s\r\n", subject)
+	fmt.Fprintf(&b, "From: %s\r\n", headerValue(from))
+	fmt.Fprintf(&b, "To: %s\r\n", headerValue(strings.Join(to, ", ")))
+	fmt.Fprintf(&b, "Subject: %s\r\n", headerValue(subject))
 	b.WriteString("MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n")
 	b.WriteString(body)
 	return b.Bytes()
+}
+
+// headerValue entfernt Zeilenumbrüche und Steuerzeichen aus einem Mail-Header-Wert,
+// damit z. B. ein Agent-Hostname mit CR/LF keine eigenen Header (Bcc: …) einschleust.
+func headerValue(v string) string {
+	return strings.Map(func(r rune) rune {
+		if r == '\r' || r == '\n' || r == '\t' {
+			return ' '
+		}
+		if r < 0x20 || r == 0x7f {
+			return -1
+		}
+		return r
+	}, v)
 }
 
 // --- Generischer Webhook ---
@@ -187,7 +201,7 @@ func (ntfyProvider) Type() string  { return "ntfy" }
 func (ntfyProvider) Label() string { return "ntfy" }
 func (ntfyProvider) Fields() []Field {
 	return []Field{
-		{Key: "server", Label: "Server", Type: "text", Help: "Standard: https://ntfy.sh"},
+		{Key: "server", Label: "Server", Type: "text", Help: "Standard: https://ntfy.sh", Target: true},
 		{Key: "topic", Label: "Topic", Type: "text", Required: true},
 		{Key: "token", Label: "Access-Token", Type: "password", Help: "optional (für geschützte Topics)"},
 	}

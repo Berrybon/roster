@@ -153,5 +153,14 @@ func (s *Server) handleAdminReset2FA(w http.ResponseWriter, r *http.Request) {
 		s.mapStoreErr(w, err)
 		return
 	}
+	// Bestehende Sessions und API-Tokens des Kontos beenden: der Reset ist meist die
+	// Reaktion auf ein verlorenes/kompromittiertes Gerät.
+	keep := ""
+	if me := userFrom(r.Context()); me != nil && me.ID == id {
+		keep = currentSessionHash(r)
+	}
+	if err := s.store.RevokeUserAccess(r.Context(), id, keep); err != nil {
+		s.log.Error("zugänge nach 2fa-reset widerrufen", "user_id", id, "err", err)
+	}
 	s.writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }

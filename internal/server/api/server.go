@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"strings"
 	"sync"
 	"time"
@@ -21,19 +22,21 @@ import (
 
 // Server bündelt Abhängigkeiten der HTTP-Handler.
 type Server struct {
-	store    *store.Store
-	cfg      config.Config
-	log      *slog.Logger
-	webFS    fs.FS           // gebautes React-Frontend (kann nil sein)
-	version  string          // Version der eingebetteten Agent-Binaries (für Auto-Update)
-	term     *termHub        // flüchtiger Zustand für Remote-Terminal-Sessions
-	files    *fileHub        // flüchtige Datei-Übertragungen
-	flowMu   sync.Mutex      // gestufter Ablauf-Rollout: nur ein Verteiler gleichzeitig
-	filePool *filePool       // direkte Datei-Sitzungen zu Agents (Web-Dateibrowser)
-	limiter  *attemptLimiter // Fehlversuche bei Anmeldung/Enrollment
-	pwSem    chan struct{}   // gleichzeitige argon2-Prüfungen
-	fileCaps *fileCapHub     // Datei-Capabilities des nativen Viewers (Token→Gerät)
-	router   http.Handler
+	proxyOnce     sync.Once
+	proxyPrefixes []netip.Prefix // vertraute Reverse-Proxys, siehe proxy.go
+	store         *store.Store
+	cfg           config.Config
+	log           *slog.Logger
+	webFS         fs.FS           // gebautes React-Frontend (kann nil sein)
+	version       string          // Version der eingebetteten Agent-Binaries (für Auto-Update)
+	term          *termHub        // flüchtiger Zustand für Remote-Terminal-Sessions
+	files         *fileHub        // flüchtige Datei-Übertragungen
+	flowMu        sync.Mutex      // gestufter Ablauf-Rollout: nur ein Verteiler gleichzeitig
+	filePool      *filePool       // direkte Datei-Sitzungen zu Agents (Web-Dateibrowser)
+	limiter       *attemptLimiter // Fehlversuche bei Anmeldung/Enrollment
+	pwSem         chan struct{}   // gleichzeitige argon2-Prüfungen
+	fileCaps      *fileCapHub     // Datei-Capabilities des nativen Viewers (Token→Gerät)
+	router        http.Handler
 
 	secSumMu    sync.Mutex // schützt secSumCache (siehe securitySummary)
 	secSumCache map[string]secSumEntry

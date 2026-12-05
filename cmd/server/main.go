@@ -12,7 +12,9 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/pprof"
+	"net/url"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 	// Zeitzonen-Datenbank einbetten: die eingestellte Zone muss auch in schlanken
@@ -272,7 +274,7 @@ func (p *program) statsLoop(srv *api.Server) {
 
 func (p *program) serve(cfg config.Config) {
 	useTLS := cfg.TLSCert != "" && cfg.TLSKey != ""
-	p.log.Info("server startet", "addr", cfg.Addr, "tls", useTLS, "db", cfg.DatabaseURL)
+	p.log.Info("server startet", "addr", cfg.Addr, "tls", useTLS, "db", redactDSN(cfg.DatabaseURL))
 	var err error
 	if useTLS {
 		err = p.srv.ListenAndServeTLS(cfg.TLSCert, cfg.TLSKey)
@@ -359,6 +361,10 @@ func runAdminCLI(configPath string, args []string) error {
 		if err := st.SetUserPassword(ctx, u.ID, hash); err != nil {
 			return err
 		}
+		if err := st.RevokeUserAccess(ctx, u.ID, ""); err != nil {
+			return fmt.Errorf("sessions/api-tokens widerrufen: %w", err)
+		}
+		fmt.Println("Alle Sessions und API-Tokens des Benutzers wurden beendet.")
 		if generated {
 			fmt.Printf("\n=== Passwort zurückgesetzt ===\n  Benutzer:  %s\n  Passwort:  %s\n==============================\n\n", u.Username, password)
 		} else {
@@ -377,7 +383,10 @@ func runAdminCLI(configPath string, args []string) error {
 		if err := st.ClearUserTOTP(ctx, u.ID); err != nil {
 			return err
 		}
-		fmt.Printf("2FA für %q deaktiviert (Secret + Backup-Codes entfernt).\n", u.Username)
+		if err := st.RevokeUserAccess(ctx, u.ID, ""); err != nil {
+			return fmt.Errorf("sessions/api-tokens widerrufen: %w", err)
+		}
+		fmt.Printf("2FA für %q deaktiviert (Secret + Backup-Codes entfernt, Sessions und API-Tokens beendet).\n", u.Username)
 		if cfg.Require2FA {
 			fmt.Println("Hinweis: 2FA ist Pflicht – beim nächsten Login wird die Einrichtung erneut erzwungen.")
 		}
@@ -417,8 +426,9 @@ func seedAdmin(ctx context.Context, st *store.Store, cfg config.Config, log *slo
 		return err
 	}
 	if generated {
-		log.Warn("Seed-Admin erstellt – Passwort jetzt notieren!",
-			"username", cfg.SeedAdminUser, "password", password)
+		// Passwort nicht ins strukturierte Log (landet in Log-Sammlern), nur einmal auf stderr.
+		log.Warn("Seed-Admin erstellt – Passwort steht einmalig in der Startausgabe, jetzt notieren!",
+			"username", cfg.SeedAdminUser)
 		fmt.Fprintf(os.Stderr, "\n=== Seed-Admin angelegt ===\n  Benutzer:  %s\n  Passwort:  %s\n===========================\n\n",
 			cfg.SeedAdminUser, password)
 	} else {
@@ -450,3 +460,17 @@ func (p *program) wireCVECache() {
 		return out
 	}
 }
+
+// redactDSN maskiert ein Passwort in der Datenbank-URL, bevor sie geloggt wird
+// (postgres://user:pw@host/db oder key=value-Form mit password=…).
+func redactDSN(dsn string) string {
+	if strings.Contains(dsn, "://") {
+		if u, err := url.Parse(dsn); err == nil {
+			return u.Redacted()
+		}
+		return "(unlesbare datenbank-url)"
+	}
+	return dsnPasswordRe.ReplaceAllString(dsn, "${1}xxxxx")
+}
+
+var dsnPasswordRe = regexp.MustCompile(`(?i)(password\s*=\s*)('[^']*'|\S+)`)

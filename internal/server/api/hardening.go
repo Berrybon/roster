@@ -147,7 +147,7 @@ func (s *Server) trustedHosts(r *http.Request) []string {
 			hosts = append(hosts, strings.ToLower(u.Host))
 		}
 	}
-	if s.cfg.BehindProxy {
+	if s.fromTrustedProxy(r) {
 		if h := r.Header.Get("X-Forwarded-Host"); h != "" {
 			hosts = append(hosts, strings.ToLower(strings.TrimSpace(strings.Split(h, ",")[0])))
 		}

@@ -138,3 +138,14 @@ func TestCatalogAndSecretKeys(t *testing.T) {
 		t.Error("telegram.chat_id sollte NICHT geheim sein")
 	}
 }
+
+func TestBuildMessageStripsHeaderInjection(t *testing.T) {
+	msg := string(buildMessage("a@x.de", []string{"b@x.de"}, "[Roster] host\r\nBcc: evil@x.de", "body"))
+	head := msg[:strings.Index(msg, "\r\n\r\n")]
+	if strings.Contains(head, "\r\nBcc:") || strings.Count(head, "\r\n") != 4 {
+		t.Fatalf("header eingeschleust:\n%q", head)
+	}
+	if got := TargetKeys("email"); len(got) != 2 {
+		t.Fatal("ziel-felder email:", got)
+	}
+}

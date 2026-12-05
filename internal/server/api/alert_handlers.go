@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 
@@ -121,12 +122,24 @@ func (s *Server) handleUpdateAlertChannel(w http.ResponseWriter, r *http.Request
 	if cfg == nil {
 		cfg = map[string]string{}
 	}
-	for key := range alert.SecretKeys(cur.Type) {
-		if cfg[key] == "" {
-			if old, ok := cur.Config[key]; ok {
-				cfg[key] = old
-			}
+	// Gespeicherte Geheimnisse nur übernehmen, wenn das Ziel (Host/Port/Server)
+	// gleich bleibt – sonst könnte man das Passwort an einen eigenen Host senden.
+	sameTarget := true
+	for _, key := range alert.TargetKeys(cur.Type) {
+		if strings.TrimSpace(cfg[key]) != strings.TrimSpace(cur.Config[key]) {
+			sameTarget = false
 		}
+	}
+	for key := range alert.SecretKeys(cur.Type) {
+		old := cur.Config[key]
+		if cfg[key] != "" || old == "" {
+			continue
+		}
+		if !sameTarget {
+			s.writeErr(w, http.StatusBadRequest, "ziel geändert – bitte das passwort/token ("+key+") neu eingeben")
+			return
+		}
+		cfg[key] = old
 	}
 	ch := model.AlertChannel{
 		ID: id, Type: cur.Type, Name: req.Name, Enabled: req.Enabled, Config: cfg,

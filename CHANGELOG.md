@@ -6,6 +6,15 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+- **Session and token revocation (#7):** Changing your password ends all your other sessions and revokes all your API tokens; the same happens on `server reset-password`, `server disable-2fa` and the admin's 2FA reset.
+- **API tokens (#6):** Tokens now always expire (default 90 days, at most one year). Creating one needs a fresh login (under 10 minutes old) or the password – a stolen session cookie can no longer be turned into permanent access, and a token cannot create further tokens. The tray app and iOS app are unaffected (they create their token right after login); tray tokens now expire after 90 days and ask for a new login.
+- **Alert channels (#10):** If the SMTP host/port or the ntfy server of a channel changes, the stored password/token is no longer reused – it must be entered again. Previously a settings user could redirect the password to their own server with "Test".
+- **Mail header injection (#11):** Hostnames reported by agents are stripped of control characters on enrollment and check-in, and all mail header values are cleaned of CR/LF.
+- **Client IP behind a proxy (#13):** `X-Forwarded-*` is only honoured from trusted proxies (new setting `trusted_proxies` / `ROSTER_TRUSTED_PROXIES`, default loopback and private networks), and the client IP is the rightmost entry not added by a trusted proxy – the left part is client-controlled. The production compose file takes the proxy address from `ROSTER_TRUSTED_PROXIES` in `.env` and the HTTP binding from `ROSTER_HTTP_BIND` (e.g. `127.0.0.1:80` when the proxy runs on the same host).
+- **Secrets in the log (#9):** The database URL is logged with the password masked; a generated first admin password only appears once in the startup output (stderr), no longer in the structured log.
+- Added `SECURITY.md` and enabled private vulnerability reporting on GitHub.
+
 ## [0.32.0] - 2026-11-27
 
 ### Added
