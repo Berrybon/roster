@@ -293,6 +293,8 @@ export interface ProxmoxGuest {
   backup_task_at?: string;
   backup_task_msg?: string;
   backup_job?: boolean; // fehlt = unbekannt
+  replicated_at?: string; // jüngster ZFS-Replikations-Snapshot (z. B. Miyagi), unabhängig vom PVE-Backup
+  replication_label?: string; // Snapshot-Label, z. B. "zsync"
 }
 
 // Temperature ist ein Temperatursensor eines Geräts (Momentaufnahme vom Checkin).

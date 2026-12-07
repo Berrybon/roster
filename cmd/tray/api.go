@@ -94,6 +94,7 @@ type pveGuest struct {
 	BackupTaskStatus string     `json:"backup_task_status"`
 	BackupTaskMsg    string     `json:"backup_task_msg"`
 	BackupJob        *bool      `json:"backup_job"`
+	ReplicatedAt     *time.Time `json:"replicated_at"`
 }
 
 type namedThing struct {

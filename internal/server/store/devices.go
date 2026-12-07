@@ -1020,12 +1020,14 @@ func (s *Store) ReplaceProxmox(ctx context.Context, deviceID string, info *share
 		for _, g := range info.Guests {
 			if _, err := tx.ExecContext(ctx, s.rebind(`
 				INSERT INTO proxmox_guests (device_id, node, vmid, type, name, status, template, cpus, cpu, mem, maxmem, maxdisk, uptime,
-					backup_at, backup_size, backup_storage, backup_count, backup_task_status, backup_task_at, backup_task_msg, backup_job, updated_at)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+					backup_at, backup_size, backup_storage, backup_count, backup_task_status, backup_task_at, backup_task_msg, backup_job,
+					replicated_at, replication_label, updated_at)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
 				deviceID, g.Node, g.VMID, g.Type, g.Name, g.Status, g.Template, g.CPUs, g.CPU,
 				int64(g.Mem), int64(g.MaxMem), int64(g.MaxDisk), int64(g.Uptime),
 				g.BackupAt, int64(g.BackupSize), g.BackupStorage, g.BackupCount,
-				g.BackupTaskStatus, g.BackupTaskAt, g.BackupTaskMsg, g.BackupJob, now); err != nil {
+				g.BackupTaskStatus, g.BackupTaskAt, g.BackupTaskMsg, g.BackupJob,
+				g.ReplicatedAt, g.ReplicationLabel, now); err != nil {
 				return err
 			}
 		}
@@ -1037,7 +1039,8 @@ func (s *Store) ReplaceProxmox(ctx context.Context, deviceID string, info *share
 func (s *Store) ProxmoxGuestsFor(ctx context.Context, deviceID string) ([]model.ProxmoxGuest, error) {
 	rows, err := s.db.QueryContext(ctx, s.rebind(`
 		SELECT node, vmid, type, name, status, template, cpus, cpu, mem, maxmem, maxdisk, uptime,
-			backup_at, backup_size, backup_storage, backup_count, backup_task_status, backup_task_at, backup_task_msg, backup_job
+			backup_at, backup_size, backup_storage, backup_count, backup_task_status, backup_task_at, backup_task_msg, backup_job,
+			replicated_at, replication_label
 		FROM proxmox_guests WHERE device_id=? ORDER BY vmid`), deviceID)
 	if err != nil {
 		return nil, err
@@ -1046,11 +1049,12 @@ func (s *Store) ProxmoxGuestsFor(ctx context.Context, deviceID string) ([]model.
 	var out []model.ProxmoxGuest
 	for rows.Next() {
 		var g model.ProxmoxGuest
-		var backupAt, taskAt sql.NullTime
+		var backupAt, taskAt, replicatedAt sql.NullTime
 		var job sql.NullBool
 		if err := rows.Scan(&g.Node, &g.VMID, &g.Type, &g.Name, &g.Status, &g.Template, &g.CPUs, &g.CPU,
 			&g.Mem, &g.MaxMem, &g.MaxDisk, &g.Uptime,
-			&backupAt, &g.BackupSize, &g.BackupStorage, &g.BackupCount, &g.BackupTaskStatus, &taskAt, &g.BackupTaskMsg, &job); err != nil {
+			&backupAt, &g.BackupSize, &g.BackupStorage, &g.BackupCount, &g.BackupTaskStatus, &taskAt, &g.BackupTaskMsg, &job,
+			&replicatedAt, &g.ReplicationLabel); err != nil {
 			return nil, err
 		}
 		if backupAt.Valid {
@@ -1064,6 +1068,10 @@ func (s *Store) ProxmoxGuestsFor(ctx context.Context, deviceID string) ([]model.
 		if job.Valid {
 			v := job.Bool
 			g.BackupJob = &v
+		}
+		if replicatedAt.Valid {
+			t := replicatedAt.Time
+			g.ReplicatedAt = &t
 		}
 		out = append(out, g)
 	}

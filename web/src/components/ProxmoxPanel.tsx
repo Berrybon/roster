@@ -12,12 +12,21 @@ type Action = "start" | "shutdown" | "stop" | "reboot";
 // Die verbindliche Schwelle setzt der Check „Proxmox-Backups" in der Richtlinie.
 const STALE_HOURS = 26;
 
+// replicatedFresh meldet, ob eine ZFS-Pull-Replikation (z. B. Miyagi via zsync-Property)
+// aktuell ist – sie läuft komplett am PVE-Backup-Subsystem vorbei und ist daher sonst
+// für backup_at/backup_job unsichtbar.
+function replicatedFresh(g: ProxmoxGuest): boolean {
+  return !!g.replicated_at && Date.now() - new Date(g.replicated_at).getTime() <= STALE_HOURS * 3600_000;
+}
+
 // backupState fasst den Backup-Stand eines Gasts für Plakette und Zusammenfassung zusammen.
-export function backupState(g: ProxmoxGuest): "ok" | "stale" | "failed" | "none" | "nojob" {
+export function backupState(g: ProxmoxGuest): "ok" | "stale" | "failed" | "none" | "nojob" | "replicated" {
   if (g.backup_task_status === "failed") return "failed";
-  if (!g.backup_at) return "none";
-  if (Date.now() - new Date(g.backup_at).getTime() > STALE_HOURS * 3600_000) return "stale";
-  if (g.backup_job === false) return "nojob";
+  if (!g.backup_at) return replicatedFresh(g) ? "replicated" : "none";
+  if (Date.now() - new Date(g.backup_at).getTime() > STALE_HOURS * 3600_000) {
+    return replicatedFresh(g) ? "replicated" : "stale";
+  }
+  if (g.backup_job === false && !replicatedFresh(g)) return "nojob";
   return "ok";
 }
 
@@ -75,7 +84,7 @@ export function ProxmoxPanel({ device, canOperate }: { device: Device; canOperat
 
   const active = guests.filter((g) => !g.template);
   const running = active.filter((g) => g.status === "running").length;
-  const problems = active.filter((g) => backupState(g) !== "ok").length;
+  const problems = active.filter((g) => !["ok", "replicated"].includes(backupState(g))).length;
 
   const backupCell = (g: ProxmoxGuest) => {
     if (g.template) return <span className="muted small">—</span>;
@@ -89,15 +98,18 @@ export function ProxmoxPanel({ device, canOperate }: { device: Device; canOperat
       g.backup_count && `${t("Anzahl")}: ${g.backup_count}`,
       g.backup_task_at && `${t("Letzter Lauf")}: ${new Date(g.backup_task_at).toLocaleString()}`,
       g.backup_task_msg,
+      g.replicated_at && `${t("ZFS-Replikation")} (${g.replication_label || "zsync"}): ${new Date(g.replicated_at).toLocaleString()}`,
+      g.backup_job === false && g.replicated_at && t("Kein Proxmox-Job – zuletzt per ZFS-Replikation gesichert"),
     ].filter(Boolean).join("\n");
     return (
       <span title={detail}>
         {st === "failed" && <span className="badge badge-offline">{t("fehlgeschlagen")}</span>}
         {st === "none" && <span className="badge badge-offline">{t("kein Backup")}</span>}
         {st === "stale" && <span className="badge badge-warn">{relTime(g.backup_at)}</span>}
+        {st === "replicated" && <span className="badge badge-online">{t("ZFS-repliziert")} {relTime(g.replicated_at)}</span>}
         {(st === "ok" || st === "nojob") && <span className="badge badge-online">{relTime(g.backup_at)}</span>}
         {g.backup_size ? <span className="muted small" style={{ marginLeft: 6 }}>{formatBytes(g.backup_size)}</span> : null}
-        {g.backup_job === false && <span className="badge badge-warn" style={{ marginLeft: 6 }}>{t("kein Backup-Job")}</span>}
+        {g.backup_job === false && st !== "replicated" && <span className="badge badge-warn" style={{ marginLeft: 6 }}>{t("kein Backup-Job")}</span>}
         {st === "failed" && g.backup_task_msg && <div className="muted small">{g.backup_task_msg}</div>}
       </span>
     );

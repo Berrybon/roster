@@ -75,3 +75,37 @@ func TestEvalProxmoxBackupFromLog(t *testing.T) {
 		t.Errorf("Ausgabe sollte die Herkunft nennen: %s", r.Output)
 	}
 }
+
+// Miyagi-Fall: ZFS-Pull-Replikation (zsync) läuft am PVE-Backup-Subsystem komplett
+// vorbei – kein vzdump, kein Backup-Job. Ein frischer Replikations-Snapshot darf den
+// Gast trotzdem nicht als "kein Backup"/"in keinem Backup-Job" melden.
+func TestEvalProxmoxBackupZFSReplication(t *testing.T) {
+	now := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
+	ago := func(h int) *time.Time { t := now.Add(-time.Duration(h) * time.Hour); return &t }
+	no := false
+	guests := []shared.ProxmoxGuest{
+		// Nur per ZFS repliziert, kein PVE-Job und kein PVE-Backup – muss grün sein.
+		{VMID: 201, Name: "nur-zfs", Status: "running", BackupJob: &no, ReplicatedAt: ago(5), ReplicationLabel: "zsync"},
+		// Replikation veraltet (> 26h) und kein PVE-Backup – muss rot bleiben.
+		{VMID: 202, Name: "zfs-veraltet", Status: "running", BackupJob: &no, ReplicatedAt: ago(40), ReplicationLabel: "zsync"},
+		// Weder PVE-Backup noch Replikation – muss rot bleiben.
+		{VMID: 203, Name: "gar-nichts", Status: "running", BackupJob: &no},
+	}
+	r := evalProxmoxBackup(shared.CheckSpec{ID: "c1", Config: map[string]any{"vmids": "201"}}, guests, now)
+	if r.Status != "passing" {
+		t.Fatalf("nur-ZFS-repliziert muss grün sein: %s – %s", r.Status, r.Output)
+	}
+	if !strings.Contains(r.Output, "nur per ZFS-Replikation") {
+		t.Errorf("Ausgabe sollte die Replikation nennen: %s", r.Output)
+	}
+
+	r = evalProxmoxBackup(shared.CheckSpec{ID: "c1", Config: map[string]any{"vmids": "202"}}, guests, now)
+	if r.Status != "failing" {
+		t.Fatalf("veraltete Replikation muss rot bleiben: %s – %s", r.Status, r.Output)
+	}
+
+	r = evalProxmoxBackup(shared.CheckSpec{ID: "c1", Config: map[string]any{"vmids": "203"}}, guests, now)
+	if r.Status != "failing" || !strings.Contains(r.Output, "kein Backup") {
+		t.Fatalf("ohne jede Sicherung muss rot bleiben: %s – %s", r.Status, r.Output)
+	}
+}

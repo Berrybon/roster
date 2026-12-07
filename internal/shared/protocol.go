@@ -443,6 +443,12 @@ type ProxmoxGuest struct {
 	BackupTaskMsg    string     `json:"backup_task_msg,omitempty"`
 	// ... und ob er überhaupt in einem Backup-Job steckt (nil = unbekannt).
 	BackupJob *bool `json:"backup_job,omitempty"`
+
+	// ReplicatedAt: jüngster Snapshot einer ZFS-Pull-Replikation (z. B. bashclub/miyagi-backup
+	// via "zsync"-Property), die am regulären Backup-Subsystem vorbeiläuft und daher sonst
+	// nirgends auftaucht. ReplicationLabel nennt das verwendete Snapshot-Label (Default "zsync").
+	ReplicatedAt     *time.Time `json:"replicated_at,omitempty"`
+	ReplicationLabel string     `json:"replication_label,omitempty"`
 }
 
 // DockerImage ist ein lokal vorhandenes Docker-Image.

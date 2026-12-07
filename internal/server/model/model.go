@@ -233,6 +233,11 @@ type ProxmoxGuest struct {
 	BackupTaskAt     *time.Time `json:"backup_task_at,omitempty"`
 	BackupTaskMsg    string     `json:"backup_task_msg,omitempty"`
 	BackupJob        *bool      `json:"backup_job,omitempty"` // in einem Backup-Job? nil = unbekannt
+
+	// ReplicatedAt: jüngster Snapshot einer ZFS-Pull-Replikation (z. B. bashclub/miyagi-backup
+	// via "zsync"-Property), die am Backup-Subsystem oben komplett vorbeiläuft.
+	ReplicatedAt     *time.Time `json:"replicated_at,omitempty"`
+	ReplicationLabel string     `json:"replication_label,omitempty"`
 }
 
 // DockerContainer ist ein Docker-Container eines Geräts (Momentaufnahme).

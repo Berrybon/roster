@@ -47,7 +47,8 @@ func evalProxmoxBackup(c shared.CheckSpec, guests []shared.ProxmoxGuest, now tim
 
 	var problems []string
 	checked := 0
-	fromLog := 0 // Stand nur aus dem vzdump-Protokoll (Archiv-Speicher nicht lesbar)
+	fromLog := 0    // Stand nur aus dem vzdump-Protokoll (Archiv-Speicher nicht lesbar)
+	replicated := 0 // kein PVE-Backup, aber eine aktuelle ZFS-Replikation (z. B. Miyagi) deckt ab
 	var oldest time.Duration
 	for _, g := range guests {
 		switch {
@@ -63,6 +64,15 @@ func evalProxmoxBackup(c shared.CheckSpec, guests []shared.ProxmoxGuest, now tim
 		if g.Name != "" {
 			label += " " + g.Name
 		}
+		// effectiveAt: das jüngere von BackupAt (PVE-Backup) und ReplicatedAt (ZFS-Pull-
+		// Replikation, z. B. Miyagi via zsync-Property). Die Replikation läuft komplett am
+		// PVE-Backup-Subsystem vorbei (kein vzdump, keine Backup-Storage) und ist sonst für
+		// diesen Check unsichtbar – ein Gast, der nur so gesichert wird, soll trotzdem grün sein.
+		effectiveAt := g.BackupAt
+		if g.ReplicatedAt != nil && (effectiveAt == nil || g.ReplicatedAt.After(*effectiveAt)) {
+			effectiveAt = g.ReplicatedAt
+		}
+		fresh := effectiveAt != nil && now.Sub(*effectiveAt) <= time.Duration(maxAge*float64(time.Hour))
 		switch {
 		case g.BackupTaskStatus == "failed":
 			msg := "letzter Lauf fehlgeschlagen"
@@ -70,20 +80,24 @@ func evalProxmoxBackup(c shared.CheckSpec, guests []shared.ProxmoxGuest, now tim
 				msg += ": " + g.BackupTaskMsg
 			}
 			problems = append(problems, label+" ("+msg+")")
-		case g.BackupAt == nil:
+		case effectiveAt == nil:
 			problems = append(problems, label+" (kein Backup)")
-		case now.Sub(*g.BackupAt) > time.Duration(maxAge*float64(time.Hour)):
-			problems = append(problems, fmt.Sprintf("%s (letztes Backup vor %s)", label, ageText(now.Sub(*g.BackupAt))))
-		case requireJob && g.BackupJob != nil && !*g.BackupJob:
+		case !fresh:
+			problems = append(problems, fmt.Sprintf("%s (letztes Backup vor %s)", label, ageText(now.Sub(*effectiveAt))))
+		case requireJob && g.BackupJob != nil && !*g.BackupJob && g.ReplicatedAt == nil:
 			problems = append(problems, label+" (in keinem Backup-Job)")
 		default:
-			if age := now.Sub(*g.BackupAt); age > oldest {
+			if age := now.Sub(*effectiveAt); age > oldest {
 				oldest = age
 			}
-			// Der Collector lässt BackupStorage leer, wenn er den Stand aus einem
-			// erfolgreichen vzdump-Lauf ableitet, weil der Zielspeicher gerade nicht
-			// lesbar ist (z. B. Backup-Rechner schläft).
-			if g.BackupStorage == "" {
+			switch {
+			case g.BackupAt == nil:
+				// Keine Spur im PVE-Backup-Subsystem – ausschließlich per ZFS-Replikation gesichert.
+				replicated++
+			case g.BackupStorage == "":
+				// Der Collector lässt BackupStorage leer, wenn er den Stand aus einem
+				// erfolgreichen vzdump-Lauf ableitet, weil der Zielspeicher gerade nicht
+				// lesbar ist (z. B. Backup-Rechner schläft).
 				fromLog++
 			}
 		}
@@ -99,6 +113,9 @@ func evalProxmoxBackup(c shared.CheckSpec, guests []shared.ProxmoxGuest, now tim
 	out := fmt.Sprintf("%d Gäste gesichert, ältestes Backup vor %s", checked, ageText(oldest))
 	if fromLog > 0 {
 		out += fmt.Sprintf(" – %d davon laut vzdump-Protokoll (Backup-Ziel gerade nicht erreichbar)", fromLog)
+	}
+	if replicated > 0 {
+		out += fmt.Sprintf(" – %d davon nur per ZFS-Replikation (kein PVE-Backup)", replicated)
 	}
 	return shared.CheckResult{CheckID: c.ID, Status: "passing", Value: 0, Output: out}
 }

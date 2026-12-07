@@ -22,15 +22,22 @@ const pveStaleAfter = 26 * time.Hour
 const confirmWindow = 4 * time.Second
 
 // backupBadge beschreibt den Backup-Stand eines Gasts als Plakette.
+//
+// ZFS-Pull-Replikation (z. B. Miyagi via zsync-Property) läuft am PVE-Backup-Subsystem
+// komplett vorbei – ReplicatedAt deckt den Fall ab, dass BackupAt leer bleibt, der Gast
+// aber trotzdem gesichert ist.
 func backupBadge(g pveGuest, now time.Time) badgeInfo {
+	replicatedFresh := g.ReplicatedAt != nil && now.Sub(*g.ReplicatedAt) <= pveStaleAfter
 	switch {
 	case g.BackupTaskStatus == "failed":
 		return badgeInfo{"Backup fehlgeschlagen", colRed}
+	case g.BackupAt == nil && replicatedFresh:
+		return badgeInfo{"ZFS-repliziert " + humanAge(*g.ReplicatedAt), colGreen}
 	case g.BackupAt == nil:
 		return badgeInfo{"kein Backup", colRed}
-	case now.Sub(*g.BackupAt) > pveStaleAfter:
+	case now.Sub(*g.BackupAt) > pveStaleAfter && !replicatedFresh:
 		return badgeInfo{"Backup " + humanAge(*g.BackupAt), colAmber}
-	case g.BackupJob != nil && !*g.BackupJob:
+	case g.BackupJob != nil && !*g.BackupJob && !replicatedFresh:
 		return badgeInfo{"kein Backup-Job", colAmber}
 	default:
 		return badgeInfo{"Backup " + humanAge(*g.BackupAt), colGreen}
