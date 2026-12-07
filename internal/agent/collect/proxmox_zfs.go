@@ -72,12 +72,13 @@ func proxmoxZFSReplication(ctx context.Context, label string) map[int]*zfsReplic
 	return out
 }
 
-// zfsMarkedDatasets liefert alle Datasets, deren zsync-Property gesetzt ist (nicht "-"
-// oder "exclude" – ZFS löst vererbte Properties beim get bereits selbst auf).
+// zfsMarkedDatasets liefert alle Datasets, deren zsync-Property auf Replikation steht
+// (ZFS löst vererbte Properties beim get bereits selbst auf). -t filesystem,volume
+// blendet Snapshot-/Bookmark-Zeilen aus, die die Property ebenfalls erben würden.
 func zfsMarkedDatasets(ctx context.Context) map[string]bool {
 	cctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	out, err := exec.CommandContext(cctx, "zfs", "get", "-H", "-o", "name,value", zfsReplicationProperty).Output()
+	out, err := exec.CommandContext(cctx, "zfs", "get", "-H", "-t", "filesystem,volume", "-o", "name,value", zfsReplicationProperty).Output()
 	if err != nil {
 		return nil
 	}
@@ -85,7 +86,10 @@ func zfsMarkedDatasets(ctx context.Context) map[string]bool {
 }
 
 // parseZFSGetOutput wertet `zfs get -H -o name,value <property>` aus (reine Funktion,
-// testbar ohne zfs-Binary).
+// testbar ohne zfs-Binary). Laut bashclub-zsync-Doku ist das eine Einschlussliste:
+// nur "all" (Dataset + alle Kinder) und "subvols" (nur Kinder – der Proxmox-Standardfall,
+// da z. B. rpool/data selbst keine VM-Daten hält) zählen als repliziert markiert. Jeder
+// andere Wert – ausdrücklich auch "none" – gilt laut Doku als nicht repliziert.
 func parseZFSGetOutput(out string) map[string]bool {
 	marked := map[string]bool{}
 	for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
@@ -94,10 +98,9 @@ func parseZFSGetOutput(out string) map[string]bool {
 			continue
 		}
 		name, value := f[0], strings.TrimSpace(f[1])
-		if value == "" || value == "-" || value == "exclude" {
-			continue
+		if value == "all" || value == "subvols" {
+			marked[name] = true
 		}
-		marked[name] = true
 	}
 	return marked
 }

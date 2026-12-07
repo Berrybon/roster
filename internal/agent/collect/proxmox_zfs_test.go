@@ -30,6 +30,7 @@ func TestParseZFSGetOutput(t *testing.T) {
 		"rpool/data/vm-102-disk-0\texclude\n" +
 		"rpool/data/subvol-110-disk-0\tsubvols\n" +
 		"rpool/data/vm-103-disk-0\t-\n" +
+		"rpool/data/vm-104-disk-0\tnone\n" + // laut bashclub-zsync-Doku explizit "nicht repliziert"
 		"rpool/ROOT/pve-1\t-\n"
 	marked := parseZFSGetOutput(out)
 	want := map[string]bool{
