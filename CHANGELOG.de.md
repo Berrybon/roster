@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+## [0.33.2] - 2026-12-07
+
 ### Behoben
 
 - **PostgreSQL (Discussion #16):** Das Einbinden eines Geräts konnte mit `ungültige Byte-Sequenz für Kodierung »UTF8«: 0x00` scheitern – Agenten melden teils Zeichenketten mit Null-Byte (z. B. Windows-Registry-Werte), die PostgreSQL in Textspalten nicht annimmt. Null-Bytes werden unter PostgreSQL jetzt aus allen String-Parametern entfernt. `TIMESTAMP`-Spalten werden beim Start zu `TIMESTAMPTZ`, damit in lokaler Zeitzone geschriebene Zeiten nicht mehr um Stunden verschoben sind (vorhandene Werte gelten als UTC). Die API-Tests lassen sich jetzt ebenfalls gegen PostgreSQL ausführen (`ROSTER_TEST_POSTGRES_URL`).
@@ -577,7 +579,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 - Proxmox-Gäste über den Agent auf dem PVE-Host (Start/Stop, Backup-Status).
 - Temperatursensoren mit Verlauf und Check `temperature`.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.33.1...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.33.2...HEAD
+[0.33.2]: https://github.com/boonkerz/roster/compare/v0.33.1...v0.33.2
 [0.33.1]: https://github.com/boonkerz/roster/compare/v0.33.0...v0.33.1
 [0.33.0]: https://github.com/boonkerz/roster/compare/v0.32.0...v0.33.0
 [0.32.0]: https://github.com/boonkerz/roster/compare/v0.31.4...v0.32.0
