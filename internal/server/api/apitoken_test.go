@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -16,14 +15,14 @@ import (
 	"github.com/boonkerz/roster/internal/server/config"
 	"github.com/boonkerz/roster/internal/server/model"
 	"github.com/boonkerz/roster/internal/server/store"
+	"github.com/boonkerz/roster/internal/server/store/storetest"
 )
 
 // TestRequireUserAcceptsBearerAPIToken prüft, dass requireUser neben dem Session-
 // Cookie auch ein gültiges User-API-Token akzeptiert und ungültige/fehlende Tokens
 // mit 401 abweist – die Grundlage für den Zugriff der nativen App.
 func TestRequireUserAcceptsBearerAPIToken(t *testing.T) {
-	dbPath := filepath.Join(t.TempDir(), "t.db")
-	st, err := store.Open("sqlite://" + dbPath)
+	st, err := store.Open(storetest.URL(t))
 	if err != nil {
 		t.Fatalf("store öffnen: %v", err)
 	}
@@ -77,7 +76,7 @@ func TestRequireUserAcceptsBearerAPIToken(t *testing.T) {
 // TestAPITokenCreateAndRevoke: Token nur mit frischer Session oder Passwort, immer mit
 // Ablauf; Passwortänderung beendet andere Sessions und alle Tokens.
 func TestAPITokenCreateAndRevoke(t *testing.T) {
-	st, err := store.Open("sqlite://" + filepath.Join(t.TempDir(), "t.db"))
+	st, err := store.Open(storetest.URL(t))
 	if err != nil {
 		t.Fatal(err)
 	}

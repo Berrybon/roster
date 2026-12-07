@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -15,13 +14,14 @@ import (
 	"github.com/boonkerz/roster/internal/server/config"
 	"github.com/boonkerz/roster/internal/server/model"
 	"github.com/boonkerz/roster/internal/server/store"
+	"github.com/boonkerz/roster/internal/server/store/storetest"
 )
 
 // TestReleaseEverywhere: „IP überall freigeben“ schickt unblock_ip an alle überwachten Geräte
 // (auch ohne Eintrag), setzt vorhandene Einträge auf released und nennt Netzsperren, die die
 // IP enthalten; die Sperren-Suche findet eine IP auch in solchen Netzsperren.
 func TestReleaseEverywhere(t *testing.T) {
-	st, err := store.Open("sqlite://" + filepath.Join(t.TempDir(), "t.db"))
+	st, err := store.Open(storetest.URL(t))
 	if err != nil {
 		t.Fatal(err)
 	}

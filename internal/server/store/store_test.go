@@ -2,12 +2,9 @@ package store_test
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"fmt"
-	"net/url"
-	"os"
-	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -15,50 +12,13 @@ import (
 	"github.com/boonkerz/roster/internal/server/auth"
 	"github.com/boonkerz/roster/internal/server/model"
 	"github.com/boonkerz/roster/internal/server/store"
+	"github.com/boonkerz/roster/internal/server/store/storetest"
 	"github.com/boonkerz/roster/internal/shared"
 )
 
 func newStore(t *testing.T) *store.Store {
 	t.Helper()
-	if url := os.Getenv("ROSTER_TEST_POSTGRES_URL"); url != "" {
-		return newPostgresStore(t, url)
-	}
-	dbPath := filepath.Join(t.TempDir(), "test.db")
-	st, err := store.Open("sqlite://" + dbPath)
-	if err != nil {
-		t.Fatalf("store öffnen: %v", err)
-	}
-	t.Cleanup(func() { _ = st.Close() })
-	return st
-}
-
-// newPostgresStore legt je Test eine frische Datenbank auf dem Server aus
-// ROSTER_TEST_POSTGRES_URL an und entfernt sie danach wieder.
-func newPostgresStore(t *testing.T, base string) *store.Store {
-	t.Helper()
-	admin, err := sql.Open("pgx", base)
-	if err != nil {
-		t.Fatalf("postgres öffnen: %v", err)
-	}
-	t.Cleanup(func() { _ = admin.Close() })
-	name := "roster_test_" + store.NewID()[:12]
-	if _, err := admin.Exec(`CREATE DATABASE "` + name + `"`); err != nil {
-		t.Fatalf("testdatenbank anlegen: %v", err)
-	}
-	u, err := url.Parse(base)
-	if err != nil {
-		t.Fatalf("postgres-url: %v", err)
-	}
-	u.Path = "/" + name
-	st, err := store.Open(u.String())
-	if err != nil {
-		t.Fatalf("store öffnen: %v", err)
-	}
-	t.Cleanup(func() {
-		_ = st.Close()
-		_, _ = admin.Exec(`DROP DATABASE IF EXISTS "` + name + `" WITH (FORCE)`)
-	})
-	return st
+	return storetest.Open(t)
 }
 
 func TestUserLifecycle(t *testing.T) {
@@ -1644,5 +1604,29 @@ func TestBlockMaintenance(t *testing.T) {
 	}
 	if got, _ := st.GetIPBlock(ctx, oldExpired.ID); got != nil {
 		t.Fatal("abgelaufene alte Sperre nicht gelöscht")
+	}
+}
+
+// TestNulBytesInStrings: Agenten liefern teils Zeichenketten mit Null-Byte (Registry,
+// DMI). PostgreSQL lehnt 0x00 in TEXT ab („ungültige Byte-Sequenz“, Discussion #16).
+func TestNulBytesInStrings(t *testing.T) {
+	st := newStore(t)
+	ctx := context.Background()
+	host := "srv\x00"
+	dev := &model.Device{ID: store.NewID(), Hostname: "srv\x00", OS: "windows"}
+	if err := st.CreateDevice(ctx, dev, auth.HashToken("nul")); err != nil {
+		t.Fatalf("CreateDevice: %v", err)
+	}
+	got, err := st.GetDevice(ctx, dev.ID)
+	if err != nil || got == nil {
+		t.Fatalf("GetDevice: %v", err)
+	}
+	if strings.ReplaceAll(got.Hostname, "\x00", "") != strings.ReplaceAll(host, "\x00", "") {
+		t.Fatalf("hostname: %q", got.Hostname)
+	}
+	// Auch über benannte String-Typen und Zeiger.
+	name := "pkg\x00"
+	if _, err := st.DB().ExecContext(ctx, st.Rebind("UPDATE devices SET os_version = ? WHERE id = ?"), &name, dev.ID); err != nil {
+		t.Fatalf("zeiger: %v", err)
 	}
 }

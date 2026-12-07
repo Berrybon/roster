@@ -6,6 +6,10 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Behoben
+
+- **PostgreSQL (Discussion #16):** Das Einbinden eines Geräts konnte mit `ungültige Byte-Sequenz für Kodierung »UTF8«: 0x00` scheitern – Agenten melden teils Zeichenketten mit Null-Byte (z. B. Windows-Registry-Werte), die PostgreSQL in Textspalten nicht annimmt. Null-Bytes werden unter PostgreSQL jetzt aus allen String-Parametern entfernt. `TIMESTAMP`-Spalten werden beim Start zu `TIMESTAMPTZ`, damit in lokaler Zeitzone geschriebene Zeiten nicht mehr um Stunden verschoben sind (vorhandene Werte gelten als UTC). Die API-Tests lassen sich jetzt ebenfalls gegen PostgreSQL ausführen (`ROSTER_TEST_POSTGRES_URL`).
+
 ## [0.33.1] - 2026-12-05
 
 ### Behoben

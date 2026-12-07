@@ -6,19 +6,19 @@ import (
 	"io"
 	"log/slog"
 	"net/http/httptest"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/boonkerz/roster/internal/server/config"
 	"github.com/boonkerz/roster/internal/server/store"
+	"github.com/boonkerz/roster/internal/server/store/storetest"
 	"github.com/boonkerz/roster/internal/shared"
 )
 
 // TestFileAuditBatch: Einzelaktionen je ein Eintrag, Sammelübertragungen (begin…end) ein
 // zusammengefasster Eintrag mit Anzahl und Datenmenge – auch ohne „end“ (Abbruch).
 func TestFileAuditBatch(t *testing.T) {
-	st, err := store.Open("sqlite://" + filepath.Join(t.TempDir(), "t.db"))
+	st, err := store.Open(storetest.URL(t))
 	if err != nil {
 		t.Fatal(err)
 	}

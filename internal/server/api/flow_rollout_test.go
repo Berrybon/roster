@@ -4,7 +4,6 @@ import (
 	"context"
 	"io"
 	"log/slog"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -12,13 +11,14 @@ import (
 	"github.com/boonkerz/roster/internal/server/config"
 	"github.com/boonkerz/roster/internal/server/model"
 	"github.com/boonkerz/roster/internal/server/store"
+	"github.com/boonkerz/roster/internal/server/store/storetest"
 	"github.com/boonkerz/roster/internal/shared"
 )
 
 // TestStagedFlowRollout: höchstens N Geräte gleichzeitig, Nachrücken nach Ergebnis, Halt bei
 // Fehler mit Fortsetzen, Abbrechen der Wartenden und Platzfreigabe nach Zeitablauf.
 func TestStagedFlowRollout(t *testing.T) {
-	st, err := store.Open("sqlite://" + filepath.Join(t.TempDir(), "t.db"))
+	st, err := store.Open(storetest.URL(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +92,7 @@ func TestStagedFlowRollout(t *testing.T) {
 	}
 	// c hängt (offline): Platz nach Zeitablauf frei → e startet.
 	old := time.Now().Add(-flowSlotTimeout - time.Minute)
-	if _, err := st.DB().ExecContext(ctx, "UPDATE flow_run_devices SET updated_at=? WHERE command_id=?", old, cmdOf("c")); err != nil {
+	if _, err := st.DB().ExecContext(ctx, st.Rebind("UPDATE flow_run_devices SET updated_at=? WHERE command_id=?"), old, cmdOf("c")); err != nil {
 		t.Fatal(err)
 	}
 	if n, _ := s.dispatchFlowRun(ctx, run.ID); n != 1 || cmdOf("e") == "" {

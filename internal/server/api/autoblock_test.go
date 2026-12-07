@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -13,6 +12,7 @@ import (
 	"github.com/boonkerz/roster/internal/server/config"
 	"github.com/boonkerz/roster/internal/server/model"
 	"github.com/boonkerz/roster/internal/server/store"
+	"github.com/boonkerz/roster/internal/server/store/storetest"
 	"github.com/boonkerz/roster/internal/shared"
 )
 
@@ -21,7 +21,7 @@ import (
 // unüberwachten dritten); ab der eingestellten Zahl auffälliger IPs aus demselben /24 wird das
 // Netz statt der IP gesperrt. Log-Quellen landen im Bundle und machen ein Gerät „überwacht“.
 func TestAutoBlockFleetSubnet(t *testing.T) {
-	st, err := store.Open("sqlite://" + filepath.Join(t.TempDir(), "t.db"))
+	st, err := store.Open(storetest.URL(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -169,7 +169,7 @@ func TestAutoBlockFleetSubnet(t *testing.T) {
 // TestResolveSecurityAlerts: ohne eigene Einstellung werden alle Arten gemeldet; die
 // Richtlinie am Gerät gewinnt vor der am Client; '*' zählt nicht als eigene Einstellung.
 func TestResolveSecurityAlerts(t *testing.T) {
-	st, err := store.Open("sqlite://" + filepath.Join(t.TempDir(), "t.db"))
+	st, err := store.Open(storetest.URL(t))
 	if err != nil {
 		t.Fatal(err)
 	}
