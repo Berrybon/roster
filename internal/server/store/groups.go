@@ -68,7 +68,7 @@ func (s *Store) ListGroups(ctx context.Context, offlineCutoff time.Time) ([]mode
 	for i := range out {
 		if where, args, ok := smartWhere(out[i].Rule, offlineCutoff); ok {
 			var n int
-			q := "SELECT COUNT(*) FROM devices d WHERE d.revoked=0 AND " + where
+			q := "SELECT COUNT(*) FROM devices d WHERE d.revoked=FALSE AND " + where
 			if err := s.db.QueryRowContext(ctx, s.rebind(q), args...).Scan(&n); err == nil {
 				out[i].DeviceCount = n
 			}

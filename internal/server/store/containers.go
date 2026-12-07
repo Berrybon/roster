@@ -100,7 +100,7 @@ func (s *Store) PendingImageScans(ctx context.Context, limit int) ([]PendingImag
 	rows, err := s.db.QueryContext(ctx, s.rebind(`
 		SELECT s.device_id, s.image_id, s.image, s.os, s.os_version, s.pkg, s.packages
 		FROM docker_image_scans s JOIN devices d ON d.id=s.device_id
-		WHERE d.revoked=0 AND s.error='' AND s.package_count>0 AND (s.vuln_scanned_at IS NULL OR s.vuln_scanned_at < ?)
+		WHERE d.revoked=FALSE AND s.error='' AND s.package_count>0 AND (s.vuln_scanned_at IS NULL OR s.vuln_scanned_at < ?)
 		ORDER BY s.vuln_scanned_at IS NOT NULL, s.scanned_at LIMIT ?`), cutoff, limit)
 	if err != nil {
 		return nil, err
@@ -183,7 +183,7 @@ func (s *Store) AllContainerVulns(ctx context.Context) ([]model.ContainerVulnera
 	rows, err := s.db.QueryContext(ctx, s.rebind(`
 		SELECT v.device_id, d.hostname, v.image_id, v.image, v.package, v.version, v.vuln_id, v.severity, v.summary, v.fixed, v.url, v.detected_at
 		FROM container_vulnerabilities v JOIN devices d ON d.id=v.device_id
-		WHERE d.revoked=0 `+containerVulnOrder))
+		WHERE d.revoked=FALSE `+containerVulnOrder))
 	if err != nil {
 		return nil, err
 	}
@@ -278,7 +278,7 @@ func (s *Store) FleetImages(ctx context.Context) ([]FleetImageRow, error) {
 		                  SUM(CASE WHEN fixed<>'' AND severity IN ('CRITICAL','HIGH') THEN 1 ELSE 0 END) fixch
 		           FROM container_vulnerabilities GROUP BY device_id, image_id) v
 		       ON v.device_id=s.device_id AND v.image_id=s.image_id
-		WHERE d.revoked=0`))
+		WHERE d.revoked=FALSE`))
 	if err != nil {
 		return nil, err
 	}
@@ -342,7 +342,7 @@ func (s *Store) FleetDBs(ctx context.Context) ([]FleetDBRow, error) {
 	rows, err := s.db.QueryContext(ctx, s.rebind(`
 		SELECT x.device_id, d.hostname, x.container_id, x.container, x.engine, x.name, x.collections, x.error, x.updated_at
 		FROM docker_dbs x JOIN devices d ON d.id=x.device_id
-		WHERE d.revoked=0 ORDER BY d.hostname, x.container, x.name`))
+		WHERE d.revoked=FALSE ORDER BY d.hostname, x.container, x.name`))
 	if err != nil {
 		return nil, err
 	}

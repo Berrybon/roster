@@ -2,8 +2,11 @@ package store_test
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
+	"net/url"
+	"os"
 	"path/filepath"
 	"sync"
 	"testing"
@@ -17,12 +20,44 @@ import (
 
 func newStore(t *testing.T) *store.Store {
 	t.Helper()
+	if url := os.Getenv("ROSTER_TEST_POSTGRES_URL"); url != "" {
+		return newPostgresStore(t, url)
+	}
 	dbPath := filepath.Join(t.TempDir(), "test.db")
 	st, err := store.Open("sqlite://" + dbPath)
 	if err != nil {
 		t.Fatalf("store öffnen: %v", err)
 	}
 	t.Cleanup(func() { _ = st.Close() })
+	return st
+}
+
+// newPostgresStore legt je Test eine frische Datenbank auf dem Server aus
+// ROSTER_TEST_POSTGRES_URL an und entfernt sie danach wieder.
+func newPostgresStore(t *testing.T, base string) *store.Store {
+	t.Helper()
+	admin, err := sql.Open("pgx", base)
+	if err != nil {
+		t.Fatalf("postgres öffnen: %v", err)
+	}
+	t.Cleanup(func() { _ = admin.Close() })
+	name := "roster_test_" + store.NewID()[:12]
+	if _, err := admin.Exec(`CREATE DATABASE "` + name + `"`); err != nil {
+		t.Fatalf("testdatenbank anlegen: %v", err)
+	}
+	u, err := url.Parse(base)
+	if err != nil {
+		t.Fatalf("postgres-url: %v", err)
+	}
+	u.Path = "/" + name
+	st, err := store.Open(u.String())
+	if err != nil {
+		t.Fatalf("store öffnen: %v", err)
+	}
+	t.Cleanup(func() {
+		_ = st.Close()
+		_, _ = admin.Exec(`DROP DATABASE IF EXISTS "` + name + `" WITH (FORCE)`)
+	})
 	return st
 }
 
@@ -1544,7 +1579,7 @@ func TestBlockMaintenanceRounds(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i := 0; i < 5001; i++ {
-		if _, err := tx.ExecContext(ctx, "INSERT INTO ip_blocks (id, device_id, ip, status, until_at, created_by, created_at) VALUES (?, ?, ?, 'active', ?, 'system', ?)",
+		if _, err := tx.ExecContext(ctx, st.Rebind("INSERT INTO ip_blocks (id, device_id, ip, status, until_at, created_by, created_at) VALUES (?, ?, ?, 'active', ?, 'system', ?)"),
 			store.NewID(), dev.ID, fmt.Sprintf("198.51.%d.%d", i/256, i%256), past, past); err != nil {
 			t.Fatal(err)
 		}
@@ -1592,7 +1627,7 @@ func TestBlockMaintenance(t *testing.T) {
 		t.Fatalf("nicht als abgelaufen markiert: %+v", b)
 	}
 	// created_at zurückdatieren, damit der Stichtag greift.
-	if _, err := st.DB().ExecContext(ctx, "UPDATE ip_blocks SET created_at = ? WHERE id = ?", past, oldExpired.ID); err != nil {
+	if _, err := st.DB().ExecContext(ctx, st.Rebind("UPDATE ip_blocks SET created_at = ? WHERE id = ?"), past, oldExpired.ID); err != nil {
 		t.Fatal(err)
 	}
 	d, done, err := st.PruneEndedBlocks(ctx, time.Now().AddDate(0, 0, -2), 0)

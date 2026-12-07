@@ -6,6 +6,16 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+## [0.33.1] - 2026-12-05
+
+### Behoben
+
+- **PostgreSQL (Discussion #16):** Eine Neuinstallation mit PostgreSQL brach bei der Migration `0034_unmanaged_devices.sql` ab (Boolean-Vorgabe als `1` geschrieben). Außerdem verglichen mehrere Abfragen Boolean-Spalten mit `0`/`1`, fassten Verlaufs-Zeitfenster auf eine Weise zusammen, die PostgreSQL ablehnt, und `INTEGER`/`REAL`-Spalten waren dort nur 32 Bit breit – RAM- und Plattengrößen über 2 GB ließen sich nicht speichern. Unter PostgreSQL erweitert der Server diese Spalten beim Start auf `BIGINT`/`DOUBLE PRECISION`; bestehende PostgreSQL-Datenbanken werden dabei mit repariert. Die Store-Tests lassen sich jetzt auch gegen PostgreSQL ausführen (`ROSTER_TEST_POSTGRES_URL`).
+
+### Sicherheit
+
+- Abhängigkeiten aktualisiert: go-chi/chi 5.4.0 (#17) und sieben Frontend-Pakete, darunter vite 6.4.6, postcss 8.5.34 und react-router 6.30.6 (#18); damit sind die bekannten Lücken in den Frontend-Build-Werkzeugen behoben. Die chi-Sicherheitsmeldung (Middleware für die Client-IP) betraf Roster nicht, weil es die Client-IP selbst über `trusted_proxies` bestimmt.
+
 ## [0.33.0] - 2026-12-05
 
 ### Hinzugefügt
@@ -563,7 +573,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 - Proxmox-Gäste über den Agent auf dem PVE-Host (Start/Stop, Backup-Status).
 - Temperatursensoren mit Verlauf und Check `temperature`.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.33.0...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.33.1...HEAD
+[0.33.1]: https://github.com/boonkerz/roster/compare/v0.33.0...v0.33.1
 [0.33.0]: https://github.com/boonkerz/roster/compare/v0.32.0...v0.33.0
 [0.32.0]: https://github.com/boonkerz/roster/compare/v0.31.4...v0.32.0
 [0.31.4]: https://github.com/boonkerz/roster/compare/v0.31.3...v0.31.4

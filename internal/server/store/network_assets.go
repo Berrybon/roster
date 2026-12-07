@@ -57,7 +57,7 @@ func (s *Store) NetworkAssetsForSite(ctx context.Context, siteID string) ([]mode
 	rows, err := s.db.QueryContext(ctx, s.rebind(`
 		SELECT a.id, a.site_id, a.ip, a.mac, a.hostname, a.ports, a.note, a.first_seen, a.last_seen,
 			EXISTS(SELECT 1 FROM interfaces i JOIN devices d ON d.id=i.device_id
-				WHERE d.revoked=0 AND ((a.mac<>'' AND i.mac=a.mac) OR (a.ip<>'' AND i.ipv4 LIKE '%'||a.ip||'%')))
+				WHERE d.revoked=FALSE AND ((a.mac<>'' AND i.mac=a.mac) OR (a.ip<>'' AND i.ipv4 LIKE '%'||a.ip||'%')))
 		FROM network_assets a WHERE a.site_id=? ORDER BY a.ip`), siteID)
 	if err != nil {
 		return nil, err
@@ -137,7 +137,7 @@ func (s *Store) AdoptNetworkAsset(ctx context.Context, assetID string) (string, 
 	}
 	if _, err := tx.ExecContext(ctx, s.rebind(`
 		INSERT INTO devices (id, hostname, os, os_version, first_seen, enrolled_at, agent_token_hash, revoked, site_id, managed)
-		VALUES (?, ?, ?, '', ?, ?, '', 0, ?, 0)`),
+		VALUES (?, ?, ?, '', ?, ?, '', FALSE, ?, FALSE)`),
 		devID, hn, kindFromPorts(ports), now, now, siteID); err != nil {
 		return "", err
 	}
@@ -220,7 +220,7 @@ func (s *Store) MergeUnmanagedDuplicates(ctx context.Context, devID string) (int
 		args = append(args, a...)
 	}
 	q := `SELECT DISTINCT i.device_id FROM interfaces i JOIN devices d ON d.id = i.device_id
-		WHERE d.managed = 0 AND i.device_id <> ? AND (` + strings.Join(conds, " OR ") + `)`
+		WHERE d.managed=FALSE AND i.device_id <> ? AND (` + strings.Join(conds, " OR ") + `)`
 	drows, err := s.db.QueryContext(ctx, s.rebind(q), append([]any{devID}, args...)...)
 	if err != nil {
 		return 0, err

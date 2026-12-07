@@ -118,7 +118,7 @@ func (s *Store) DeleteClient(ctx context.Context, id string) error {
 func (s *Store) CountDevicesForClient(ctx context.Context, clientID string) (int, error) {
 	var n int
 	err := s.db.QueryRowContext(ctx, s.rebind(
-		`SELECT COUNT(*) FROM devices d JOIN sites s ON s.id=d.site_id WHERE s.client_id=? AND d.revoked=0`), clientID).Scan(&n)
+		`SELECT COUNT(*) FROM devices d JOIN sites s ON s.id=d.site_id WHERE s.client_id=? AND d.revoked=FALSE`), clientID).Scan(&n)
 	return n, err
 }
 
@@ -126,7 +126,7 @@ func (s *Store) CountDevicesForClient(ctx context.Context, clientID string) (int
 func (s *Store) CountDevicesForSite(ctx context.Context, siteID string) (int, error) {
 	var n int
 	err := s.db.QueryRowContext(ctx, s.rebind(
-		`SELECT COUNT(*) FROM devices WHERE site_id=? AND revoked=0`), siteID).Scan(&n)
+		`SELECT COUNT(*) FROM devices WHERE site_id=? AND revoked=FALSE`), siteID).Scan(&n)
 	return n, err
 }
 

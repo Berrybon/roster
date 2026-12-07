@@ -62,7 +62,7 @@ func (s *Store) AllVulnerabilities(ctx context.Context) ([]model.Vulnerability, 
 	rows, err := s.db.QueryContext(ctx, s.rebind(`
 		SELECT d.id, d.hostname, v.package, v.version, v.vuln_id, v.severity, v.summary, v.fixed, v.url, v.detected_at
 		FROM vulnerabilities v JOIN devices d ON d.id=v.device_id
-		WHERE d.revoked=0
+		WHERE d.revoked=FALSE
 		ORDER BY CASE v.severity WHEN 'CRITICAL' THEN 0 WHEN 'HIGH' THEN 1 WHEN 'MEDIUM' THEN 2 WHEN 'LOW' THEN 3 ELSE 4 END, d.hostname`))
 	if err != nil {
 		return nil, err

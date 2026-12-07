@@ -37,8 +37,8 @@ func (s *Store) CheckHistory(ctx context.Context, deviceID, checkID string, sinc
 		SELECT (ts/?)*? AS bucket, AVG(value), MIN(value), MAX(value), COUNT(*),
 		       MAX(CASE status WHEN 'failing' THEN 3 WHEN 'warning' THEN 2 WHEN 'passing' THEN 0 ELSE 1 END)
 		FROM check_samples WHERE device_id=? AND check_id=? AND ts>=?
-		GROUP BY ts/? ORDER BY bucket`),
-		bucketMillis, bucketMillis, deviceID, checkID, sinceMillis, bucketMillis)
+		GROUP BY bucket ORDER BY bucket`),
+		bucketMillis, bucketMillis, deviceID, checkID, sinceMillis)
 	if err != nil {
 		return nil, err
 	}
