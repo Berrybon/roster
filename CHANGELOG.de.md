@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-08
+
 ### Hinzugefügt
 
 - Anmeldung mit Firmenkonten: **LDAP / Active Directory** über das normale Anmeldeformular und **Single Sign-on per OpenID Connect** (Entra ID, Google, Keycloak, Authentik …) mit eigenem Knopf. Konten entstehen beim ersten Anmelden, die Rolle kommt aus den Gruppen im Verzeichnis bzw. beim Anbieter (bei jeder Anmeldung neu bestimmt, ohne passende Gruppe wahlweise „Zugang verweigern“), lokale Konten werden nie übernommen. Einzurichten unter Einstellungen → Benutzer & Rollen; Bind-Passwort und Client-Secret liegen verschlüsselt. SSO-Konten können auf die Roster-2FA verzichten, wenn der Anbieter MFA erzwingt.
@@ -605,7 +607,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 - Proxmox-Gäste über den Agent auf dem PVE-Host (Start/Stop, Backup-Status).
 - Temperatursensoren mit Verlauf und Check `temperature`.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.33.2...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.34.0...HEAD
+[0.34.0]: https://github.com/boonkerz/roster/compare/v0.33.2...v0.34.0
 [0.33.2]: https://github.com/boonkerz/roster/compare/v0.33.1...v0.33.2
 [0.33.1]: https://github.com/boonkerz/roster/compare/v0.33.0...v0.33.1
 [0.33.0]: https://github.com/boonkerz/roster/compare/v0.32.0...v0.33.0
