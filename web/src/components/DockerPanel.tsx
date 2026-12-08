@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useI18n } from "../i18n";
 import { api } from "../api";
 import type { Device, DockerDatabase } from "../types";
+import { cmdFinished } from "../pollCmd";
 
 // engineLabel benennt die Datenbank-Engine lesbar.
 const ENGINE: Record<string, string> = { mongo: "MongoDB", mysql: "MySQL/MariaDB", postgres: "PostgreSQL" };
@@ -38,7 +39,7 @@ export function DockerPanel({ device, canOperate }: { device: Device; canOperate
       for (let i = 0; i < 40 && command_id; i++) {
         await new Promise((r) => setTimeout(r, 500));
         const cmd = await api.get<{ status: string }>(`/commands/${command_id}`);
-        if (cmd.status === "done") break;
+        if (cmdFinished(cmd)) break;
       }
     },
     onSuccess: () => {

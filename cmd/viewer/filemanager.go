@@ -835,7 +835,8 @@ func (c *fmClient) pollProgress(id string, onProgress func(string)) (string, int
 		}
 		_ = json.NewDecoder(resp.Body).Decode(&cmd)
 		resp.Body.Close()
-		if cmd.Status == "done" {
+		// expired/timeout: Server hat den Befehl aufgegeben (Exit -1, Grund in Output).
+		if cmd.Status == "done" || cmd.Status == "expired" || cmd.Status == "timeout" {
 			return cmd.Output, cmd.ExitCode, nil
 		}
 		if cmd.Output != last {

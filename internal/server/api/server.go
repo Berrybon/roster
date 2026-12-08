@@ -291,6 +291,7 @@ func (s *Server) routes() http.Handler {
 					r.Group(func(r chi.Router) {
 						r.Use(s.requirePerm(model.PermDevicesOperate))
 						r.Put("/devices/{id}/notes", s.handleSetDeviceNotes)
+						r.Post("/commands/{id}/retry", s.handleRetryCommand)
 						r.Put("/devices/{id}/lifecycle", s.handleSetDeviceLifecycle)
 						r.Post("/lifecycle/import", s.handleImportLifecycle)
 						r.Put("/devices/{id}/software-alerts", s.handleSetDeviceSoftwareAlerts)

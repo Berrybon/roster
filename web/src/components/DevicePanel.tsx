@@ -98,6 +98,7 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
   const installUpdates = useMutation({ mutationFn: (v: { approved: boolean; security_only?: boolean; apt_mode?: string; phased?: boolean }) => api.post(`/devices/${id}/install-updates`, { ...v, phased }), onSuccess: invalidate });
   const approvePatch = useMutation({ mutationFn: (v: { name: string; approved: boolean }) => api.put(`/devices/${id}/patches/approve`, v), onSuccess: invalidate });
   const reboot = useMutation({ mutationFn: () => api.post(`/devices/${id}/reboot`), onSuccess: invalidate });
+  const retryCmd = useMutation({ mutationFn: (cmdId: string) => api.post(`/commands/${cmdId}/retry`), onSuccess: invalidate });
   // Nach dem Anstoßen läuft der Check/Task erst beim (sofort geweckten) Checkin –
   // deshalb verzögert nachladen, damit das frische Ergebnis erscheint.
   const invalidateSoon = () => { invalidate(); setTimeout(invalidate, 4000); };
@@ -826,9 +827,17 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
                     {device.commands!.map((c) => (
                       <tr key={c.id}>
                         <td>{c.label}</td>
-                        <td>{c.status === "done"
-                          ? <span className={`badge ${c.exit_code === 0 ? "badge-online" : "badge-offline"}`}>{t("fertig")}</span>
-                          : <span className="badge badge-unknown">{c.status === "sent" ? t("läuft") : t("wartet")}</span>}</td>
+                        <td style={{ whiteSpace: "nowrap" }}>
+                          {c.status === "done"
+                            ? <span className={`badge ${c.exit_code === 0 ? "badge-online" : "badge-offline"}`}>{t("fertig")}</span>
+                            : c.status === "expired" ? <span className="badge badge-warn" title={c.output}>{t("nicht zugestellt")}</span>
+                            : c.status === "timeout" ? <span className="badge badge-warn" title={c.output}>{t("keine Rückmeldung")}</span>
+                            : <span className="badge badge-unknown">{c.status === "sent" ? t("läuft") : t("wartet")}</span>}
+                          {c.retryable && canOperate && (
+                            <button className="btn ghost sm" style={{ marginLeft: 6 }} disabled={retryCmd.isPending}
+                              onClick={() => retryCmd.mutate(c.id)}>{t("Erneut ausführen")}</button>
+                          )}
+                        </td>
                         <td>{c.status === "done" ? c.exit_code : "—"}</td>
                         <td className="muted">{relTime(c.ran_at || c.created_at)}</td>
                         <td className="mono small">{(c.output || "").slice(0, 160)}</td>

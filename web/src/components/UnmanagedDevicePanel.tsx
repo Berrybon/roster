@@ -7,6 +7,7 @@ import { useAuth } from "../auth";
 import type { Command, Device, PrinterInfo } from "../types";
 import { StatusBadge } from "./StatusBadge";
 import { PrinterDetails } from "./PrinterDetails";
+import { cmdFinished } from "../pollCmd";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -34,7 +35,7 @@ export function UnmanagedDevicePanel({ device }: { device: Device }) {
       for (let i = 0; i < 20; i++) {
         await sleep(2000);
         const cmd = await api.get<Command>(`/commands/${command_id}`);
-        if (cmd.status === "done") {
+        if (cmdFinished(cmd)) {
           if (cmd.exit_code === 0) setPrinter(JSON.parse(cmd.output || "{}") as PrinterInfo);
           else setMsg(t("SNMP fehlgeschlagen (Community/Firewall?)."));
           break;

@@ -971,7 +971,8 @@ type Command struct {
 	DeviceID  string     `json:"device_id"`
 	Type      string     `json:"type"`
 	Label     string     `json:"label"`
-	Status    string     `json:"status"`               // pending | sent | done
+	Status    string     `json:"status"`               // pending | sent | done | expired | timeout
+	Retryable bool       `json:"retryable,omitempty"`  // „Erneut ausführen“ möglich (expired/timeout)
 	CreatedBy string     `json:"created_by,omitempty"` // Nutzer, der den Befehl ausgelöst hat ("" = System)
 	CreatedAt time.Time  `json:"created_at"`
 	ExitCode  int        `json:"exit_code"`

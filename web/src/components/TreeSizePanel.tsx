@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "../api";
 import { useI18n, gt } from "../i18n";
 import type { Disk, Command } from "../types";
+import { cmdFinished } from "../pollCmd";
 
 // Ein direkter Verzeichniseintrag mit (rekursiver) Größe – Spiegel von collect.DUEntry.
 interface DUEntry {
@@ -49,7 +50,7 @@ async function streamScan(deviceId: string, path: string, onUpdate: (r: DUResult
     if (cmd.output) {
       try { onUpdate(JSON.parse(cmd.output) as DUResult); } catch { /* Teil-JSON ignorieren */ }
     }
-    if (cmd.status === "done") {
+    if (cmdFinished(cmd)) {
       if (cmd.exit_code !== 0) throw new Error(gt("Scan fehlgeschlagen"));
       return;
     }

@@ -5,6 +5,7 @@ import { api } from "../api";
 import type { Device, ProxmoxGuest } from "../types";
 import { formatBytes } from "../pages/Devices";
 import { relTime } from "./StatusBadge";
+import { cmdFinished } from "../pollCmd";
 
 type Action = "start" | "shutdown" | "stop" | "reboot";
 
@@ -59,7 +60,7 @@ export function ProxmoxPanel({ device, canOperate }: { device: Device; canOperat
       for (let i = 0; i < 180; i++) {
         await new Promise((r) => setTimeout(r, 1000));
         const cmd = await api.get<{ status: string; exit_code: number; output?: string }>(`/commands/${command_id}`);
-        if (cmd.status === "done") {
+        if (cmdFinished(cmd)) {
           if (cmd.exit_code !== 0) throw new Error(cmd.output || t("Aktion fehlgeschlagen."));
           return cmd.output ?? "";
         }

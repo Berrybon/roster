@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import type { Command } from "../types";
 import { useI18n, gt } from "../i18n";
+import { cmdFinished } from "../pollCmd";
 
 interface ServiceInfo { name: string; display?: string; running: boolean; start_type?: string; }
 interface ProcInfo { pid: number; name: string; user?: string; mem_bytes: number; }
@@ -22,7 +23,7 @@ async function runCmd(path: string, body?: unknown): Promise<{ output: string; e
   for (let i = 0; i < 130; i++) {
     await sleep(700);
     const cmd = await api.get<Command>(`/commands/${command_id}`);
-    if (cmd.status === "done") return { output: cmd.output ?? "", exit: cmd.exit_code };
+    if (cmdFinished(cmd)) return { output: cmd.output ?? "", exit: cmd.exit_code };
   }
   throw new Error(gt("Zeitüberschreitung – Agent offline?"));
 }

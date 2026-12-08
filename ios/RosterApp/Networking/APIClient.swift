@@ -114,7 +114,8 @@ final class APIClient {
         guard let id, !id.isEmpty else { throw APIError.message("Keine Command-ID erhalten") }
         for _ in 0..<150 { // ~60 s bei 400 ms Intervall
             let cmd: Command = try await get("api/v1/commands/\(id)")
-            if cmd.status == "done" { return cmd }
+            // expired/timeout: vom Server aufgegeben (Exit -1, Grund in output)
+            if ["done", "expired", "timeout"].contains(cmd.status) { return cmd }
             try await Task.sleep(nanoseconds: 400_000_000)
         }
         throw APIError.message("Zeitüberschreitung – Gerät antwortet nicht")

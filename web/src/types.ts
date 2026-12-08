@@ -372,7 +372,8 @@ export interface Command {
   device_id: string;
   type: string;
   label: string;
-  status: "pending" | "sent" | "done";
+  status: "pending" | "sent" | "done" | "expired" | "timeout";
+  retryable?: boolean; // „Erneut ausführen“ möglich
   created_at: string;
   exit_code: number;
   output?: string;

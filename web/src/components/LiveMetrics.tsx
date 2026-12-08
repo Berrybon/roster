@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import type { Command } from "../types";
 import { useI18n } from "../i18n";
+import { cmdFinished } from "../pollCmd";
 
 interface NetIO { name: string; bytes_sent: number; bytes_recv: number; }
 interface Metrics {
@@ -55,7 +56,7 @@ export function LiveMetrics({ deviceId }: { deviceId: string }) {
       for (let i = 0; i < 40 && alive.current; i++) {
         await sleep(500);
         const cmd = await api.get<Command>(`/commands/${id}`);
-        if (cmd.status === "done") return cmd;
+        if (cmdFinished(cmd)) return cmd;
       }
       return null;
     };

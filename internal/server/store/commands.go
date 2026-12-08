@@ -53,7 +53,7 @@ func (s *Store) insertCommand(ctx context.Context, ex cmdExecer, deviceID, typ, 
 // PendingCommands liefert offene Befehle eines Geräts und markiert sie als gesendet.
 func (s *Store) PendingCommands(ctx context.Context, deviceID string) ([]shared.Command, error) {
 	rows, err := s.db.QueryContext(ctx, s.rebind(`
-		SELECT id, type, payload FROM commands WHERE device_id=? AND status='pending'`), deviceID)
+		SELECT id, type, payload, created_at FROM commands WHERE device_id=? AND status='pending'`), deviceID)
 	if err != nil {
 		return nil, err
 	}
@@ -63,8 +63,13 @@ func (s *Store) PendingCommands(ctx context.Context, deviceID string) ([]shared.
 	for rows.Next() {
 		var c shared.Command
 		var payload string
-		if err := rows.Scan(&c.ID, &c.Type, &payload); err != nil {
+		var created time.Time
+		if err := rows.Scan(&c.ID, &c.Type, &payload, &created); err != nil {
 			return nil, err
+		}
+		// Überfällig, aber von der Ablaufprüfung noch nicht erfasst: nicht mehr ausliefern.
+		if time.Since(created) > CommandQueueTTL(c.Type) {
+			continue
 		}
 		_ = json.Unmarshal([]byte(payload), &c.Payload)
 		out = append(out, c)
@@ -75,7 +80,7 @@ func (s *Store) PendingCommands(ctx context.Context, deviceID string) ([]shared.
 	}
 	now := time.Now().UTC()
 	for _, id := range ids {
-		_, _ = s.db.ExecContext(ctx, s.rebind(`UPDATE commands SET status='sent', sent_at=? WHERE id=?`), now, id)
+		_, _ = s.db.ExecContext(ctx, s.rebind(`UPDATE commands SET status='sent', sent_at=? WHERE id=? AND status='pending'`), now, id)
 	}
 	return out, nil
 }
@@ -140,6 +145,7 @@ func (s *Store) CommandByID(ctx context.Context, id string) (model.Command, erro
 		t := sentAt.Time
 		c.RanAt = &t
 	}
+	c.Retryable = commandRetryable(c)
 	return c, nil
 }
 
@@ -166,7 +172,7 @@ func (s *Store) CommandsFor(ctx context.Context, deviceID string, limit int) ([]
 		}
 		_ = json.Unmarshal([]byte(payload), &pl)
 		c.Label = pl.Label
-		if c.Status == "done" {
+		if c.Status == "done" || c.Status == CommandExpired || c.Status == CommandTimeout {
 			var rr struct {
 				ExitCode int    `json:"exit_code"`
 				Output   string `json:"output"`
@@ -180,7 +186,12 @@ func (s *Store) CommandsFor(ctx context.Context, deviceID string, limit int) ([]
 				c.RanAt = &t
 			}
 		}
+		c.Retryable = commandRetryable(c)
 		out = append(out, c)
 	}
 	return out, rows.Err()
+}
+
+func commandRetryable(c model.Command) bool {
+	return (c.Status == CommandExpired || c.Status == CommandTimeout) && RetryableCommand(c.Type)
 }
