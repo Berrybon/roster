@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
+import { ApiTokens } from "../components/ApiTokens";
 import { LifecycleImport, WarrantySettings } from "../components/LifecycleEditor";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../api";
@@ -33,7 +34,7 @@ function useSettingsAreas() {
     { key: "secmon" as const, label: t("Sicherheitsüberwachung"), adminOnly: true,
       render: () => <SecurityMonitoring /> },
     { key: "security" as const, label: t("Sicherheit & Protokoll"), adminOnly: false,
-      render: () => <><TwoFactor /><AuditLog /></> },
+      render: () => <><TwoFactor /><ApiTokens /><AuditLog /></> },
   ];
 }
 

@@ -14,6 +14,8 @@ All notable changes to Roster are documented here. The format follows
 
 - **Device lifecycle & warranty**: maintain asset tag, purchase date, warranty end, supplier and order number (device → Inventory → Lifecycle & fields) or take them from a CSV import with preview (matched by serial number or hostname). The server alerts on an approaching and an expired warranty through the alert channels; plus a dashboard tile, a device-list filter and columns, and search by asset tag.
 
+- **Prometheus endpoint** `/api/v1/metrics` for Grafana & co.: device status, last contact, failing checks/tasks, pending (security) updates, reboot required, vulnerabilities, incidents, compliance, OS end of life and warranty per device; accessed with an API token and its data scope – tokens can now also be created and revoked in the web UI (Settings → Security & audit).
+
 ### Changed
 
 - PostgreSQL: widening the number and time columns at startup now rewrites each table once instead of once per column – noticeably faster on large databases.

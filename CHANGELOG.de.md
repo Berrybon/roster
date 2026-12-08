@@ -14,6 +14,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 - **Lebenszyklus & Garantie je Gerät**: Inventarnummer, Kaufdatum, Garantieende, Lieferant und Bestellnummer pflegen (Gerät → Inventar → Lebenszyklus & Felder) oder per CSV-Import mit Vorschau übernehmen (Zuordnung über Seriennummer oder Hostname). Der Server meldet nahendes und abgelaufenes Garantieende über die Alarmkanäle; dazu Kachel auf der Übersicht, Filter und Spalten in der Geräteliste, Suche nach Inventarnummer.
 
+- **Prometheus-Endpunkt** `/api/v1/metrics` für Grafana & Co.: Gerätestatus, letzter Kontakt, fehlschlagende Checks/Tasks, ausstehende (Sicherheits-)Updates, Neustart nötig, Schwachstellen, Vorfälle, Compliance, Support-Ende und Garantie je Gerät; Zugang per API-Token mit dessen Daten-Scope – Tokens lassen sich jetzt auch in der Weboberfläche anlegen und widerrufen (Einstellungen → Sicherheit & Protokoll).
+
 ### Geändert
 
 - PostgreSQL: Das Erweitern der Zahlen- und Zeitspalten beim Start schreibt jede Tabelle nur noch einmal statt einmal pro Spalte neu – merklich schneller bei großen Datenbanken.

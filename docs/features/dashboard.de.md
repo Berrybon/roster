@@ -47,3 +47,41 @@ Geräteliste und gespeicherte Filter – sie folgen dir also in jeden Browser.
 Benutzer mit eingeschränktem Datenbereich (siehe [Rollen & Berechtigungen](permissions.md))
 sehen nur die Zahlen ihrer Standorte – Snapshots werden pro Standort genommen und innerhalb
 des Datenbereichs des Benutzers summiert.
+
+## Prometheus & Grafana
+
+Unter `/api/v1/metrics` liefert Roster den Flottenzustand im Prometheus-Format: Geräte je
+Status, Online-Zustand und letzter Kontakt je Gerät, fehlschlagende Checks und Tasks,
+ausstehende (Sicherheits-)Updates, nötige Neustarts, Schwachstellen, offene Vorfälle und
+Datei-Änderungen, Compliance-Score sowie Support-Ende und Garantie.
+
+Zugang mit einem **API-Token** (Einstellungen → Sicherheit & Protokoll → API-Tokens,
+höchstens ein Jahr gültig – rechtzeitig erneuern). Der Endpunkt sieht nur, was der Benutzer des Tokens sehen darf – für die ganze
+Flotte also ein Token eines Admins oder eines Benutzers ohne Standort-Einschränkung; nötig
+ist nur das Recht „Geräte“.
+
+```yaml
+scrape_configs:
+  - job_name: roster
+    scheme: https
+    metrics_path: /api/v1/metrics
+    scrape_interval: 60s
+    authorization:
+      credentials: "<API-Token>"
+    static_configs:
+      - targets: ["roster.example.com"]
+```
+
+Die Kennzahlen je Gerät tragen nur `device_id` und `hostname`; Kunde, Standort,
+Betriebssystem, Seriennummer und Inventarnummer stehen in `roster_device_info` und lassen
+sich per Join dazuholen:
+
+```promql
+# Offline-Geräte je Standort
+sum by (site) ((1 - roster_device_up) * on(device_id) group_left(site) roster_device_info)
+
+# Geräte mit Sicherheits-Updates
+roster_device_updates_pending{kind="security"} > 0
+```
+
+Ein Abrufintervall von 60 Sekunden reicht – die Werte ändern sich mit den Agent-Meldungen.

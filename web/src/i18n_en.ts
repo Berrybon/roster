@@ -1961,4 +1961,15 @@ export const EN: Record<string, string> = {
   "kein passendes Gerät": "no matching device",
   "Der Server prüft täglich das Garantieende der Geräte (gepflegt unter Gerät → Lebenszyklus & Felder oder per CSV-Import) und meldet nahendes und abgelaufenes Ende einmal über die Alarmkanäle.": "The server checks the devices' warranty end daily (maintained under device → Lifecycle & fields or via CSV import) and reports an approaching and an expired end once through the alert channels.",
   "Alarm bei nahendem/abgelaufenem Garantieende": "Alert on approaching/expired warranty end",
+  // API-Tokens
+  "API-Tokens": "API tokens",
+  "Für Skripte und Abrufe wie Prometheus (/api/v1/metrics): ein Token handelt mit Ihren Rechten und Ihrem Daten-Scope. Mitschicken als Header „Authorization: Bearer <Token>“. Die Apps legen ihre Tokens selbst an.": "For scripts and scrapers such as Prometheus (/api/v1/metrics): a token acts with your permissions and data scope. Send it as header “Authorization: Bearer <token>”. The apps create their own tokens.",
+  "Gültig": "Valid for",
+  "Token anlegen": "Create token",
+  "Konten aus Verzeichnis/SSO: Tokens lassen sich in den ersten 10 Minuten nach der Anmeldung anlegen.": "Directory/SSO accounts: tokens can be created within 10 minutes of signing in.",
+  "Token „{l}“ – jetzt kopieren, es wird nicht wieder angezeigt:": "Token “{l}” – copy it now, it won't be shown again:",
+  "Angelegt": "Created",
+  "Zuletzt benutzt": "Last used",
+  "Token „{l}“ widerrufen?": "Revoke token “{l}”?",
+  "Keine aktiven Tokens.": "No active tokens.",
 };

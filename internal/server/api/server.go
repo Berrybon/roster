@@ -191,6 +191,7 @@ func (s *Server) routes() http.Handler {
 					r.Group(func(r chi.Router) {
 						r.Use(s.requirePerm(model.PermDevices))
 						r.Get("/devices", s.handleListDevices)
+						r.Get("/metrics", s.handlePrometheus) // Prometheus (Bearer-API-Token)
 						r.Get("/devices/{id}", s.handleGetDevice)
 						r.Get("/devices/{id}/history", s.handleDeviceHistory)
 						r.Get("/devices/{id}/events", s.handleDeviceEvents)
