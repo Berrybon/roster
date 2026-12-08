@@ -54,7 +54,8 @@ chmod +x roster-server-linux-amd64 && ./roster-server-linux-amd64 run
 ### Inventory that answers questions
 Hardware, OS, network, disks, software, printers, temperatures, Docker containers:
 collected automatically and kept current on every check-in. Add your own fields, pick
-the columns you need and build filters on any of them, saved per user.
+the columns you need and build filters on any of them, saved per user. Asset tags,
+warranty end with reminders and a license overview against installed software.
 [Inventory](features/inventory.md){ .rs-more }
 </div>
 </section>
@@ -94,7 +95,7 @@ same tunnel. No third-party VNC software, nothing exposed on the device.
 ### A dashboard you configure
 Donuts, bars and history lines over any metric, check status or custom field value.
 Drag tiles into place, pick their width, and watch hourly snapshots build up a year of
-history. Light and dark theme included.
+history. Light and dark theme included, plus a Prometheus endpoint for Grafana.
 [Dashboard](features/dashboard.md){ .rs-more }
 </div>
 </section>
@@ -106,8 +107,8 @@ history. Light and dark theme included.
 <div class="rs-feature-text" markdown>
 ### Roles and data scope
 Build custom roles from individual permissions and limit any user to specific companies
-or sites. Two-factor authentication, API tokens for the iOS app and an audit log are
-built in.
+or sites. Sign-in via LDAP/Active Directory or single sign-on (OIDC), two-factor
+authentication, API tokens and an audit log are built in.
 [Roles & permissions](features/permissions.md){ .rs-more }
 </div>
 </section>
@@ -202,7 +203,7 @@ failure rolls back automatically.
 <div class="rs-feature-text" markdown>
 ### Network discovery and more
 Scan a CIDR range, read printer details via SNMP, adopt unmanaged hosts. Proxmox VE
-hosts report their guests and backup state, scheduled backups run with start
+hosts report their guests and backup state (ZFS replication included), scheduled backups run with start
 conditions and follow-up actions, and a taskbar app keeps the fleet one click away.
 [Network & discovery](features/network.md){ .rs-more } · [Proxmox VE](features/proxmox.md){ .rs-more } · [Taskbar app](features/tray-app.md){ .rs-more }
 </div>

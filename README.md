@@ -69,7 +69,8 @@ More screenshots of every feature are in the [documentation](https://roster-rmm.
 - **Remote terminal** – interactive shell over an on-demand WebSocket (+ pop-out window).
 - **Proxmox VE** – agent on a PVE host lists all VMs/containers cluster-wide (via `pvesh`,
   no API token), start / shut down / reboot / stop them, and shows each guest's backup
-  state (latest backup, failed runs, not in a job) plus a **Proxmox backups** check type.
+  state (latest backup, failed runs, not in a job, ZFS pull replication via Miyagi/zsync)
+  plus a **Proxmox backups** check type.
 - **Taskbar app** – `roster-tray`: a system-tray icon plus a compact window listing every
   server with its check/task result, and a **Terminal** button (opens your own terminal
   emulator on the remote shell), a **Viewer** button (native remote control) and an **SFTP**
@@ -155,7 +156,17 @@ More screenshots of every feature are in the [documentation](https://roster-rmm.
   checks/tasks, pending patches) + recent status changes.
 - **Global search** – hostname, IP/MAC, OS, serial, installed software, custom fields.
 - **Reports** – health report per client as printable HTML + scheduled email delivery.
-- **RBAC** – three roles: Viewer (read-only), Technician (operate devices), Admin (all).
+- **Lifecycle & warranty** – asset tag, purchase date, warranty end, supplier per device;
+  CSV import with preview, warranty alerts, dashboard tile and list filter.
+- **License overview** – purchased software licenses vs. actual installations, alerts on
+  over-licensing and expiry.
+- **Prometheus endpoint** – `/api/v1/metrics` with per-device status, checks, patches,
+  vulnerabilities, warranty and licenses; scraped with an API token.
+- **Self-backup** – daily automatic backup of Roster itself, download on demand,
+  `roster-server backup` / `restore` (also SQLite → PostgreSQL migration).
+- **RBAC** – Viewer, Technician, Admin plus custom roles; limit users to clients/sites.
+- **Directory & SSO sign-in** – LDAP / Active Directory and OpenID Connect (Entra ID,
+  Google, Keycloak, Authentik …), roles mapped from groups.
 - **Audit log** – every change action + sign-ins (incl. failed attempts).
 - **2FA** – mandatory TOTP with backup codes; admin/CLI reset.
 - **Bilingual UI** – switch between English and German at any time.
@@ -293,7 +304,8 @@ Einstieg, alle Funktionen, Konfiguration und Sicherheit (auch auf
 - **Remote-Terminal** – interaktive Shell über On-demand-WebSocket (+ Popout-Fenster).
 - **Proxmox VE** – Agent auf einem PVE-Host listet alle VMs/Container clusterweit (über
   `pvesh`, ohne API-Token), starten / herunterfahren / neu starten / stoppen, Backup-Status
-  je Gast (letztes Backup, fehlgeschlagene Läufe, kein Job) plus Check-Typ **Proxmox-Backups**.
+  je Gast (letztes Backup, fehlgeschlagene Läufe, kein Job, ZFS-Pull-Replikation per
+  Miyagi/zsync) plus Check-Typ **Proxmox-Backups**.
 - **Taskleisten-App** – `roster-tray`: Symbol im System-Tray plus schlankes Fenster mit
   allen Servern samt Check- und Task-Ergebnis, je Zeile ein **Terminal**-Knopf (öffnet die
   Remote-Shell im eigenen Terminal-Emulator), ein **Viewer**-Knopf (native Fernsteuerung)
@@ -385,7 +397,17 @@ Einstieg, alle Funktionen, Konfiguration und Sicherheit (auch auf
 - **Dashboard** – Health-Übersicht über alle Geräte + letzte Statuswechsel.
 - **Globale Suche** – Hostname, IP/MAC, OS, Seriennr., Software, Custom Fields.
 - **Berichte** – Health-Report je Kunde als druckbares HTML + geplanter E-Mail-Versand.
-- **RBAC** – Viewer (nur lesen), Techniker (bedienen), Admin (alles).
+- **Lebenszyklus & Garantie** – Inventarnummer, Kaufdatum, Garantieende, Lieferant je
+  Gerät; CSV-Import mit Vorschau, Garantie-Alarm, Kachel und Listenfilter.
+- **Lizenzübersicht** – gekaufte Software-Lizenzen gegen tatsächliche Installationen,
+  Alarm bei Über-Lizenzierung und Ablauf.
+- **Prometheus-Endpunkt** – `/api/v1/metrics` mit Status, Checks, Patches,
+  Schwachstellen, Garantie und Lizenzen je Gerät; Abruf per API-Token.
+- **Selbstsicherung** – tägliche Sicherung von Roster selbst, Download auf Knopfdruck,
+  `roster-server backup` / `restore` (auch Umzug SQLite → PostgreSQL).
+- **RBAC** – Viewer, Techniker, Admin plus eigene Rollen; Benutzer auf Firmen/Standorte beschränkbar.
+- **Verzeichnis- & SSO-Anmeldung** – LDAP / Active Directory und OpenID Connect (Entra ID,
+  Google, Keycloak, Authentik …), Rollen aus Gruppen.
 - **Audit-Log** – alle ändernden Aktionen + Anmeldungen (inkl. Fehlversuche).
 - **2FA** – TOTP-Pflicht mit Backup-Codes; Reset per Admin/CLI.
 - **Zweisprachig** – jederzeit zwischen Deutsch und Englisch umschaltbar.

@@ -54,7 +54,8 @@ chmod +x roster-server-linux-amd64 && ./roster-server-linux-amd64 run
 ### Inventar, das Fragen beantwortet
 Hardware, Betriebssystem, Netzwerk, Datenträger, Software, Drucker, Temperaturen,
 Docker-Container: automatisch erfasst und bei jedem Checkin aktualisiert. Eigene Felder
-anlegen, Spalten wählen und auf alles filtern, gespeichert je Benutzer.
+anlegen, Spalten wählen und auf alles filtern, gespeichert je Benutzer. Inventarnummer,
+Garantieende mit Erinnerung und eine Lizenzübersicht gegen die installierte Software.
 [Inventar](features/inventory.md){ .rs-more }
 </div>
 </section>
@@ -95,7 +96,8 @@ Keine VNC-Software von Dritten, nichts am Gerät nach außen offen.
 ### Eine Übersicht, die du selbst zusammenstellst
 Ringe, Balken und Verlaufslinien über jede Kennzahl, jeden Check-Status oder Feldwert.
 Kacheln per Drag-and-drop anordnen, Breite wählen, und aus stündlichen Snapshots wächst
-ein Jahr Historie. Helles und dunkles Design inklusive.
+ein Jahr Historie. Helles und dunkles Design inklusive, und ein Prometheus-Endpunkt für
+Grafana.
 [Übersicht](features/dashboard.md){ .rs-more }
 </div>
 </section>
@@ -107,8 +109,8 @@ ein Jahr Historie. Helles und dunkles Design inklusive.
 <div class="rs-feature-text" markdown>
 ### Rollen und Datenbereich
 Eigene Rollen aus einzelnen Berechtigungen zusammenstellen und Benutzer auf bestimmte
-Firmen oder Standorte beschränken. Zwei-Faktor-Authentifizierung, API-Tokens für die
-iOS-App und ein Audit-Log sind eingebaut.
+Firmen oder Standorte beschränken. Anmeldung per LDAP/Active Directory oder Single Sign-on
+(OIDC), Zwei-Faktor-Authentifizierung, API-Tokens und ein Audit-Log sind eingebaut.
 [Rollen & Berechtigungen](features/permissions.md){ .rs-more }
 </div>
 </section>
@@ -204,7 +206,7 @@ Geräte aus. Jede geänderte Datei bekommt ein Backup, und ein Fehler rollt auto
 <div class="rs-feature-text" markdown>
 ### Netzwerk-Erkennung und mehr
 CIDR-Bereiche scannen, Druckerdetails per SNMP lesen, unverwaltete Hosts übernehmen.
-Proxmox-VE-Hosts melden Gäste und Backup-Zustand, geplante Backups laufen mit
+Proxmox-VE-Hosts melden Gäste und Backup-Zustand (auch per ZFS-Replikation), geplante Backups laufen mit
 Startbedingung und Folgeaktion, und eine Taskleisten-App hält die Flotte einen Klick
 entfernt.
 [Netzwerk & Erkennung](features/network.md){ .rs-more } · [Proxmox VE](features/proxmox.md){ .rs-more } · [Taskleisten-App](features/tray-app.md){ .rs-more }
