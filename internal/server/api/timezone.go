@@ -62,6 +62,9 @@ type generalSettings struct {
 	// Support-Ende (EOL): Vorwarnzeit in Tagen und Alarm-Schalter.
 	EOLWarnDays int  `json:"eol_warn_days"`
 	EOLAlerts   bool `json:"eol_alerts"`
+	// Garantie: Vorwarnzeit in Tagen und Alarm-Schalter.
+	WarrantyWarnDays int  `json:"warranty_warn_days"`
+	WarrantyAlerts   bool `json:"warranty_alerts"`
 }
 
 // generalSettingsPatch ist der Schreib-Body: nur gesetzte Felder werden geändert, damit
@@ -70,6 +73,9 @@ type generalSettingsPatch struct {
 	Timezone    *string `json:"timezone"`
 	EOLWarnDays *int    `json:"eol_warn_days"`
 	EOLAlerts   *bool   `json:"eol_alerts"`
+
+	WarrantyWarnDays *int  `json:"warranty_warn_days"`
+	WarrantyAlerts   *bool `json:"warranty_alerts"`
 }
 
 // handleGetGeneralSettings liefert die allgemeinen Einstellungen samt aktueller Serverzeit
@@ -77,7 +83,10 @@ type generalSettingsPatch struct {
 func (s *Server) handleGetGeneralSettings(w http.ResponseWriter, r *http.Request) {
 	loc := s.location(r.Context())
 	warn, alerts := s.eolSettings(r.Context())
+	wWarn, wAlerts := s.warrantySettings(r.Context())
 	s.writeJSON(w, http.StatusOK, generalSettings{
+		WarrantyWarnDays: wWarn,
+		WarrantyAlerts:   wAlerts,
 		Timezone:    s.timezoneName(r.Context()),
 		ServerNow:   time.Now().In(loc).Format(time.RFC3339),
 		Effective:   loc.String(),
@@ -126,6 +135,26 @@ func (s *Server) handleSetGeneralSettings(w http.ResponseWriter, r *http.Request
 			v = "0"
 		}
 		if err := s.store.SetSetting(r.Context(), store.SettingEOLAlerts, v); err != nil {
+			s.mapStoreErr(w, err)
+			return
+		}
+	}
+	if req.WarrantyWarnDays != nil {
+		if *req.WarrantyWarnDays < 0 || *req.WarrantyWarnDays > 3650 {
+			s.writeErr(w, http.StatusBadRequest, "Vorwarnzeit muss zwischen 0 und 3650 Tagen liegen")
+			return
+		}
+		if err := s.store.SetSetting(r.Context(), store.SettingWarrantyWarnDays, strconv.Itoa(*req.WarrantyWarnDays)); err != nil {
+			s.mapStoreErr(w, err)
+			return
+		}
+	}
+	if req.WarrantyAlerts != nil {
+		v := "1"
+		if !*req.WarrantyAlerts {
+			v = "0"
+		}
+		if err := s.store.SetSetting(r.Context(), store.SettingWarrantyAlerts, v); err != nil {
 			s.mapStoreErr(w, err)
 			return
 		}

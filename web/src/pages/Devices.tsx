@@ -124,6 +124,7 @@ export function Devices() {
       case "vulns": return (d.vuln_count ?? 0) > 0;
       case "security-updates": return (d.security_updates_count ?? 0) > 0;
       case "eol": return d.eol_status === "eol" || d.eol_status === "soon";
+      case "warranty": return d.warranty_status === "expired" || d.warranty_status === "soon";
       case "incidents": return (d.incidents_open ?? 0) > 0;
       case "low-compliance": return d.compliance_score !== undefined && d.compliance_score !== null && d.compliance_score < 80;
       default: return true;
@@ -135,6 +136,7 @@ export function Devices() {
     "vulns": t("Nur Geräte mit Schwachstellen"),
     "security-updates": t("Nur Geräte mit Sicherheits-Updates"),
     "eol": t("Nur Geräte mit nahendem oder erreichtem Support-Ende"),
+    "warranty": t("Nur Geräte mit ablaufender oder abgelaufener Garantie"),
     "incidents": t("Nur Geräte mit offenen Sicherheitsvorfällen"),
     "low-compliance": t("Nur Geräte mit Compliance unter 80 %"),
   };

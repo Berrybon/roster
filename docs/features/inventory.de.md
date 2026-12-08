@@ -61,6 +61,33 @@ und befülle sie über JSON-Collector-Tasks und Twig-ähnliche Platzhalter (z. B
 
 ![Benutzerdefinierte Felder an einem Gerät](../screenshots/fields.png){ .shadow }
 
+## Lebenszyklus & Garantie
+
+Je Gerät lassen sich unter **Inventar → Lebenszyklus & Felder** Inventarnummer, Kaufdatum,
+Garantieende, Lieferant, Bestell-/Rechnungsnummer und eine Vertragsnotiz pflegen
+(Rollen mit „Geräte bedienen“). Inventarnummer und Garantie erscheinen auch in der
+Hardware-Übersicht, als wählbare Spalten der Geräteliste und in der Suche.
+
+**Garantie-Alarm:** Der Server prüft das Garantieende täglich und meldet über die
+Alarmkanäle, wenn es innerhalb der Vorwarnzeit liegt (Warnung) und wenn es erreicht ist
+(kritisch) – je Status einmal. Wird die Garantie verlängert, beginnt die Überwachung neu.
+Vorwarnzeit (Standard 30 Tage) und Schalter unter **Einstellungen → Benachrichtigungen →
+Garantie**. Auf der Übersicht zeigt die Kachel „Garantie“ betroffene Geräte, sobald es welche gibt.
+
+**CSV-Import:** Unter **Einstellungen → Geräte-Verwaltung → Lebenszyklus importieren**
+lässt sich eine CSV hochladen, etwa aus der Warenwirtschaft oder dem Garantie-Export des
+Herstellers. Die Zuordnung läuft über die Seriennummer, sonst den Hostnamen; erkannt
+werden deutsche und englische Spaltennamen (`Seriennummer`/`Serial`, `Inventarnummer`/
+`Asset Tag`, `Kaufdatum`/`Purchase Date`, `Garantie bis`/`Warranty End`, `Lieferant`/
+`Supplier`, `Bestellnummer`/`Order Number`, `Notiz`/`Notes`), Trennzeichen Komma, Semikolon
+oder Tab und Daten als `2026-12-31`, `31.12.2026` oder `12/31/2026`. Zuerst zeigt eine
+Vorschau, was sich ändert; leere Zellen ändern nichts.
+
+```csv
+Seriennummer;Inventarnummer;Kaufdatum;Garantie bis;Lieferant
+5CG1234XYZ;INV-0816;10.01.2023;31.12.2026;Bechtle
+```
+
 ## Spalten der Liste wählen
 
 Der Button **Spalten** über der Geräteliste öffnet eine Auswahl: Hake die eingebauten Spalten

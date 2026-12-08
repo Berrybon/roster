@@ -12,6 +12,8 @@ All notable changes to Roster are documented here. The format follows
 
 - **Backup & restore of Roster itself**: daily automatic backup with retention, on-demand backup and direct download under Settings → General; `roster-server backup` / `restore` on the command line. The format is database-neutral, so a SQLite backup can be restored into PostgreSQL (migration path, `restore -to`). Backups run while the service keeps working; restore checks that the secret key matches.
 
+- **Device lifecycle & warranty**: maintain asset tag, purchase date, warranty end, supplier and order number (device → Inventory → Lifecycle & fields) or take them from a CSV import with preview (matched by serial number or hostname). The server alerts on an approaching and an expired warranty through the alert channels; plus a dashboard tile, a device-list filter and columns, and search by asset tag.
+
 ### Changed
 
 - PostgreSQL: widening the number and time columns at startup now rewrites each table once instead of once per column – noticeably faster on large databases.

@@ -51,9 +51,11 @@ func (s *Server) handleListDevices(w http.ResponseWriter, r *http.Request) {
 		s.mapStoreErr(w, err)
 		return
 	}
+	warn, _ := s.warrantySettings(r.Context())
 	for i := range devices {
 		devices[i].Status = s.computeStatus(&devices[i])
 		devices[i].FailingChecks = failing[devices[i].ID]
+		devices[i].WarrantyStatus = model.WarrantyStatusAt(devices[i].WarrantyEnd, time.Now(), warn)
 	}
 	s.writeJSON(w, http.StatusOK, devices)
 }
@@ -65,6 +67,8 @@ func (s *Server) handleGetDevice(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	device.Status = s.computeStatus(device)
+	warn, _ := s.warrantySettings(r.Context())
+	device.WarrantyStatus = model.WarrantyStatusAt(device.WarrantyEnd, time.Now(), warn)
 	s.writeJSON(w, http.StatusOK, device)
 }
 
@@ -90,6 +94,7 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var sum model.DashboardSummary
+	warrantyWarn, _ := s.warrantySettings(r.Context())
 	for i := range devices {
 		d := &devices[i]
 		if d.Revoked {
@@ -125,6 +130,12 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 			sum.DevicesEOL++
 		case "soon":
 			sum.DevicesEOLSoon++
+		}
+		switch model.WarrantyStatusAt(d.WarrantyEnd, time.Now(), warrantyWarn) {
+		case model.WarrantyExpired:
+			sum.DevicesWarrantyExpired++
+		case model.WarrantySoon:
+			sum.DevicesWarrantySoon++
 		}
 		if d.ComplianceScore != nil {
 			sum.DevicesComplianceChecked++

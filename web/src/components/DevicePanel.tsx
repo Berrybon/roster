@@ -7,10 +7,11 @@ import { PatchHistoryTable } from "./PatchHistoryTable";
 import { DeviceFim } from "./DeviceFim";
 import { DeviceAuth, DeviceIncidents } from "./DeviceAuth";
 import { DeviceCompliance } from "./Compliance";
-import { StatusBadge, UpdatesBadge, HealthBadge, TaskHealthBadge, CheckStatusBadge, SeverityBadge, AutoUpdatesBadge, KernelBadge, EolBadge, relTime } from "./StatusBadge";
+import { StatusBadge, UpdatesBadge, HealthBadge, TaskHealthBadge, CheckStatusBadge, SeverityBadge, AutoUpdatesBadge, KernelBadge, EolBadge, WarrantyBadge, relTime } from "./StatusBadge";
 import { DeviceTerminal } from "./DeviceTerminal";
 import { DeviceRemote } from "./DeviceRemote";
 import { CustomFieldsEditor } from "./CustomFieldsEditor";
+import { LifecycleEditor } from "./LifecycleEditor";
 import { TreeSizePanel } from "./TreeSizePanel";
 import { ServicesProcesses } from "./ServicesProcesses";
 import { FileBrowser } from "./FileBrowser";
@@ -169,7 +170,7 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
     docker: { label: "Docker", icon: "🐳" },
     proxmox: { label: "Proxmox", icon: "🗄" },
     backups: { label: "Backups", icon: "💾" },
-    fields: { label: "Felder", icon: "🏷" },
+    fields: { label: "Lebenszyklus & Felder", icon: "🏷" },
     files: { label: "Dateien", icon: "📁" },
     run: { label: "Ausführen", icon: "▶" },
     terminal: { label: "Terminal", icon: "❯_" },
@@ -275,6 +276,8 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
                 <dt>{t("Hersteller")}</dt><dd>{device.vendor || "—"}</dd>
                 <dt>{t("Modell")}</dt><dd>{device.model || "—"}</dd>
                 <dt>{t("Seriennummer")}</dt><dd className="mono">{device.serial || "—"}</dd>
+                {device.asset_tag && <><dt>{t("Inventarnummer")}</dt><dd className="mono">{device.asset_tag}</dd></>}
+                {device.warranty_status && <><dt>{t("Garantie")}</dt><dd><WarrantyBadge status={device.warranty_status} date={device.warranty_end} /></dd></>}
                 <dt>{t("Betriebssystem")}</dt>
                 <dd>
                   {device.os} {device.os_version}{device.os_edition ? ` ${device.os_edition}` : ""}
@@ -850,6 +853,7 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
 
         {tab === "fields" && (
           <section className="card">
+            <LifecycleEditor id={id} canEdit={canOperate} />
             <CustomFieldsEditor model="device" entityId={id} />
           </section>
         )}

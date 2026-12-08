@@ -12,6 +12,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 - **Sicherung und Wiederherstellung von Roster selbst**: tägliche automatische Sicherung mit Aufbewahrung, Sicherung auf Knopfdruck und direkter Download unter Einstellungen → Allgemein; `roster-server backup` / `restore` auf der Kommandozeile. Das Format ist datenbankneutral – eine SQLite-Sicherung lässt sich in PostgreSQL einspielen (Umzugsweg, `restore -to`). Gesichert wird bei laufendem Dienst; die Wiederherstellung prüft, ob der Schlüssel passt.
 
+- **Lebenszyklus & Garantie je Gerät**: Inventarnummer, Kaufdatum, Garantieende, Lieferant und Bestellnummer pflegen (Gerät → Inventar → Lebenszyklus & Felder) oder per CSV-Import mit Vorschau übernehmen (Zuordnung über Seriennummer oder Hostname). Der Server meldet nahendes und abgelaufenes Garantieende über die Alarmkanäle; dazu Kachel auf der Übersicht, Filter und Spalten in der Geräteliste, Suche nach Inventarnummer.
+
 ### Geändert
 
 - PostgreSQL: Das Erweitern der Zahlen- und Zeitspalten beim Start schreibt jede Tabelle nur noch einmal statt einmal pro Spalte neu – merklich schneller bei großen Datenbanken.

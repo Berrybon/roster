@@ -56,6 +56,31 @@ JSON collector tasks and Twig-like placeholders (e.g. `{{ agent.domains | first 
 
 ![Custom fields on a device](../screenshots/fields.png){ .shadow }
 
+## Lifecycle & warranty
+
+Under **Inventory → Lifecycle & fields** each device can carry an asset tag, purchase date,
+warranty end, supplier, order/invoice number and a contract note (roles with "operate
+devices"). Asset tag and warranty also show in the hardware summary, as optional columns of
+the device list and in the search.
+
+**Warranty alert:** the server checks the warranty end daily and alerts through the alert
+channels when it falls within the warning period (warning) and when it is reached
+(critical) – once per state. Extending the warranty restarts the monitoring. Warning period
+(default 30 days) and switch under **Settings → Notifications → Warranty**. The dashboard
+shows a "Warranty" tile with the affected devices as soon as there are any.
+
+**CSV import:** under **Settings → Device management → Import lifecycle** you can upload a
+CSV, e.g. from your ERP or the vendor's warranty export. Devices are matched by serial number,
+otherwise hostname; German and English column names are recognised (`Serial`, `Asset Tag`,
+`Purchase Date`, `Warranty End`, `Supplier`, `Order Number`, `Notes` …), separators comma,
+semicolon or tab, and dates as `2026-12-31`, `31.12.2026` or `12/31/2026`. A preview shows
+what would change first; empty cells change nothing.
+
+```csv
+serial,asset tag,purchase date,warranty end,supplier
+5CG1234XYZ,INV-0816,2023-01-10,2026-12-31,Bechtle
+```
+
 ## Choosing the list columns
 
 The **Columns** button above the device list opens a picker: tick or untick the built-in

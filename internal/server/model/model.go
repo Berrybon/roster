@@ -127,6 +127,11 @@ type Device struct {
 	// Support-Ende des Betriebssystems (aus device_eol, kind=os): Status ok|soon|eol|unknown.
 	EOLStatus string     `json:"eol_status,omitempty"`
 	EOLDate   *time.Time `json:"eol_date,omitempty"`
+	// Lebenszyklus (device_lifecycle): Inventarnummer und Garantieende; WarrantyStatus
+	// berechnet die API (ok | soon | expired, leer = kein Datum).
+	AssetTag       string     `json:"asset_tag,omitempty"`
+	WarrantyEnd    *time.Time `json:"warranty_end,omitempty"`
+	WarrantyStatus string     `json:"warranty_status,omitempty"`
 	// FIMOpen zählt unbestätigte Datei-Änderungen (Datei-Integrität).
 	FIMOpen int `json:"fim_open"`
 	// IncidentsOpen zählt offene Sicherheitsvorfälle.
@@ -1075,6 +1080,8 @@ type DashboardSummary struct {
 	SecurityPatches            int          `json:"security_patches"`
 	DevicesEOL                 int          `json:"devices_eol"`      // Support-Ende erreicht
 	DevicesEOLSoon             int          `json:"devices_eol_soon"` // Support-Ende innerhalb der Vorwarnzeit
+	DevicesWarrantyExpired     int          `json:"devices_warranty_expired"` // Garantie abgelaufen
+	DevicesWarrantySoon        int          `json:"devices_warranty_soon"`    // Garantie endet innerhalb der Vorwarnzeit
 	OpenIncidents              int          `json:"open_incidents"`   // offene Sicherheitsvorfälle
 	FailedLogins24h            int          `json:"failed_logins_24h"`
 	ComplianceAvg              int          `json:"compliance_avg"`         // Ø-Score geprüfter Geräte

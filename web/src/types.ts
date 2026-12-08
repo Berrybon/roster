@@ -864,6 +864,9 @@ export interface Device {
   repos?: PackageRepo[];
   eol_status?: "ok" | "soon" | "eol" | "unknown";
   eol_date?: string;
+  asset_tag?: string;
+  warranty_end?: string;
+  warranty_status?: "ok" | "soon" | "expired";
   fim_open?: number;
   incidents_open?: number;
   compliance_score?: number | null;
@@ -960,6 +963,8 @@ export interface DashboardSummary {
   security_patches: number;
   devices_eol?: number;
   devices_eol_soon?: number;
+  devices_warranty_expired?: number;
+  devices_warranty_soon?: number;
   open_incidents?: number;
   failed_logins_24h?: number;
   compliance_avg?: number;
@@ -1048,6 +1053,21 @@ export interface GeneralSettings {
   effective?: string;   // tatsächlich verwendete Zone
   eol_warn_days?: number; // Vorwarnzeit Support-Ende (Tage)
   eol_alerts?: boolean;   // Alarme bei nahendem/erreichtem Support-Ende
+  warranty_warn_days?: number; // Vorwarnzeit Garantie (Tage)
+  warranty_alerts?: boolean;   // Alarme bei nahendem/abgelaufenem Garantieende
+}
+
+// DeviceLifecycle sind Inventarnummer, Kauf- und Garantiedaten eines Geräts (Daten JJJJ-MM-TT).
+export interface DeviceLifecycle {
+  device_id: string;
+  asset_tag: string;
+  purchase_date: string;
+  warranty_end: string;
+  supplier: string;
+  order_ref: string;
+  notes: string;
+  warranty_status?: "ok" | "soon" | "expired";
+  updated_at?: string;
 }
 
 // DeviceEOL ist die Lebenszyklus-Bewertung eines Geräts (OS bzw. Proxmox VE).

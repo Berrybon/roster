@@ -72,6 +72,15 @@ export function EolBadge({ status, date }: { status?: string; date?: string }) {
   return <span className="badge badge-unknown">{gt("unbekannt")}</span>;
 }
 
+// WarrantyBadge zeigt den Garantie-Status (ok / bald / abgelaufen).
+export function WarrantyBadge({ status, date }: { status?: string; date?: string }) {
+  if (!status) return <span className="muted">—</span>;
+  const d = date ? new Date(date.length === 10 ? date + "T00:00:00" : date).toLocaleDateString(undefined, date.length === 10 ? undefined : { timeZone: "UTC" }) : "";
+  if (status === "expired") return <span className="badge badge-offline" title={gt("Garantie abgelaufen")}>✗ {d}</span>;
+  if (status === "soon") return <span className="badge badge-warn" title={gt("Garantie endet bald")}>⏳ {d}</span>;
+  return <span className="badge badge-online" title={gt("Garantie läuft")}>{d}</span>;
+}
+
 // SecurityUpdatesBadge zeigt nur die ausstehenden Sicherheits-Updates.
 export function SecurityUpdatesBadge({ count }: { count?: number | null }) {
   if (count === undefined || count === null) return <span className="muted">—</span>;

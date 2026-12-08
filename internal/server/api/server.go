@@ -211,6 +211,7 @@ func (s *Server) routes() http.Handler {
 						r.Get("/repos", s.handleReposFleet)
 						r.Get("/eol", s.handleEOLFleet)
 						r.Get("/devices/{id}/eol", s.handleDeviceEOL)
+						r.Get("/devices/{id}/lifecycle", s.handleGetDeviceLifecycle)
 						r.Get("/devices/{id}/fim", s.handleDeviceFIM)
 						r.Get("/security/fim", s.handleFIMFleet)
 						r.Get("/security/incidents", s.handleIncidents)
@@ -286,6 +287,8 @@ func (s *Server) routes() http.Handler {
 					r.Group(func(r chi.Router) {
 						r.Use(s.requirePerm(model.PermDevicesOperate))
 						r.Put("/devices/{id}/notes", s.handleSetDeviceNotes)
+						r.Put("/devices/{id}/lifecycle", s.handleSetDeviceLifecycle)
+						r.Post("/lifecycle/import", s.handleImportLifecycle)
 						r.Put("/devices/{id}/software-alerts", s.handleSetDeviceSoftwareAlerts)
 						r.Post("/devices/{id}/run", s.handleRunScript)
 						r.Post("/devices/{id}/checks/{checkID}/run", s.handleRunCheck)

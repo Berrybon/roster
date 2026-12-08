@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
+import { LifecycleImport, WarrantySettings } from "../components/LifecycleEditor";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../api";
 import { useI18n } from "../i18n";
@@ -17,15 +18,16 @@ function useSettingsAreas() {
   const { t } = useI18n();
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
+  const canOperate = isAdmin || user?.role === "technician";
   return [
     { key: "general" as const, label: t("Allgemein"), adminOnly: false,
       render: () => <><Timezone />{isAdmin && <SelfBackupSettings />}</> },
     { key: "users" as const, label: t("Benutzer & Rollen"), adminOnly: true,
       render: () => <><Users /><ExternalAuthSettings /><Roles /><Tokens /></> },
     { key: "notify" as const, label: t("Benachrichtigungen"), adminOnly: false,
-      render: () => <><Alerts /><EolSettings /><Reports /></> },
+      render: () => <><Alerts /><EolSettings /><WarrantySettings /><Reports /></> },
     { key: "devices" as const, label: t("Geräte-Verwaltung"), adminOnly: false,
-      render: () => <><Maintenance /><CustomFields /><SoftwarePackages /><Proxmox /></> },
+      render: () => <><Maintenance /><CustomFields />{canOperate && <LifecycleImport />}<SoftwarePackages /><Proxmox /></> },
     { key: "downloads" as const, label: t("Downloads"), adminOnly: false,
       render: () => <Downloads /> },
     { key: "secmon" as const, label: t("Sicherheitsüberwachung"), adminOnly: true,

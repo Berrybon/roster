@@ -185,7 +185,9 @@ const deviceCols = `d.id, d.hostname, d.os, d.os_version, d.vendor, d.model, d.s
 	(SELECT e.eol_date FROM device_eol e WHERE e.device_id=d.id AND e.kind='os'),
 	(SELECT COUNT(*) FROM fim_events f WHERE f.device_id=d.id AND f.acknowledged=FALSE),
 	(SELECT COUNT(*) FROM security_incidents i WHERE i.device_id=d.id AND i.status='open'),
-	d.compliance_score, d.compliance_checked_at`
+	d.compliance_score, d.compliance_checked_at,
+	(SELECT l.asset_tag FROM device_lifecycle l WHERE l.device_id=d.id),
+	(SELECT l.warranty_end FROM device_lifecycle l WHERE l.device_id=d.id)`
 
 const deviceFrom = ` FROM devices d
 	LEFT JOIN sites s ON s.id = d.site_id
@@ -253,7 +255,8 @@ const searchWhere = ` WHERE lower(d.hostname) LIKE ? OR lower(d.os) LIKE ? OR lo
 	OR lower(d.public_ip) LIKE ? OR lower(d.logged_in_users) LIKE ? OR lower(d.notes) LIKE ?
 	OR EXISTS (SELECT 1 FROM software sw WHERE sw.device_id=d.id AND (lower(sw.name) LIKE ? OR lower(sw.publisher) LIKE ?))
 	OR EXISTS (SELECT 1 FROM interfaces i WHERE i.device_id=d.id AND (lower(i.ipv4) LIKE ? OR lower(i.mac) LIKE ?))
-	OR EXISTS (SELECT 1 FROM custom_field_values cv WHERE cv.entity_id=d.id AND lower(cv.value) LIKE ?)`
+	OR EXISTS (SELECT 1 FROM custom_field_values cv WHERE cv.entity_id=d.id AND lower(cv.value) LIKE ?)
+	OR EXISTS (SELECT 1 FROM device_lifecycle l WHERE l.device_id=d.id AND (lower(l.asset_tag) LIKE ? OR lower(l.supplier) LIKE ? OR lower(l.order_ref) LIKE ?))`
 
 // SearchDevices liefert Geräte, die den Suchbegriff irgendwo treffen (Hostname,
 // OS, Hersteller/Modell/Seriennr., IP/MAC, installierte Software, Custom Fields).
@@ -1146,8 +1149,9 @@ func scanDevice(row scanner) (*model.Device, error) {
 	var users string
 	var updatesCount, securityCount sql.NullInt64
 	var siteID, siteName, clientID, clientName, eolStatus sql.NullString
-	var eolDate, compAt sql.NullTime
+	var eolDate, compAt, warrantyEnd sql.NullTime
 	var compScore sql.NullInt64
+	var assetTag sql.NullString
 	var proxmoxStorages string
 	err := row.Scan(&d.ID, &d.Hostname, &d.OS, &d.OSVersion, &d.Vendor, &d.Model, &d.Serial,
 		&d.CPUModel, &d.CPUCores, &d.CPUSockets, &d.CPUThreads, &d.PublicIP,
@@ -1156,9 +1160,14 @@ func scanDevice(row scanner) (*model.Device, error) {
 		&d.ChecksTotal, &d.ChecksFailing, &d.TasksTotal, &d.TasksFailing, &d.VulnCount, &d.Managed, &d.SoftwareAlerts,
 		&d.ProxmoxVersion, &proxmoxStorages, &securityCount,
 		&d.AutoUpdates, &d.KernelRunning, &d.KernelInstalled, &d.OSBuild, &d.OSCodename, &d.OSEdition,
-		&eolStatus, &eolDate, &d.FIMOpen, &d.IncidentsOpen, &compScore, &compAt)
+		&eolStatus, &eolDate, &d.FIMOpen, &d.IncidentsOpen, &compScore, &compAt, &assetTag, &warrantyEnd)
 	if err != nil {
 		return nil, err
+	}
+	d.AssetTag = assetTag.String
+	if warrantyEnd.Valid {
+		t := warrantyEnd.Time.UTC()
+		d.WarrantyEnd = &t
 	}
 	if compScore.Valid {
 		n := int(compScore.Int64)
