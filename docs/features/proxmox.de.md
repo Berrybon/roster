@@ -71,6 +71,26 @@ Backup-Job** hat, und nennt die Betroffenen in seiner Ausgabe, z. B.
 Von dort speist er wie jeder andere Check Alarmierung, das Gesundheits-Badge des Geräts und
 das rote Badge in der Taskleisten-App.
 
+## ZFS-Replikation (Miyagi / bashclub-zsync)
+
+Gäste, die nicht per vzdump, sondern per **ZFS-Pull-Replikation** gesichert werden (z. B.
+[miyagi-backup](https://github.com/bashclub/miyagi-backup) mit `bashclub-zsync`), tauchen im
+Backup-System von Proxmox nicht auf. Der Agent erkennt sie deshalb zusätzlich über ZFS:
+
+- **Markierung:** Datasets, deren Eigenschaft `bashclub:zsync` auf `all` oder `subvols` steht
+  (auch geerbt). Die VMID kommt aus dem Namen der Platte (`vm-<vmid>-disk-*`,
+  `subvol-<vmid>-disk-*`).
+- **Stand:** der jüngste Snapshot der Form `<label>-JJJJ-MM-TT-hhmm`, den zsync selbst anlegt.
+  Snapshots von `zfs-auto-snapshot` (`…_frequent-…`) zählen nicht, auch wenn das Label gleich
+  beginnt.
+- **Mehrere Platten:** Ein Gast ist so aktuell wie seine älteste markierte Platte; hat eine
+  markierte Platte noch keinen Replikations-Snapshot, gilt er als nicht repliziert.
+
+Im Proxmox-Tab erscheint dann **„ZFS-repliziert“** statt „kein Backup“, und der Check
+**Proxmox-Backups** wertet den Stand wie ein Backup (ein fehlender Backup-Job wird dann nicht
+bemängelt). Bei der Pull-Replikation legt der Backup-Server den Snapshot an – ein frischer
+Snapshot zeigt, dass die Replikation gelaufen ist, nicht, dass das Ziel lesbar ist.
+
 ## In der Taskleisten-App
 
 Proxmox-Hosts bekommen in der Taskleisten-App eine Pille **„5 Gäste“** – rot mit der Zahl der

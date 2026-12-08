@@ -16,6 +16,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 - **Prometheus-Endpunkt** `/api/v1/metrics` für Grafana & Co.: Gerätestatus, letzter Kontakt, fehlschlagende Checks/Tasks, ausstehende (Sicherheits-)Updates, Neustart nötig, Schwachstellen, Vorfälle, Compliance, Support-Ende und Garantie je Gerät; Zugang per API-Token mit dessen Daten-Scope – Tokens lassen sich jetzt auch in der Weboberfläche anlegen und widerrufen (Einstellungen → Sicherheit & Protokoll).
 
+- **Proxmox: ZFS-Pull-Replikation als Backup-Nachweis** (Miyagi / `bashclub-zsync`): Gäste mit der ZFS-Eigenschaft `bashclub:zsync` und frischem zsync-Snapshot gelten im Proxmox-Tab, in der Taskleisten-App und im Check „Proxmox-Backups“ als gesichert („ZFS-repliziert“) statt „kein Backup“ (#19, danke @Berrybon).
+
 - **Lizenzübersicht**: gekaufte Software-Lizenzen gegen die tatsächlichen Installationen (Patches → Lizenzen) – Suchmuster mit Ausschlüssen und Live-Vorschau, Zählung je Gerät im eigenen Daten-Scope, Geräteliste je Lizenz, Alarm bei Über-Lizenzierung und Ablauf, Kennzahlen im Prometheus-Endpunkt.
 
 ### Geändert

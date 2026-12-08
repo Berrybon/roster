@@ -90,7 +90,9 @@ func (s *Server) handleLicensePreview(w http.ResponseWriter, r *http.Request) {
 	for n, c := range names {
 		out = append(out, entry{n, c})
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Devices > out[j].Devices || (out[i].Devices == out[j].Devices && out[i].Name < out[j].Name) })
+	sort.Slice(out, func(i, j int) bool {
+		return out[i].Devices > out[j].Devices || (out[i].Devices == out[j].Devices && out[i].Name < out[j].Name)
+	})
 	if len(out) > 50 {
 		out = out[:50]
 	}

@@ -181,7 +181,7 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
   // Proxmox-Tab nur für Geräte, deren Agent auf einem PVE-Host läuft.
   const hasProxmox = !!device.proxmox_version;
   const pveGuests = (device.proxmox_guests ?? []).filter((g) => !g.template);
-  const pveBad = pveGuests.filter((g) => backupState(g) !== "ok").length;
+  const pveBad = pveGuests.filter((g) => !["ok", "replicated"].includes(backupState(g))).length;
   const tabGroups: { name: string; icon: string; tabs: Tab[] }[] = [
     { name: "Übersicht", icon: "🖥", tabs: ["summary", "live"] },
     { name: "Zustand", icon: "✓", tabs: ["checks", "tasks", "backups", "history"] },

@@ -239,6 +239,11 @@ type ProxmoxGuest struct {
 	BackupTaskAt     *time.Time `json:"backup_task_at,omitempty"`
 	BackupTaskMsg    string     `json:"backup_task_msg,omitempty"`
 	BackupJob        *bool      `json:"backup_job,omitempty"` // in einem Backup-Job? nil = unbekannt
+
+	// ReplicatedAt: jüngster Snapshot einer ZFS-Pull-Replikation (z. B. bashclub/miyagi-backup
+	// via "zsync"-Property), die am Backup-Subsystem oben komplett vorbeiläuft.
+	ReplicatedAt     *time.Time `json:"replicated_at,omitempty"`
+	ReplicationLabel string     `json:"replication_label,omitempty"`
 }
 
 // DockerContainer ist ein Docker-Container eines Geräts (Momentaufnahme).
@@ -1078,11 +1083,11 @@ type DashboardSummary struct {
 	PendingPatches             int          `json:"pending_patches"`
 	DevicesWithSecurityPatches int          `json:"devices_with_security_patches"`
 	SecurityPatches            int          `json:"security_patches"`
-	DevicesEOL                 int          `json:"devices_eol"`      // Support-Ende erreicht
-	DevicesEOLSoon             int          `json:"devices_eol_soon"` // Support-Ende innerhalb der Vorwarnzeit
+	DevicesEOL                 int          `json:"devices_eol"`              // Support-Ende erreicht
+	DevicesEOLSoon             int          `json:"devices_eol_soon"`         // Support-Ende innerhalb der Vorwarnzeit
 	DevicesWarrantyExpired     int          `json:"devices_warranty_expired"` // Garantie abgelaufen
 	DevicesWarrantySoon        int          `json:"devices_warranty_soon"`    // Garantie endet innerhalb der Vorwarnzeit
-	OpenIncidents              int          `json:"open_incidents"`   // offene Sicherheitsvorfälle
+	OpenIncidents              int          `json:"open_incidents"`           // offene Sicherheitsvorfälle
 	FailedLogins24h            int          `json:"failed_logins_24h"`
 	ComplianceAvg              int          `json:"compliance_avg"`         // Ø-Score geprüfter Geräte
 	DevicesLowCompliance       int          `json:"devices_low_compliance"` // Score < 80

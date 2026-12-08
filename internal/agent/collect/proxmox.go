@@ -112,6 +112,9 @@ type pveBackups struct {
 	// schlafenden Backup-Rechner). Dann fehlen dessen Archive im Listing, und ein
 	// erfolgreicher vzdump-Lauf ist der einzige Beleg für das Backup.
 	blind bool
+	// replication: ZFS-Pull-Replikation je Gast (z. B. bashclub/miyagi-backup), die am
+	// Backup-Subsystem oben komplett vorbeiläuft (siehe proxmox_zfs.go).
+	replication map[int]*zfsReplicationState
 }
 
 // parseGuests filtert qemu/lxc aus /cluster/resources und sortiert nach VMID.
@@ -291,6 +294,10 @@ func Proxmox(ctx context.Context) *shared.ProxmoxInfo {
 			inJob := !b.notInJob[g.VMID]
 			g.BackupJob = &inJob
 		}
+		if rep := b.replication[g.VMID]; rep != nil {
+			at := rep.at
+			g.ReplicatedAt, g.ReplicationLabel = &at, rep.label
+		}
 	}
 	return &shared.ProxmoxInfo{Version: b.version, Guests: guests, Storages: b.storages}
 }
@@ -443,6 +450,9 @@ func proxmoxBackups(ctx context.Context) *pveBackups {
 			b.notInJob[n.VMID] = true
 		}
 	}
+
+	// 4) ZFS-Pull-Replikation (z. B. Miyagi) – eigener Mechanismus, läuft an 1)–3) vorbei.
+	b.replication = proxmoxZFSReplication(ctx)
 
 	pveCache.at, pveCache.backups = time.Now(), b
 	return b

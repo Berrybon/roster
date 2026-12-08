@@ -87,11 +87,11 @@ func (s *Server) handleGetGeneralSettings(w http.ResponseWriter, r *http.Request
 	s.writeJSON(w, http.StatusOK, generalSettings{
 		WarrantyWarnDays: wWarn,
 		WarrantyAlerts:   wAlerts,
-		Timezone:    s.timezoneName(r.Context()),
-		ServerNow:   time.Now().In(loc).Format(time.RFC3339),
-		Effective:   loc.String(),
-		EOLWarnDays: warn,
-		EOLAlerts:   alerts,
+		Timezone:         s.timezoneName(r.Context()),
+		ServerNow:        time.Now().In(loc).Format(time.RFC3339),
+		Effective:        loc.String(),
+		EOLWarnDays:      warn,
+		EOLAlerts:        alerts,
 	})
 }
 
