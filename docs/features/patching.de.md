@@ -77,6 +77,25 @@ Alarm. Vorwarnzeit, Alarm-Schalter und „Jetzt neu bewerten“ stehen unter Ein
 Benachrichtigungen. Hinweis: Das ist neben OSV.dev der einzige ausgehende Abruf; beide lassen sich
 an der Firewall unterbinden, wenn unerwünscht.
 
+## Lizenzen
+
+Unter **Patches → Lizenzen** stehen gekaufte Software-Lizenzen den tatsächlichen
+Installationen gegenüber. Je Lizenz gibt man ein Suchmuster für den Software-Namen an
+(ohne Groß-/Kleinschreibung, `*` als Platzhalter, ohne `*` = „enthält“, mehrere Muster
+mit Komma) und optional Ausschlüsse – etwa `Microsoft 365*, Microsoft Office Professional*`
+außer `Viewer, Proofing, Language Pack`. Beim Eingeben zeigt eine Vorschau, welche
+Programme auf wie vielen Geräten getroffen werden.
+
+Gezählt wird **je Gerät** mit mindestens einem passenden Programm. Die Übersicht zeigt
+„installiert / gekauft“ mit Auslastungsbalken, Ablaufdatum, Lieferant und – aufgeklappt –
+die Geräte mit Version und letztem Kontakt. Benutzer mit Standort-Einschränkung sehen nur
+ihre Geräte; anlegen und ändern dürfen Rollen mit dem Recht „Einstellungen“.
+
+Der Server prüft die Lizenzen täglich und meldet **Über-Lizenzierung** (mehr Geräte als
+Lizenzen) und **Ablauf** (innerhalb der Vorwarnzeit der Garantie bzw. abgelaufen) einmal an
+die globalen Alarmkanäle (Kanäle ohne Zuordnung). `roster_license_seats` und
+`roster_license_installed` stehen auch im [Prometheus-Endpunkt](dashboard.md#prometheus-grafana).
+
 ## Softwareverteilung
 
 Pflege einen Katalog verteilbarer Pakete (winget / choco / apt / dnf / brew) und rolle eines davon

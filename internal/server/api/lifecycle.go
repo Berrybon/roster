@@ -339,7 +339,7 @@ func (s *Server) CheckWarranties(ctx context.Context, now time.Time) (notified i
 	return notified
 }
 
-// RunWarrantyLoop prüft kurz nach dem Start und danach alle 6 Stunden (der Statuswechsel
+// RunWarrantyLoop prüft Garantien und Lizenzen kurz nach dem Start und danach alle 6 Stunden (der Statuswechsel
 // fällt auf den Tag; öfter zu prüfen kostet nichts, Meldungen gibt es je Status einmal).
 func (s *Server) RunWarrantyLoop(ctx context.Context) {
 	select {
@@ -348,6 +348,7 @@ func (s *Server) RunWarrantyLoop(ctx context.Context) {
 	case <-time.After(4 * time.Minute):
 	}
 	s.CheckWarranties(ctx, time.Now().In(s.location(ctx)))
+	s.CheckLicenses(ctx, time.Now().In(s.location(ctx)))
 	t := time.NewTicker(6 * time.Hour)
 	defer t.Stop()
 	for {
@@ -356,6 +357,7 @@ func (s *Server) RunWarrantyLoop(ctx context.Context) {
 			return
 		case <-t.C:
 			s.CheckWarranties(ctx, time.Now().In(s.location(ctx)))
+			s.CheckLicenses(ctx, time.Now().In(s.location(ctx)))
 		}
 	}
 }

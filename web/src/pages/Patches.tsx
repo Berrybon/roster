@@ -8,18 +8,20 @@ import { SeverityBadge } from "../components/StatusBadge";
 import { PatchHistoryTable } from "../components/PatchHistoryTable";
 import type { ClientTree, DeviceEOL, PackageDevice, PackageRepo, PackageVersionCount, PatchEvent, PatchSummary, PendingPatch } from "../types";
 import { EolBadge } from "../components/StatusBadge";
+import { LicensesTab } from "../components/Licenses";
 
 // Patches ist die flottenweite Patch-Seite (PatchMon-Stil): Kopfzahlen, ausstehende
 // Updates aller Geräte (Sicherheits-Updates hervorgehoben), Filter, Mehrfachauswahl
 // mit Genehmigen/Installieren. Weitere Tabs (Verlauf, Pakete, Repositories,
 // Lebenszyklus) hängen sich hier ein.
-type PatchTab = "pending" | "history" | "packages" | "repos" | "eol";
+type PatchTab = "pending" | "history" | "packages" | "repos" | "eol" | "licenses";
 const TABS: { key: PatchTab; label: string }[] = [
   { key: "pending", label: "Ausstehend" },
   { key: "history", label: "Verlauf" },
   { key: "packages", label: "Pakete" },
   { key: "repos", label: "Repositories" },
   { key: "eol", label: "Lebenszyklus" },
+  { key: "licenses", label: "Lizenzen" },
 ];
 
 
@@ -49,6 +51,7 @@ export function Patches() {
       {tab === "packages" && <PackagesTab />}
       {tab === "repos" && <ReposTab />}
       {tab === "eol" && <LifecycleTab />}
+      {tab === "licenses" && <LicensesTab />}
     </div>
   );
 }

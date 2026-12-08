@@ -75,6 +75,24 @@ an alert is sent once. Settings → Notifications holds the lead time, the alert
 "Re-evaluate now". Note: this is the only outbound call besides OSV.dev; both can be
 blocked at the firewall if you do not want them.
 
+## Licenses
+
+**Patches → Licenses** sets purchased software licenses against actual installations. Each
+license has a search pattern for the software name (case-insensitive, `*` as wildcard,
+without `*` = "contains", several patterns separated by commas) and optional exclusions –
+e.g. `Microsoft 365*, Microsoft Office Professional*` except `Viewer, Proofing, Language
+Pack`. While typing, a preview shows which programs match on how many devices.
+
+Counting is **per device** with at least one matching program. The overview shows
+"installed / purchased" with a usage bar, expiry date, supplier and – expanded – the
+devices with version and last contact. Users with a site restriction only see their devices;
+roles with the "Settings" permission can create and edit licenses.
+
+The server checks licenses daily and alerts on **over-licensing** (more devices than
+licenses) and **expiry** (within the warranty warning period, or expired) once through the
+global alert channels (channels without an assignment). `roster_license_seats` and
+`roster_license_installed` are also part of the [Prometheus endpoint](dashboard.md#prometheus-grafana).
+
 ## Software distribution
 
 Maintain a catalog of deployable packages (winget / choco / apt / dnf / brew) and roll one

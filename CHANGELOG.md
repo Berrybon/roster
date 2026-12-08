@@ -16,6 +16,8 @@ All notable changes to Roster are documented here. The format follows
 
 - **Prometheus endpoint** `/api/v1/metrics` for Grafana & co.: device status, last contact, failing checks/tasks, pending (security) updates, reboot required, vulnerabilities, incidents, compliance, OS end of life and warranty per device; accessed with an API token and its data scope – tokens can now also be created and revoked in the web UI (Settings → Security & audit).
 
+- **License overview**: purchased software licenses against actual installations (Patches → Licenses) – search patterns with exclusions and live preview, per-device counting within the user's data scope, device list per license, alerts on over-licensing and expiry, metrics in the Prometheus endpoint.
+
 ### Changed
 
 - PostgreSQL: widening the number and time columns at startup now rewrites each table once instead of once per column – noticeably faster on large databases.

@@ -189,4 +189,20 @@ func (s *Server) handlePrometheus(w http.ResponseWriter, r *http.Request) {
 		p.sample("roster_device_warranty_status", lvl[model.WarrantyStatusAt(d.WarrantyEnd, now, warrantyWarn)], id(d)...)
 		p.sample("roster_device_warranty_end_timestamp_seconds", float64(d.WarrantyEnd.Unix()), id(d)...)
 	}
+
+	// Lizenzen: gekaufte Plätze und Installationen (im Daten-Scope des Tokens).
+	if lics, err := s.store.ListLicenses(r.Context()); err == nil && len(lics) > 0 {
+		scope := s.scopeFilter(r)
+		p.head("roster_license_seats", "gauge", "Gekaufte Lizenzen (0 = nicht begrenzt).")
+		p.head("roster_license_installed", "gauge", "Geräte, auf denen die lizenzierte Software installiert ist.")
+		for i := range lics {
+			l := &lics[i]
+			devs, err := s.store.LicenseDevices(r.Context(), l, scope)
+			if err != nil {
+				continue
+			}
+			p.sample("roster_license_seats", float64(l.Seats), "license_id", l.ID, "license", l.Name)
+			p.sample("roster_license_installed", float64(len(devs)), "license_id", l.ID, "license", l.Name)
+		}
+	}
 }
