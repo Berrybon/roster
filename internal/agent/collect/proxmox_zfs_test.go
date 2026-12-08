@@ -47,33 +47,41 @@ func TestParseZFSGetOutput(t *testing.T) {
 	}
 }
 
+// TestParseZFSSnapshotList deckt den real auf pve01 beobachteten Fall ab: ZPUSHLABEL
+// war dort "zfs-auto-snap" gesetzt – identisch mit dem Präfix der viel häufigeren
+// Standard-"zfs-auto-snapshot"-Cron-Snapshots ("zfs-auto-snap_frequent-..."). Nur die
+// zsync-eigenen Snapshots ohne Unterstrich-Sub-Label dürfen als Replikation zählen.
 func TestParseZFSSnapshotList(t *testing.T) {
 	// -p liefert die Erstellzeit als Unix-Sekunden; Zeilen sind nach creation sortiert.
-	out := "rpool/data/vm-101-disk-0@zsync_2026-12-05_030000\t1764898800\n" +
-		"rpool/data/vm-101-disk-0@zsync_2026-12-06_030000\t1764985200\n" +
-		"rpool/data/vm-101-disk-0@manual-snap\t1764990000\n" + // kein zsync-Label
-		"rpool/data/subvol-110-disk-0@zsync_2026-12-06_030000\t1764985200\n"
-	times := parseZFSSnapshotList(out, "zsync")
-	got, ok := times["rpool/data/vm-101-disk-0"]
+	out := "ssd-pool/vm-101-disk-0@zfs-auto-snap_frequent-2026-12-08-0030\t1765157400\n" + // Cron-Snapshot, muss ignoriert werden
+		"ssd-pool/vm-101-disk-0@zfs-auto-snap-2026-12-08-0028\t1765157280\n" + // zsync-Snapshot (älter)
+		"ssd-pool/vm-101-disk-0@zfs-auto-snap-2026-12-08-0031\t1765157460\n" + // zsync-Snapshot (jüngster)
+		"ssd-pool/vm-101-disk-0@manual-snap\t1765157500\n" + // kein Datums-Suffix, muss ignoriert werden
+		"rpool/data/subvol-110-disk-0@zsync-2026-12-06-0300\t1764990000\n" // anderes Label, muss trotzdem erkannt werden
+	times := parseZFSSnapshotList(out)
+	got, ok := times["ssd-pool/vm-101-disk-0"]
 	if !ok {
 		t.Fatal("vm-101-disk-0 fehlt im Ergebnis")
 	}
-	want := time.Unix(1764985200, 0).UTC() // jüngster zsync-Snapshot, nicht manual-snap
-	if !got.Equal(want) {
-		t.Errorf("vm-101-disk-0: %v, want %v", got, want)
+	wantAt := time.Unix(1765157460, 0).UTC() // jüngster zsync-Snapshot, nicht der Cron- oder manual-Snapshot
+	if !got.at.Equal(wantAt) {
+		t.Errorf("vm-101-disk-0 Zeit: %v, want %v", got.at, wantAt)
 	}
-	if _, ok := times["rpool/data/subvol-110-disk-0"]; !ok {
-		t.Error("subvol-110-disk-0 fehlt im Ergebnis")
+	if got.label != "zfs-auto-snap" {
+		t.Errorf("vm-101-disk-0 Label: %q, want %q", got.label, "zfs-auto-snap")
+	}
+	if sub, ok := times["rpool/data/subvol-110-disk-0"]; !ok || sub.label != "zsync" {
+		t.Errorf("subvol-110-disk-0: %v, ok=%v – anderes Label (zsync) muss automatisch erkannt werden", sub, ok)
 	}
 }
 
 func TestProxmoxZFSReplicationMerge(t *testing.T) {
 	marked := parseZFSGetOutput("rpool/data/vm-101-disk-0\tall\nrpool/data/vm-102-disk-0\texclude\n")
-	snaps := parseZFSSnapshotList("rpool/data/vm-101-disk-0@zsync_2026-12-06_030000\t1764985200\n", "zsync")
+	snaps := parseZFSSnapshotList("rpool/data/vm-101-disk-0@zfs-auto-snap-2026-12-08-0031\t1765157460\n")
 
 	out := map[int]*zfsReplicationState{}
 	for dataset := range marked {
-		at, ok := snaps[dataset]
+		st, ok := snaps[dataset]
 		if !ok {
 			continue
 		}
@@ -81,7 +89,7 @@ func TestProxmoxZFSReplicationMerge(t *testing.T) {
 		if !ok {
 			continue
 		}
-		out[vmid] = &zfsReplicationState{at: at, label: "zsync"}
+		out[vmid] = &st
 	}
 	if len(out) != 1 || out[101] == nil {
 		t.Fatalf("erwarte genau VMID 101 (markiert + Snapshot vorhanden), got %v", out)

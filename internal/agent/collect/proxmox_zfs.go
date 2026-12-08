@@ -19,14 +19,23 @@ import (
 // Dataset-Namen lesen, ohne jede Gast-Config einzeln über pvesh abzufragen.
 
 const zfsReplicationProperty = "bashclub:zsync"
-const zfsDefaultReplicationLabel = "zsync"
 
 var reZFSDatasetVMID = regexp.MustCompile(`/(?:vm|subvol)-(\d+)-disk-`)
+
+// reZFSSyncSnapshot erkennt die von bashclub-zsync (Engine "internal", von Miyagi fest
+// verdrahtet) selbst erzeugten Replikations-Snapshots: Name = "<Label>-JJJJ-MM-TT-hhmm",
+// ohne Unterstrich. Das unterscheidet sie strukturell von den Snapshots des Standard-
+// "zfs-auto-snapshot"-Cronjobs ("zfs-auto-snap_frequent-JJJJ-MM-TT-hhmm" usw., immer mit
+// Unterstrich vor dem Perioden-Namen) – auch wenn ZPUSHLABEL wie bei einem real beobachteten
+// Setup zufällig "zfs-auto-snap" lautet und beide Namen denselben Präfix teilen. So wird kein
+// konfiguriertes Label benötigt: jedes beliebige ZPUSHLABEL wird automatisch erkannt, ohne die
+// (viel häufigeren) reinen Cron-Snapshots fälschlich als Replikation zu werten.
+var reZFSSyncSnapshot = regexp.MustCompile(`^([^_]+)-\d{4}-\d{2}-\d{2}-\d{4}$`)
 
 // zfsReplicationState ist die jüngste erkannte Replikation eines Gasts.
 type zfsReplicationState struct {
 	at    time.Time
-	label string
+	label string // aus dem Snapshot-Namen abgeleitet, z. B. "zsync" oder "zfs-auto-snap"
 }
 
 // zfsAvailable meldet, ob dies ein Host mit ZFS-CLI ist.
@@ -36,12 +45,8 @@ func zfsAvailable() bool {
 }
 
 // proxmoxZFSReplication liefert je VMID den jüngsten Replikations-Snapshot, dessen
-// Dataset per zsync-Property markiert ist. label filtert die Snapshot-Namen (leer =
-// zfsDefaultReplicationLabel). Kein ZFS auf dem Host oder keine Markierung: nil.
-func proxmoxZFSReplication(ctx context.Context, label string) map[int]*zfsReplicationState {
-	if label == "" {
-		label = zfsDefaultReplicationLabel
-	}
+// Dataset per zsync-Property markiert ist. Kein ZFS auf dem Host oder keine Markierung: nil.
+func proxmoxZFSReplication(ctx context.Context) map[int]*zfsReplicationState {
 	if !zfsAvailable() {
 		return nil
 	}
@@ -49,14 +54,14 @@ func proxmoxZFSReplication(ctx context.Context, label string) map[int]*zfsReplic
 	if len(marked) == 0 {
 		return nil
 	}
-	snapshots := zfsSnapshotTimes(ctx, label)
+	snapshots := zfsSnapshotTimes(ctx)
 	if len(snapshots) == 0 {
 		return nil
 	}
 
 	out := map[int]*zfsReplicationState{}
 	for dataset := range marked {
-		at, ok := snapshots[dataset]
+		st, ok := snapshots[dataset]
 		if !ok {
 			continue
 		}
@@ -64,9 +69,9 @@ func proxmoxZFSReplication(ctx context.Context, label string) map[int]*zfsReplic
 		if !ok {
 			continue
 		}
-		st := out[vmid]
-		if st == nil || at.After(st.at) {
-			out[vmid] = &zfsReplicationState{at: at, label: label}
+		cur := out[vmid]
+		if cur == nil || st.at.After(cur.at) {
+			out[vmid] = &st
 		}
 	}
 	return out
@@ -105,30 +110,34 @@ func parseZFSGetOutput(out string) map[string]bool {
 	return marked
 }
 
-// zfsSnapshotTimes liefert je Dataset den Zeitpunkt seines jüngsten Snapshots, dessen
-// Name label enthält (z. B. "...@zsync_2026-12-06_030000"). -p liefert die Erstellzeit
-// als Unix-Zeitstempel statt im lokalisierten Kurzformat von `zfs list`.
-func zfsSnapshotTimes(ctx context.Context, label string) map[string]time.Time {
+// zfsSnapshotTimes liefert je Dataset den jüngsten zsync-Replikations-Snapshot
+// (erkannt per reZFSSyncSnapshot). -p liefert die Erstellzeit als Unix-Zeitstempel statt
+// im lokalisierten Kurzformat von `zfs list`.
+func zfsSnapshotTimes(ctx context.Context) map[string]zfsReplicationState {
 	cctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	out, err := exec.CommandContext(cctx, "zfs", "list", "-t", "snapshot", "-H", "-p", "-o", "name,creation", "-s", "creation").Output()
 	if err != nil {
 		return nil
 	}
-	return parseZFSSnapshotList(string(out), label)
+	return parseZFSSnapshotList(string(out))
 }
 
 // parseZFSSnapshotList wertet `zfs list -t snapshot -H -p -o name,creation -s creation`
 // aus (reine Funktion, testbar ohne zfs-Binary).
-func parseZFSSnapshotList(out, label string) map[string]time.Time {
-	res := map[string]time.Time{}
+func parseZFSSnapshotList(out string) map[string]zfsReplicationState {
+	res := map[string]zfsReplicationState{}
 	for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
 		f := strings.SplitN(strings.TrimSpace(line), "\t", 2)
 		if len(f) != 2 {
 			continue
 		}
 		dataset, snap, ok := strings.Cut(f[0], "@")
-		if !ok || !strings.Contains(snap, label) {
+		if !ok {
+			continue
+		}
+		m := reZFSSyncSnapshot.FindStringSubmatch(snap)
+		if m == nil {
 			continue
 		}
 		sec, err := strconv.ParseInt(strings.TrimSpace(f[1]), 10, 64)
@@ -137,7 +146,7 @@ func parseZFSSnapshotList(out, label string) map[string]time.Time {
 		}
 		// Zeilen sind nach Erstellzeit aufsteigend sortiert (-s creation): spätere
 		// Treffer überschreiben frühere, am Ende bleibt je Dataset der jüngste Snapshot.
-		res[dataset] = time.Unix(sec, 0).UTC()
+		res[dataset] = zfsReplicationState{at: time.Unix(sec, 0).UTC(), label: m[1]}
 	}
 	return res
 }
