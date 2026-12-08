@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -16,12 +15,13 @@ import (
 	"github.com/boonkerz/roster/internal/server/auth"
 	"github.com/boonkerz/roster/internal/server/model"
 	"github.com/boonkerz/roster/internal/server/store"
+	"github.com/boonkerz/roster/internal/server/store/storetest"
 )
 
 // TestAuditDetail (#5): Gerät, Skript (mit Name), Zielpfad aus der Query und der
 // Befehls-Ersteller werden festgehalten – Geheimnisse nicht; Blättern per before.
 func TestAuditDetail(t *testing.T) {
-	st, err := store.Open("sqlite://" + filepath.Join(t.TempDir(), "t.db"))
+	st, err := store.Open(storetest.URL(t))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -6,6 +6,16 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- Frontend: react-router updated to 7.18.7 (Dependabot alerts #2, #3, #18, #19). Of these, only the ReDoS in route matching was relevant to Roster – a crafted link could freeze the browser tab; the open-redirect and SSR advisories concern features Roster does not use (`redirect()`, data router, server-side rendering).
+
+## [0.33.2] - 2026-12-07
+
+### Fixed
+
+- **PostgreSQL (Discussion #16):** Enrolling a device could fail with `invalid byte sequence for encoding "UTF8": 0x00` – agents sometimes report strings containing a NUL byte (e.g. Windows registry values), which PostgreSQL does not accept in text columns. NUL bytes are now removed from all string parameters on PostgreSQL. `TIMESTAMP` columns become `TIMESTAMPTZ` on start, so times written in the server's local time zone are no longer shifted by hours (existing values are read as UTC). API tests can now run against PostgreSQL as well (`ROSTER_TEST_POSTGRES_URL`).
+
 ## [0.33.1] - 2026-12-05
 
 ### Fixed
@@ -573,7 +583,8 @@ All notable changes to Roster are documented here. The format follows
 - Proxmox guests via the agent on the PVE host (start/stop, backup status).
 - Temperature sensors with history and `temperature` check.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.33.1...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.33.2...HEAD
+[0.33.2]: https://github.com/boonkerz/roster/compare/v0.33.1...v0.33.2
 [0.33.1]: https://github.com/boonkerz/roster/compare/v0.33.0...v0.33.1
 [0.33.0]: https://github.com/boonkerz/roster/compare/v0.32.0...v0.33.0
 [0.32.0]: https://github.com/boonkerz/roster/compare/v0.31.4...v0.32.0

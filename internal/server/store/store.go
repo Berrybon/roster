@@ -10,8 +10,9 @@ import (
 
 	"github.com/pressly/goose/v3"
 
-	_ "github.com/jackc/pgx/v5/stdlib" // Treiber "pgx"
-	_ "modernc.org/sqlite"             // Treiber "sqlite"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/stdlib" // registriert auch den Treiber "pgx"
+	_ "modernc.org/sqlite"           // Treiber "sqlite"
 )
 
 //go:embed migrations/*.sql
@@ -41,8 +42,14 @@ func Open(databaseURL string) (*Store, error) {
 		return nil, err
 	}
 
-	db, err := sql.Open(driver, dsn)
-	if err != nil {
+	var db *sql.DB
+	if dialect == DialectPostgres {
+		cfg, err := pgx.ParseConfig(dsn)
+		if err != nil {
+			return nil, fmt.Errorf("db-url: %w", err)
+		}
+		db = sql.OpenDB(nulStrippingConnector{stdlib.GetConnector(*cfg)})
+	} else if db, err = sql.Open(driver, dsn); err != nil {
 		return nil, fmt.Errorf("db öffnen: %w", err)
 	}
 	if dialect == DialectSQLite {
@@ -100,20 +107,26 @@ func (s *Store) migrate() error {
 		return fmt.Errorf("migrationen: %w", err)
 	}
 	if s.dialect == DialectPostgres {
-		return s.widenPostgresColumns()
+		return s.normalizePostgresColumns()
 	}
 	return nil
 }
 
-// widenPostgresColumns bringt INTEGER- und REAL-Spalten auf PostgreSQL auf 64 Bit. Die
-// Migrationen sind für SQLite geschrieben, wo beide Typen immer 8 Byte breit sind; in
-// PostgreSQL sind sie nur 4 Byte groß. Byte-Angaben (RAM, Platten) liefen dort über, und
-// Temperaturen bekamen Rundungsreste. Läuft bei jedem Start; ist nichts mehr zu tun, bleibt
-// es bei der einen Abfrage.
-func (s *Store) widenPostgresColumns() error {
+// normalizePostgresColumns gleicht Spaltentypen auf PostgreSQL an das an, was die für
+// SQLite geschriebenen Migrationen meinen:
+//   - INTEGER und REAL sind in SQLite immer 8 Byte breit, in PostgreSQL nur 4. Byte-Angaben
+//     (RAM, Platten) liefen dort über, Temperaturen bekamen Rundungsreste → BIGINT/DOUBLE.
+//   - TIMESTAMP (ohne Zeitzone) speichert die Uhrzeit ohne Offset. Schrieb der Code eine
+//     lokale Zeit (time.Now() ohne .UTC()), kam sie als UTC zurück und war auf einem Server
+//     außerhalb von UTC um Stunden verschoben → TIMESTAMPTZ. Die App schrieb bisher UTC,
+//     vorhandene Werte werden daher als UTC gelesen.
+//
+// Läuft bei jedem Start; ist nichts mehr zu tun, bleibt es bei der einen Abfrage.
+func (s *Store) normalizePostgresColumns() error {
 	rows, err := s.db.Query(`
 		SELECT table_name, column_name, data_type FROM information_schema.columns
-		WHERE table_schema = current_schema() AND data_type IN ('integer', 'real')
+		WHERE table_schema = current_schema()
+		  AND data_type IN ('integer', 'real', 'timestamp without time zone')
 		ORDER BY table_name, column_name`)
 	if err != nil {
 		return fmt.Errorf("spaltentypen lesen: %w", err)
@@ -134,12 +147,15 @@ func (s *Store) widenPostgresColumns() error {
 	}
 	for _, c := range cols {
 		to := "BIGINT"
-		if c.typ == "real" {
+		switch c.typ {
+		case "real":
 			to = "DOUBLE PRECISION"
+		case "timestamp without time zone":
+			to = fmt.Sprintf(`TIMESTAMPTZ USING %q AT TIME ZONE 'UTC'`, c.name)
 		}
 		q := fmt.Sprintf(`ALTER TABLE %q ALTER COLUMN %q TYPE %s`, c.table, c.name, to)
 		if _, err := s.db.Exec(q); err != nil {
-			return fmt.Errorf("spalte %s.%s erweitern: %w", c.table, c.name, err)
+			return fmt.Errorf("spalte %s.%s anpassen: %w", c.table, c.name, err)
 		}
 	}
 	return nil

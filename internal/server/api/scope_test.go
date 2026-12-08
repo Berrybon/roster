@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -17,12 +16,13 @@ import (
 	"github.com/boonkerz/roster/internal/server/config"
 	"github.com/boonkerz/roster/internal/server/model"
 	"github.com/boonkerz/roster/internal/server/store"
+	"github.com/boonkerz/roster/internal/server/store/storetest"
 )
 
 // TestScopeChecks: ein auf Standort A beschränkter Techniker kommt über keine der
 // Routen mit Geräte-/Standort-/Befehls-ID aus Body/Query an Standort B heran (#3).
 func TestScopeChecks(t *testing.T) {
-	st, err := store.Open("sqlite://" + filepath.Join(t.TempDir(), "t.db"))
+	st, err := store.Open(storetest.URL(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +114,7 @@ func TestScopeChecks(t *testing.T) {
 // TestAlertChannelInternalTarget (#12): Nicht-Admins dürfen Alarmkanäle nicht auf
 // interne Adressen richten (außer internal_targets); Admins schon.
 func TestAlertChannelInternalTarget(t *testing.T) {
-	st, err := store.Open("sqlite://" + filepath.Join(t.TempDir(), "t.db"))
+	st, err := store.Open(storetest.URL(t))
 	if err != nil {
 		t.Fatal(err)
 	}

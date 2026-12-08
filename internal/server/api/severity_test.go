@@ -4,7 +4,6 @@ import (
 	"context"
 	"io"
 	"log/slog"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -12,13 +11,14 @@ import (
 	"github.com/boonkerz/roster/internal/server/config"
 	"github.com/boonkerz/roster/internal/server/model"
 	"github.com/boonkerz/roster/internal/server/store"
+	"github.com/boonkerz/roster/internal/server/store/storetest"
 	"github.com/boonkerz/roster/internal/shared"
 )
 
 // TestSeverityOverride: der Schweregrad je Vorfallsart aus den Einstellungen überschreibt den
 // Standard des Katalogs (Brute-Force warning → critical); ungültige Werte werden ignoriert.
 func TestSeverityOverride(t *testing.T) {
-	st, err := store.Open("sqlite://" + filepath.Join(t.TempDir(), "t.db"))
+	st, err := store.Open(storetest.URL(t))
 	if err != nil {
 		t.Fatal(err)
 	}

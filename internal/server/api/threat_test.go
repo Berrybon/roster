@@ -5,7 +5,6 @@ import (
 	"io"
 	"log/slog"
 	"net"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -13,6 +12,7 @@ import (
 	"github.com/boonkerz/roster/internal/server/config"
 	"github.com/boonkerz/roster/internal/server/model"
 	"github.com/boonkerz/roster/internal/server/store"
+	"github.com/boonkerz/roster/internal/server/store/storetest"
 	"github.com/boonkerz/roster/internal/server/threat"
 	"github.com/boonkerz/roster/internal/shared"
 )
@@ -22,7 +22,7 @@ import (
 // allgemeine Flottensperre und die automatische Sperre aus sind. Mit sec_threat_block=0
 // bleibt es beim Vorfall.
 func TestThreatListedFleetBlock(t *testing.T) {
-	st, err := store.Open("sqlite://" + filepath.Join(t.TempDir(), "t.db"))
+	st, err := store.Open(storetest.URL(t))
 	if err != nil {
 		t.Fatal(err)
 	}
