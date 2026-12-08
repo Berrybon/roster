@@ -1,0 +1,68 @@
+name: Tests
+
+# Bei jedem Push und Pull-Request: Go-Tests auf SQLite, Store- und API-Tests zusätzlich
+# gegen PostgreSQL (älteste und neueste unterstützte Version), go vet und Frontend-Build.
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: go.mod
+      - name: go vet
+        run: go vet ./...
+      - name: go test (SQLite)
+        run: go test -count=1 ./...
+
+  postgres:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ['14', '17']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: go.mod
+      # Ohne fsync – Wegwerfdaten, und jeder Test legt eine eigene Datenbank an. Service-
+      # Container nehmen keine Startparameter, daher docker run.
+      - name: Postgres ${{ matrix.postgres }} starten
+        run: |
+          docker run -d --name pg -p 5432:5432 -e POSTGRES_PASSWORD=pw \
+            postgres:${{ matrix.postgres }}-alpine -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+          for i in $(seq 1 60); do docker exec pg pg_isready -q && exit 0; sleep 1; done
+          docker logs pg; exit 1
+      - name: Store- und API-Tests gegen Postgres ${{ matrix.postgres }}
+        env:
+          ROSTER_TEST_POSTGRES_URL: postgres://postgres:pw@localhost:5432/postgres?sslmode=disable
+        run: go test -count=1 ./internal/server/store/... ./internal/server/api/...
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: Typprüfung + Build
+        run: npm run build

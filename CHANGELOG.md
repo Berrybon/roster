@@ -10,6 +10,10 @@ All notable changes to Roster are documented here. The format follows
 
 - Sign-in with company accounts: **LDAP / Active Directory** in the normal sign-in form and **single sign-on via OpenID Connect** (Entra ID, Google, Keycloak, Authentik …) with its own button. Accounts are created at first sign-in, roles come from directory/provider groups (re-evaluated at every sign-in, optionally "deny access" without a matching group), local accounts are never taken over. Configured under Settings → Users & roles; bind password and client secret are stored encrypted. SSO accounts can optionally skip Roster's own 2FA when the provider enforces MFA.
 
+### Changed
+
+- PostgreSQL: widening the number and time columns at startup now rewrites each table once instead of once per column – noticeably faster on large databases.
+
 ### Fixed
 
 - Settings: checkboxes with a label (e.g. "Verify TLS" for Proxmox) were shown above their text instead of next to it.

@@ -145,7 +145,21 @@ func (s *Store) normalizePostgresColumns() error {
 	if err := rows.Err(); err != nil {
 		return fmt.Errorf("spaltentypen lesen: %w", err)
 	}
-	for _, c := range cols {
+	// Je Tabelle ein ALTER TABLE mit allen Spalten: Postgres schreibt die Tabelle dann
+	// nur einmal neu statt einmal pro Spalte (merklich beim ersten Start auf großen DBs).
+	var parts []string
+	flush := func(table string) error {
+		if len(parts) == 0 {
+			return nil
+		}
+		q := fmt.Sprintf(`ALTER TABLE %q %s`, table, strings.Join(parts, ", "))
+		parts = parts[:0]
+		if _, err := s.db.Exec(q); err != nil {
+			return fmt.Errorf("spalten von %s anpassen: %w", table, err)
+		}
+		return nil
+	}
+	for i, c := range cols {
 		to := "BIGINT"
 		switch c.typ {
 		case "real":
@@ -153,9 +167,11 @@ func (s *Store) normalizePostgresColumns() error {
 		case "timestamp without time zone":
 			to = fmt.Sprintf(`TIMESTAMPTZ USING %q AT TIME ZONE 'UTC'`, c.name)
 		}
-		q := fmt.Sprintf(`ALTER TABLE %q ALTER COLUMN %q TYPE %s`, c.table, c.name, to)
-		if _, err := s.db.Exec(q); err != nil {
-			return fmt.Errorf("spalte %s.%s anpassen: %w", c.table, c.name, err)
+		parts = append(parts, fmt.Sprintf(`ALTER COLUMN %q TYPE %s`, c.name, to))
+		if i == len(cols)-1 || cols[i+1].table != c.table {
+			if err := flush(c.table); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
