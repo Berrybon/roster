@@ -60,6 +60,8 @@ type Server struct {
 
 	authCfg atomic.Pointer[model.AuthConfig] // Konfiguration der externen Anmeldung (Cache)
 	oidc    *extauth.OIDC                    // OIDC-Anbieter (Discovery-Cache)
+
+	selfBackupMu sync.Mutex // höchstens eine Sicherung von Roster gleichzeitig
 }
 
 // New erstellt den Server und registriert alle Routen.
@@ -93,6 +95,14 @@ func (s *Server) routes() http.Handler {
 				r.Get("/devices/{id}/terminal", s.handleDeviceTerminal)
 				r.Post("/devices/{id}/remote/start", s.handleRemoteStart)
 				r.Get("/devices/{id}/remote/ws", s.handleDeviceVNC)
+			})
+			// Sicherungen von Roster herunterladen: können groß sein, daher ohne Timeout.
+			r.Group(func(r chi.Router) {
+				r.Use(s.requireUser)
+				r.Use(s.requireEnrolled)
+				r.Use(s.requireAdmin)
+				r.Get("/system/backups/{name}", s.handleDownloadSelfBackup)
+				r.Get("/system/backup-download", s.handleStreamSelfBackup)
 			})
 			// Nativer Viewer (roster-viewer): keine Cookie-Session, Auth über das
 			// pro-Sitzung erzeugte Viewer-Token (nur ein Admin kann es via
@@ -461,6 +471,10 @@ func (s *Server) routes() http.Handler {
 						r.Get("/settings/auth", s.handleGetAuthConfig)
 						r.Put("/settings/auth", s.handleSetAuthConfig)
 						r.Post("/settings/auth/ldap-test", s.handleTestLDAP)
+						r.Get("/system/backups", s.handleGetSelfBackups)
+						r.Put("/system/backups/settings", s.handleSetSelfBackupSettings)
+						r.Post("/system/backups", s.handleRunSelfBackup)
+						r.Delete("/system/backups/{name}", s.handleDeleteSelfBackup)
 						r.Get("/roles", s.handleListRoles)
 						r.Post("/roles", s.handleCreateRole)
 						r.Put("/roles/{id}", s.handleUpdateRole)

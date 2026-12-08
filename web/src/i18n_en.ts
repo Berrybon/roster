@@ -1920,4 +1920,17 @@ export const EN: Record<string, string> = {
   "oder": "or",
   "z. B. https://login.microsoftonline.com/<Tenant-ID>/v2.0": "e.g. https://login.microsoftonline.com/<tenant ID>/v2.0",
   "{username} wird durch den eingegebenen Namen ersetzt.": "{username} is replaced by the name entered.",
+  // --- Sicherung von Roster ---
+  "Sicherung von Roster": "Roster backup",
+  "Sichert die komplette Datenbank in ein Format, das sich in SQLite und PostgreSQL zurückspielen lässt (roster-server restore). Der Schlüssel secret.key gehört nicht dazu – ihn einmalig getrennt aufbewahren, sonst sind 2FA-, BitLocker- und Zugangsgeheimnisse nach einer Wiederherstellung unlesbar.": "Backs up the complete database in a format that can be restored into SQLite and PostgreSQL (roster-server restore). The key file secret.key is not included – keep it separately once, otherwise 2FA, BitLocker and access secrets are unreadable after a restore.",
+  "Ablageordner": "Backup folder",
+  "keiner – backup_dir in der Konfiguration setzen; Download geht trotzdem.": "none – set backup_dir in the configuration; download works anyway.",
+  "Täglich automatisch sichern um": "Back up automatically every day at",
+  "aufbewahren": "keep",
+  "Sicherung läuft…": "Backup running…",
+  "Jetzt sichern": "Back up now",
+  "Sicherung herunterladen": "Download backup",
+  "Letzte Sicherung": "Last backup",
+  "erfolgreich, {size}, {rows} Zeilen in {sec} s": "successful, {size}, {rows} rows in {sec} s",
+  "Sicherung „{name}“ löschen?": "Delete backup “{name}”?",
 };

@@ -6,6 +6,7 @@ import { TRIGGER_LABEL } from "../components/SecuritySection";
 import { BlockDurationSelect } from "../components/IncidentActions";
 import { useAuth } from "../auth";
 import { ExternalAuthSettings } from "../components/ExternalAuthSettings";
+import { SelfBackupSettings } from "../components/SelfBackupSettings";
 import type { AlertChannel, AlertProvider, AlertsResponse, AuditEntry, ChannelScope, ClientTree, CustomField, CustomFieldType, CustomRole, DeployPackage, Device, EnrollmentToken, GeneralSettings, MaintenanceWindow, ProxmoxGuest, ProxmoxHost, ReportSchedule, User, SecuritySettings, IncidentKindInfo, ThreatStatus } from "../types";
 
 // SettingsArea sind die Bereiche der (nach Themen gegliederten) Einstellungen.
@@ -14,9 +15,11 @@ export type SettingsArea = "general" | "users" | "notify" | "devices" | "downloa
 // settingsAreas definiert Reihenfolge, Label, Sichtbarkeit und Inhalt je Bereich.
 function useSettingsAreas() {
   const { t } = useI18n();
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
   return [
     { key: "general" as const, label: t("Allgemein"), adminOnly: false,
-      render: () => <Timezone /> },
+      render: () => <><Timezone />{isAdmin && <SelfBackupSettings />}</> },
     { key: "users" as const, label: t("Benutzer & Rollen"), adminOnly: true,
       render: () => <><Users /><ExternalAuthSettings /><Roles /><Tokens /></> },
     { key: "notify" as const, label: t("Benachrichtigungen"), adminOnly: false,

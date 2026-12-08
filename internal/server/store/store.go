@@ -37,6 +37,19 @@ type Store struct {
 //	sqlite://./inventory.db        -> lokale Datei
 //	postgres://user:pw@host/db     -> PostgreSQL
 func Open(databaseURL string) (*Store, error) {
+	s, err := openNoMigrate(databaseURL)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.migrate(); err != nil {
+		s.Close()
+		return nil, err
+	}
+	return s, nil
+}
+
+// openNoMigrate öffnet die Datenbank ohne Migrationen (für das Wiederherstellen).
+func openNoMigrate(databaseURL string) (*Store, error) {
 	driver, dsn, dialect, err := parseURL(databaseURL)
 	if err != nil {
 		return nil, err
@@ -64,11 +77,7 @@ func Open(databaseURL string) (*Store, error) {
 		return nil, fmt.Errorf("db erreichen: %w", err)
 	}
 
-	s := &Store{db: db, dialect: dialect}
-	if err := s.migrate(); err != nil {
-		return nil, err
-	}
-	return s, nil
+	return &Store{db: db, dialect: dialect}, nil
 }
 
 // DB gibt den darunterliegenden Pool zurück (für Tests).
@@ -94,7 +103,10 @@ func parseURL(u string) (driver, dsn string, d Dialect, err error) {
 	}
 }
 
-func (s *Store) migrate() error {
+func (s *Store) migrate() error { return s.migrateTo(goose.MaxVersion) }
+
+// migrateTo migriert bis einschließlich version.
+func (s *Store) migrateTo(version int64) error {
 	goose.SetBaseFS(migrationsFS)
 	dialect := "sqlite3"
 	if s.dialect == DialectPostgres {
@@ -103,7 +115,7 @@ func (s *Store) migrate() error {
 	if err := goose.SetDialect(dialect); err != nil {
 		return fmt.Errorf("goose dialekt: %w", err)
 	}
-	if err := goose.Up(s.db, "migrations"); err != nil {
+	if err := goose.UpTo(s.db, "migrations", version); err != nil {
 		return fmt.Errorf("migrationen: %w", err)
 	}
 	if s.dialect == DialectPostgres {

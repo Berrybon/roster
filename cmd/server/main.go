@@ -56,6 +56,12 @@ func main() {
 			os.Exit(1)
 		}
 		return
+	case "backup", "restore":
+		if err := runBackupCLI(*configPath, flag.Args()); err != nil {
+			fmt.Fprintln(os.Stderr, "Fehler:", err)
+			os.Exit(1)
+		}
+		return
 	}
 
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
@@ -144,6 +150,7 @@ func (p *program) Start(s service.Service) error {
 	go srv.RunReportLoop(context.Background())
 	go srv.RunOfflineLoop(context.Background())
 	go srv.RunBackupLoop(context.Background())
+	go srv.RunSelfBackupLoop(context.Background())
 	go srv.RunEOLLoop(context.Background())
 	go srv.RunThreatLoop(context.Background())
 	go srv.RunBlockMaintenanceLoop(context.Background())

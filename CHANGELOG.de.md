@@ -10,6 +10,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 - Anmeldung mit Firmenkonten: **LDAP / Active Directory** über das normale Anmeldeformular und **Single Sign-on per OpenID Connect** (Entra ID, Google, Keycloak, Authentik …) mit eigenem Knopf. Konten entstehen beim ersten Anmelden, die Rolle kommt aus den Gruppen im Verzeichnis bzw. beim Anbieter (bei jeder Anmeldung neu bestimmt, ohne passende Gruppe wahlweise „Zugang verweigern“), lokale Konten werden nie übernommen. Einzurichten unter Einstellungen → Benutzer & Rollen; Bind-Passwort und Client-Secret liegen verschlüsselt. SSO-Konten können auf die Roster-2FA verzichten, wenn der Anbieter MFA erzwingt.
 
+- **Sicherung und Wiederherstellung von Roster selbst**: tägliche automatische Sicherung mit Aufbewahrung, Sicherung auf Knopfdruck und direkter Download unter Einstellungen → Allgemein; `roster-server backup` / `restore` auf der Kommandozeile. Das Format ist datenbankneutral – eine SQLite-Sicherung lässt sich in PostgreSQL einspielen (Umzugsweg, `restore -to`). Gesichert wird bei laufendem Dienst; die Wiederherstellung prüft, ob der Schlüssel passt.
+
 ### Geändert
 
 - PostgreSQL: Das Erweitern der Zahlen- und Zeitspalten beim Start schreibt jede Tabelle nur noch einmal statt einmal pro Spalte neu – merklich schneller bei großen Datenbanken.

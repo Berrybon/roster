@@ -17,6 +17,7 @@ file wins over defaults). The most common settings:
 | `ROSTER_TRUSTED_PROXIES` | Proxy addresses (CIDR/IP) whose `X-Forwarded-*` headers are trusted (default: loopback + private networks) |
 | `ROSTER_INTERNAL_TARGETS` | Internal networks non-admins may use as alert channel targets and the external port test may reach |
 | `ROSTER_UPDATE_CHECK` | Ask GitHub for the latest release (at most every 6 h) and show "Update" next to the version in the UI (default `true`) |
+| `ROSTER_BACKUP_DIR` | Folder for Roster's own automatic backups (default: `backups` next to the SQLite file; with PostgreSQL only download unless set) |
 | `ROSTER_SECRET_KEY_FILE` / `ROSTER_SECRET_KEY` | Key for encrypting stored secrets (default: `secret.key` next to the SQLite file, created on first start) – **back it up** |
 
 !!! info "Legacy env names"
@@ -27,6 +28,37 @@ file wins over defaults). The most common settings:
 
 SQLite by default — zero setup, one file. For larger fleets or HA, point `ROSTER_DB` at
 **PostgreSQL**; the schema and migrations are portable across both.
+
+## Backup & restore
+
+Under **Settings → General → Roster backup** you back up the complete database – automatically
+every day (keeping the last *n* backups), on demand or as a direct download. The service keeps
+running meanwhile. Before each backup Roster checks the free space in the backup folder.
+
+On the command line:
+
+```bash
+roster-server backup /path/roster.roster.gz            # service may keep running
+roster-server restore /path/roster.roster.gz           # stop the service first
+roster-server restore -replace /path/roster.roster.gz  # replace existing data
+```
+
+The format is database-neutral: a backup from SQLite can be restored into PostgreSQL and vice
+versa. To move from SQLite to PostgreSQL:
+
+```bash
+roster-server backup move.roster.gz
+roster-server restore -to "postgres://roster:pw@db/roster" move.roster.gz
+# then point ROSTER_DB to PostgreSQL and secret_key_file to the existing secret.key
+```
+
+A backup from an older Roster version is restored at its schema and migrated afterwards. A
+backup from a newer version is rejected – update the server first.
+
+!!! warning "Keep the key separately"
+    The backup contains 2FA, BitLocker and access secrets only in encrypted form. Without the
+    `secret.key` (or `ROSTER_SECRET_KEY`) of the backed-up installation they are unreadable
+    after a restore. `restore` checks at the end whether the key matches.
 
 ## Behind a reverse proxy
 
