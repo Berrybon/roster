@@ -8,6 +8,8 @@ All notable changes to Roster are documented here. The format follows
 
 ### Added
 
+- **Keep third-party applications up to date (Windows)**: the agent reports outdated applications via winget and Chocolatey (Chrome, Firefox, 7-Zip …). New view Patches → Applications with update per device or everywhere, a list on the device under Patches, and a daily automation with an allow list and exclusions (`*` wildcard).
+
 - **Commands expire and can be retried**: commands that are not picked up become "not delivered" after a deadline and never run (reboot/control 1 h, queries 15 min, scripts/updates/installs 72 h); without a result after delivery they become "no response". Previously such commands stayed "waiting"/"running" forever, and a reboot could fire days later. Scripts, updates, installs, reboot and scans can be queued again with "Run again" in the command list.
 
 ### Security

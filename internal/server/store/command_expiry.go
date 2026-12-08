@@ -29,7 +29,7 @@ var queueLong = map[string]bool{
 	"install_package": true, "compliance_scan": true, "rootcheck_now": true, "scan_images": true,
 	"fim_rescan": true, "fim_reset": true, "block_ip": true, "unblock_ip": true,
 	"lock_user": true, "unlock_user": true, "proxmox_backup": true, "proxmox_prune": true,
-	"network_scan": true,
+	"network_scan": true, "update_apps": true,
 }
 
 // Zustandsänderungen, die verspätet mehr schaden als nützen.
@@ -46,7 +46,7 @@ var runLong = map[string]bool{
 	"proxmox_backup": true, "proxmox_prune": true, "scan_images": true, "network_scan": true,
 	"compliance_scan": true, "rootcheck_now": true,
 	// Dateiübertragungen bis 4 GB und Verzeichnis-Scans großer Platten.
-	"read_file": true, "write_file": true, "dir_usage": true,
+	"read_file": true, "write_file": true, "dir_usage": true, "update_apps": true,
 }
 
 // CommandQueueTTL: so lange darf ein Befehl auf die Zustellung warten. Alles, was nicht
@@ -79,7 +79,7 @@ func CommandRunTimeout(typ string) time.Duration {
 func RetryableCommand(typ string) bool {
 	switch typ {
 	case "run_script", "scan_updates", "install_updates", "install_package", "reboot",
-		"compliance_scan", "rootcheck_now", "scan_images", "fim_rescan":
+		"compliance_scan", "rootcheck_now", "scan_images", "fim_rescan", "update_apps":
 		return true
 	}
 	return false
@@ -164,4 +164,11 @@ func humanDur(d time.Duration) string {
 		return strconv.Itoa(h) + " Stunden"
 	}
 	return strconv.Itoa(int(d/time.Minute)) + " Minuten"
+}
+
+// HasOpenCommand: Hat das Gerät einen noch nicht abgeschlossenen Befehl dieses Typs?
+func (s *Store) HasOpenCommand(ctx context.Context, deviceID, typ string) (bool, error) {
+	var n int
+	err := s.db.QueryRowContext(ctx, s.rebind(`SELECT COUNT(*) FROM commands WHERE device_id=? AND type=? AND status IN ('pending', 'sent')`), deviceID, typ).Scan(&n)
+	return n > 0, err
 }

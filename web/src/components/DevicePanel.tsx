@@ -30,6 +30,7 @@ import { Vulnerabilities } from "./Vulnerabilities";
 import { UnmanagedDevicePanel } from "./UnmanagedDevicePanel";
 import { useAuth } from "../auth";
 import { useI18n } from "../i18n";
+import { DeviceAppUpdates } from "./AppUpdates";
 
 type Tab = "summary" | "live" | "checks" | "tasks" | "backups" | "history" | "storage" | "system" | "security" | "vulns" | "fim" | "incidents" | "authlog" | "compliance" | "events" | "files" | "software" | "updates" | "network" | "docker" | "proxmox" | "run" | "terminal" | "remote" | "fields";
 
@@ -738,6 +739,7 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
                 </div>
               </details>
             )}
+            <DeviceAppUpdates deviceId={id} canOperate={canOperate} />
             <h3 className="muted small" style={{ marginTop: 18 }}>{t("Verlauf (90 Tage)")} <span className="tab-count">{(patchHistory ?? []).length}</span></h3>
             {patchHistory === undefined ? <p className="muted small">{t("Lädt…")}</p>
               : (patchHistory ?? []).length === 0

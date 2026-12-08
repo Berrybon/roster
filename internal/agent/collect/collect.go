@@ -107,7 +107,18 @@ func OSUpdates(ctx context.Context) *shared.OSUpdateInfo {
 	if len(items) > maxItems {
 		items = items[:maxItems]
 	}
-	return &shared.OSUpdateInfo{Count: len(items), SecurityCount: securityCount(items), CheckedAt: time.Now().UTC(), Items: items}
+	info := &shared.OSUpdateInfo{Count: len(items), SecurityCount: securityCount(items), CheckedAt: time.Now().UTC(), Items: items}
+	info.Apps, info.AppsChecked = AppUpdates(ctx)
+	return info
+}
+
+// AppUpdates listet veraltete Programme anderer Hersteller (nur Windows: winget/choco).
+func AppUpdates(ctx context.Context) ([]shared.AppUpdate, bool) {
+	apps, ok := appUpdateList(ctx)
+	if len(apps) > 500 {
+		apps = apps[:500]
+	}
+	return apps, ok
 }
 
 // PatchHistory liest den Patch-Verlauf der letzten 90 Tage (neueste zuerst, max. 500).

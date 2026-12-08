@@ -530,6 +530,21 @@ func (p *program) runPolicy(ctx context.Context) {
 			go p.installPackage(ctx, cmd.ID, ids)
 			p.log.Info("software-installation gestartet", "command", cmd.ID)
 			continue
+		case "update_apps":
+			var apps []shared.AppUpdate
+			if list, ok := cmd.Payload["apps"].([]any); ok {
+				for _, v := range list {
+					m, _ := v.(map[string]any)
+					mgr, _ := m["manager"].(string)
+					id, _ := m["id"].(string)
+					if mgr != "" && id != "" {
+						apps = append(apps, shared.AppUpdate{Manager: mgr, ID: id})
+					}
+				}
+			}
+			go p.updateApps(ctx, cmd.ID, apps)
+			p.log.Info("programm-updates gestartet", "command", cmd.ID, "anzahl", len(apps))
+			continue
 		case "network_scan":
 			cidr, _ := cmd.Payload["cidr"].(string)
 			go p.networkScan(ctx, cmd.ID, cidr)
@@ -1131,6 +1146,24 @@ func (p *program) installUpdates(ctx context.Context, cmdID string, names []stri
 	})
 	p.mu.Unlock()
 	p.log.Info("update-installation abgeschlossen", "command", cmdID, "exit", exit)
+	p.requestCheckin()
+}
+
+// updateApps aktualisiert Programme (winget/choco) und meldet danach die frische Liste.
+func (p *program) updateApps(ctx context.Context, cmdID string, apps []shared.AppUpdate) {
+	exit, output := collect.UpgradeApps(ctx, apps)
+	fresh, checked := collect.AppUpdates(ctx)
+	p.mu.Lock()
+	if p.updates != nil && checked {
+		u := *p.updates
+		u.Apps, u.AppsChecked = fresh, true
+		p.updates = &u
+	}
+	p.pendingCmdResults = append(p.pendingCmdResults, shared.CommandResult{
+		CommandID: cmdID, ExitCode: exit, Output: output, RanAt: time.Now().UTC(),
+	})
+	p.mu.Unlock()
+	p.log.Info("programm-updates abgeschlossen", "command", cmdID, "exit", exit)
 	p.requestCheckin()
 }
 

@@ -515,6 +515,20 @@ type OSUpdateInfo struct {
 	SecurityCount int          `json:"security_count,omitempty"`
 	CheckedAt     time.Time    `json:"checked_at"`
 	Items         []UpdateItem `json:"items,omitempty"`
+	// Apps: veraltete Programme anderer Hersteller (Windows: winget/Chocolatey). Unter
+	// Linux kommen sie über den Paketmanager in Items. AppsChecked unterscheidet „keine“
+	// von „nicht geprüft“ (älterer Agent, kein winget/choco).
+	Apps        []AppUpdate `json:"apps,omitempty"`
+	AppsChecked bool        `json:"apps_checked,omitempty"`
+}
+
+// AppUpdate ist ein Programm mit verfügbarer neuerer Version.
+type AppUpdate struct {
+	Manager   string `json:"manager"` // winget | choco
+	ID        string `json:"id"`      // Paket-ID beim Manager, z. B. Google.Chrome
+	Name      string `json:"name"`
+	Version   string `json:"version"`   // installiert
+	Available string `json:"available"` // verfügbar
 }
 
 // UpdateItem ist ein einzelner verfügbarer Patch/Update.

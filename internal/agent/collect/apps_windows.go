@@ -1,0 +1,131 @@
+//go:build windows
+
+package collect
+
+import (
+	"context"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/boonkerz/roster/internal/shared"
+)
+
+// wingetExe findet winget auch im Dienstkontext (SYSTEM): Dort fehlt der App-Alias
+// im PATH, die Datei liegt aber im Paket von „App Installer“ unter WindowsApps.
+func wingetExe() string {
+	if p, err := exec.LookPath("winget"); err == nil {
+		return p
+	}
+	pf := os.Getenv("ProgramFiles")
+	if pf == "" {
+		pf = `C:\Program Files`
+	}
+	var found []string
+	for _, arch := range []string{"x64", "arm64"} {
+		m, _ := filepath.Glob(filepath.Join(pf, "WindowsApps", "Microsoft.DesktopAppInstaller_*_"+arch+"__8wekyb3d8bbwe", "winget.exe"))
+		found = append(found, m...)
+	}
+	if len(found) == 0 {
+		return ""
+	}
+	sort.Strings(found) // höchste Version zuletzt (gleich lange Versionsteile vorausgesetzt)
+	return found[len(found)-1]
+}
+
+func chocoExe() string {
+	if p, err := exec.LookPath("choco"); err == nil {
+		return p
+	}
+	pd := os.Getenv("ProgramData")
+	if pd == "" {
+		pd = `C:\ProgramData`
+	}
+	p := filepath.Join(pd, "chocolatey", "bin", "choco.exe")
+	if _, err := os.Stat(p); err == nil {
+		return p
+	}
+	return ""
+}
+
+// runWinget ruft winget auf; ältere Versionen kennen --disable-interactivity nicht
+// und bekommen den Aufruf dann ohne.
+func runWinget(ctx context.Context, exe string, args ...string) (string, error) {
+	out, err := exec.CommandContext(ctx, exe, append(args, "--disable-interactivity")...).CombinedOutput()
+	if err != nil && strings.Contains(strings.ToLower(string(out)), "disable-interactivity") {
+		out, err = exec.CommandContext(ctx, exe, args...).CombinedOutput()
+	}
+	return string(out), err
+}
+
+func appUpdateList(ctx context.Context) ([]shared.AppUpdate, bool) {
+	var apps []shared.AppUpdate
+	checked := false
+	if exe := wingetExe(); exe != "" {
+		cctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
+		out, _ := runWinget(cctx, exe, "upgrade", "--accept-source-agreements")
+		cancel()
+		// winget beendet sich auch bei Erfolg mit Codes ≠ 0 – die Tabelle zählt.
+		if cctx.Err() == nil {
+			apps = append(apps, parseWingetUpgrade(out)...)
+			checked = true
+		}
+	}
+	if exe := chocoExe(); exe != "" {
+		cctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
+		out, err := exec.CommandContext(cctx, exe, "outdated", "-r", "--ignore-unfound").Output()
+		cancel()
+		if err == nil || len(out) > 0 {
+			apps = append(apps, parseChocoOutdated(string(out))...)
+			checked = true
+		}
+	}
+	return apps, checked
+}
+
+// UpgradeApps aktualisiert die angegebenen Programme nacheinander.
+func UpgradeApps(ctx context.Context, apps []shared.AppUpdate) (int, string) {
+	var b strings.Builder
+	failed := 0
+	winget, choco := wingetExe(), chocoExe()
+	for _, a := range apps {
+		if !ValidPackageName(a.ID) {
+			failed++
+			b.WriteString(a.ID + ": ungültige Paket-ID\n")
+			continue
+		}
+		cctx, cancel := context.WithTimeout(ctx, 30*time.Minute)
+		var out string
+		var err error
+		switch {
+		case a.Manager == "winget" && winget != "":
+			out, err = runWinget(cctx, winget, "upgrade", "--id", a.ID, "--exact", "--silent",
+				"--accept-package-agreements", "--accept-source-agreements")
+		case a.Manager == "choco" && choco != "":
+			var o []byte
+			o, err = exec.CommandContext(cctx, choco, "upgrade", a.ID, "-y", "--no-progress").CombinedOutput()
+			out = string(o)
+		default:
+			err = os.ErrNotExist
+			out = a.Manager + " ist auf diesem Gerät nicht verfügbar"
+		}
+		cancel()
+		status := "ok"
+		if err != nil {
+			failed++
+			status = "fehlgeschlagen"
+		}
+		b.WriteString(a.Manager + " " + a.ID + ": " + status + "\n")
+		if err != nil {
+			b.WriteString(lastLines(out, 6) + "\n")
+		}
+	}
+	exit := 0
+	if failed > 0 {
+		exit = 1
+	}
+	return exit, capOutput(b.String())
+}

@@ -136,6 +136,12 @@ func (s *Store) UpdateInventory(ctx context.Context, deviceID string, inv shared
 		}
 	}
 
+	if inv.OSUpdates != nil && inv.OSUpdates.AppsChecked {
+		if err := s.replaceAppUpdates(ctx, tx, deviceID, inv.OSUpdates); err != nil {
+			return err
+		}
+	}
+
 	// Inventar-Snapshot (Historie) höchstens ~1×/Tag pro Gerät anlegen – sonst würde
 	// die Tabelle bei häufigem Check-in unbegrenzt wachsen. Die Live-Gerätedaten oben
 	// werden bei JEDEM Check-in aktualisiert; hier geht es nur um die Verlaufskopie.

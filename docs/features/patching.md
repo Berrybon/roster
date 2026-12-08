@@ -32,6 +32,29 @@ of scanned devices without any, and devices never scanned.
     page) sets `APT::Get::Always-Include-Phased-Updates=true` and includes them. Security updates
     from `-security` are never phased.
 
+## Third-party applications (Windows)
+
+Chrome, Firefox, 7-Zip, Acrobat Reader and the like are not updated by Windows Update. On
+every update scan the agent therefore also asks **winget** and — if installed — **Chocolatey**
+for outdated applications. On Linux the package manager covers this; those updates appear under
+"Pending".
+
+- **Patches → Applications** lists every outdated application with package ID, new version and
+  device count (within your data scope). Expanding a row lists the devices; **Install update** applies to
+  one device, **Update everywhere** to every device in your scope.
+- On a device, **Patches** shows the **Applications** list with "Install update" per application and
+  "Update all".
+- **Update automatically** (permission "Settings"): once a day at the chosen time the server
+  queues the updates. **Only these applications** (empty = all) and **Exclusions** take package
+  IDs or names with `*` as a wildcard (e.g. `Mozilla.Firefox*`, `*Java*`); exclusions win. If the
+  time has already passed when you switch it on, the first run is tomorrow. Offline devices pick
+  the updates up within 72 hours.
+
+The agent runs `winget upgrade --id … --exact --silent` or `choco upgrade … -y`; the result shows
+up in the device's command list. Limitations: the agent runs as SYSTEM and therefore only sees
+**system-wide** installs, not per-user ones. Pinned Chocolatey packages and applications winget
+only upgrades when explicitly targeted are skipped.
+
 ## Patch history
 
 ![Patch history across the fleet](../screenshots/patches-history.png){ .shadow }

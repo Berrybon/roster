@@ -34,6 +34,29 @@ Geräte.
     `APT::Get::Always-Include-Phased-Updates=true` und nimmt sie mit. Sicherheits-Updates aus
     `-security` sind nie phasiert.
 
+## Programme anderer Hersteller (Windows)
+
+Chrome, Firefox, 7-Zip, Acrobat Reader & Co. kommen unter Windows nicht über Windows Update.
+Der Agent fragt deshalb bei jeder Update-Suche zusätzlich **winget** und – falls installiert –
+**Chocolatey** nach veralteten Programmen. Unter Linux erledigt das der Paketmanager; solche
+Updates stehen dort unter „Ausstehend“.
+
+- **Patches → Programme** zeigt jedes veraltete Programm mit Paket-ID, neuer Version und
+  Geräteanzahl (im eigenen Daten-Scope). Aufklappen listet die Geräte; **Update installieren** gilt für
+  ein Gerät, **Überall aktualisieren** für alle Geräte im eigenen Bereich.
+- Im Gerät steht unter **Patches** die Liste **Programme** mit „Update installieren“ je Programm und
+  „Alle aktualisieren“.
+- **Automatisch aktualisieren** (Recht „Einstellungen“): einmal täglich zur gewählten Uhrzeit
+  reiht der Server die Updates ein. **Nur diese Programme** (leer = alle) und **Ausnahmen**
+  nehmen Paket-IDs oder Namen, `*` als Platzhalter (z. B. `Mozilla.Firefox*`, `*Java*`);
+  Ausnahmen gehen vor. Ist die Uhrzeit beim Einschalten heute schon vorbei, startet die
+  Automatik erst morgen. Offline-Geräte holen die Updates innerhalb von 72 Stunden nach.
+
+Der Agent ruft dafür `winget upgrade --id … --exact --silent` bzw. `choco upgrade … -y` auf; das
+Ergebnis steht in der Befehlsliste des Geräts. Einschränkungen: Der Agent läuft als SYSTEM und
+sieht deshalb nur **systemweit** installierte Programme, keine pro Benutzer installierten.
+Gepinnte Chocolatey-Pakete und Programme, die winget nur gezielt aktualisiert, werden ausgelassen.
+
 ## Patch-Verlauf
 
 ![Patch-Verlauf über die Flotte](../screenshots/patches-history.png){ .shadow }
