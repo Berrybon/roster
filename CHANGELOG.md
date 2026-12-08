@@ -6,6 +6,10 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- Frontend: react-router updated to 7.18.7 (Dependabot alerts #2, #3, #18, #19). Of these, only the ReDoS in route matching was relevant to Roster – a crafted link could freeze the browser tab; the open-redirect and SSR advisories concern features Roster does not use (`redirect()`, data router, server-side rendering).
+
 ## [0.33.2] - 2026-12-07
 
 ### Fixed
