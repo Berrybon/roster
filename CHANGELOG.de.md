@@ -6,6 +6,14 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Anmeldung mit Firmenkonten: **LDAP / Active Directory** über das normale Anmeldeformular und **Single Sign-on per OpenID Connect** (Entra ID, Google, Keycloak, Authentik …) mit eigenem Knopf. Konten entstehen beim ersten Anmelden, die Rolle kommt aus den Gruppen im Verzeichnis bzw. beim Anbieter (bei jeder Anmeldung neu bestimmt, ohne passende Gruppe wahlweise „Zugang verweigern“), lokale Konten werden nie übernommen. Einzurichten unter Einstellungen → Benutzer & Rollen; Bind-Passwort und Client-Secret liegen verschlüsselt. SSO-Konten können auf die Roster-2FA verzichten, wenn der Anbieter MFA erzwingt.
+
+### Behoben
+
+- Einstellungen: Checkboxen mit Beschriftung (z. B. „TLS prüfen“ bei Proxmox) standen über ihrem Text statt daneben.
+
 ### Sicherheit
 
 - Frontend: react-router auf 7.18.7 aktualisiert (Dependabot-Meldungen #2, #3, #18, #19). Davon betraf Roster nur der ReDoS beim Routen-Abgleich – ein präparierter Link konnte den Browser-Tab einfrieren; die Open-Redirect- und SSR-Meldungen betreffen Funktionen, die Roster nicht nutzt (`redirect()`, Data-Router, serverseitiges Rendern).

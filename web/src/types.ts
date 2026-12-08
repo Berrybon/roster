@@ -9,7 +9,7 @@ export interface User {
   role: Role;
   custom_role_id?: string;
   permissions?: string[];
-  auth_source: "local" | "ldap";
+  auth_source: "local" | "ldap" | "oidc";
   theme: "light" | "dark" | "";
   created_at: string;
   last_login?: string;

@@ -1,6 +1,6 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useAuth } from "../auth";
-import { ApiError } from "../api";
+import { api, ApiError } from "../api";
 import { ThemeToggle } from "../theme";
 import { LangSwitch, useI18n } from "../i18n";
 
@@ -13,6 +13,19 @@ export function Login() {
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<string | null>(null); // gesetzt = 2. Faktor nötig
   const [code, setCode] = useState("");
+  const [sso, setSso] = useState<string | null>(null); // Beschriftung des SSO-Knopfs
+
+  // Rücksprung vom SSO-Anbieter: Fehler oder ausstehender 2. Faktor stehen im Fragment
+  // (taucht so in keinem Server-Log auf) und werden sofort aus der Adresse entfernt.
+  useEffect(() => {
+    const h = new URLSearchParams(window.location.hash.slice(1));
+    if (h.get("sso_error")) setError(h.get("sso_error")!);
+    if (h.get("totp")) setPending(h.get("totp"));
+    if (window.location.hash) history.replaceState(null, "", "/");
+    api.get<{ oidc?: { name: string } }>("/auth/providers")
+      .then((p) => setSso(p.oidc?.name ?? null))
+      .catch(() => {});
+  }, []);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -79,6 +92,10 @@ export function Login() {
           </label>
           {error && <div className="form-error">{error}</div>}
           <button className="btn primary" disabled={busy} type="submit">{busy ? t("Anmelden…") : t("Anmelden")}</button>
+          {sso && <>
+            <div className="login-or muted small">{t("oder")}</div>
+            <a className="btn" href="/api/v1/auth/oidc/start">{t("Anmelden mit {name}", { name: sso })}</a>
+          </>}
         </form>
       )}
     </div>

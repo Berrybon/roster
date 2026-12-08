@@ -18,8 +18,9 @@ type loginRequest struct {
 	Password string `json:"password"`
 }
 
-// handleLogin prüft lokale Anmeldedaten und setzt ein Session-Cookie.
-// (LDAP-Quelle wird in M4 ergänzt; die auth_source steht bereits im Modell.)
+// handleLogin prüft die Anmeldedaten – lokal oder, wenn eingerichtet, gegen den
+// Verzeichnisdienst – und setzt ein Session-Cookie (bzw. verlangt den 2. Faktor).
+// Lokale Konten werden immer lokal geprüft, nie gegen das Verzeichnis.
 func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	var req loginRequest
 	if !s.decodeJSON(w, r, &req) {
@@ -28,10 +29,15 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	if s.tooMany(w, s.loginKeys(r, req.Username)...) || s.userBlocked(w, req.Username) {
 		return
 	}
+	user, err := s.store.GetUserByUsername(r.Context(), req.Username)
+	if err != nil || user.AuthSource == model.AuthLDAP {
+		if s.ldapLogin(w, r, req) {
+			return
+		}
+	}
 	if !s.acquirePasswordSlot(w) {
 		return
 	}
-	user, err := s.store.GetUserByUsername(r.Context(), req.Username)
 	if err != nil {
 		// Unbekannter Nutzer: trotzdem eine Prüfung rechnen, damit die Antwortzeit
 		// keine Nutzernamen verrät.
@@ -42,7 +48,13 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		s.writeErr(w, http.StatusUnauthorized, "ungültige anmeldedaten")
 		return
 	}
-	ok, err := auth.VerifyPassword(req.Password, user.PasswordHash)
+	ok := false
+	if user.AuthSource == model.AuthLocal {
+		ok, err = auth.VerifyPassword(req.Password, user.PasswordHash)
+	} else {
+		// Externes Konto bei abgeschalteter Quelle: kein lokales Passwort.
+		_, _ = auth.VerifyPassword(req.Password, dummyPasswordHash)
+	}
 	s.releasePasswordSlot()
 	if err != nil || !ok {
 		s.failLogin(r, req.Username)
@@ -51,31 +63,37 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.resetLogin(r, req.Username)
-
 	// Hat der Benutzer 2FA aktiv, zuerst den zweiten Faktor verlangen (keine Session).
-	if user.TOTPEnabled {
-		pending := auth.GenerateToken()
-		exp := time.Now().Add(5 * time.Minute)
-		if err := s.store.CreateLoginChallenge(r.Context(), auth.HashToken(pending), user.ID, exp); err != nil {
-			s.mapStoreErr(w, err)
-			return
-		}
-		s.writeJSON(w, http.StatusOK, map[string]any{"totp_required": true, "pending": pending})
-		return
-	}
-
-	// Sonst Session ausstellen. Ist 2FA Pflicht und noch nicht eingerichtet, erzwingt
-	// das Frontend die Einrichtung (Backend beschränkt die Session via requireEnrolled).
-	s.startSession(w, r, user)
+	// Sonst Session ausstellen; ist 2FA Pflicht und noch nicht eingerichtet, erzwingt das
+	// Frontend die Einrichtung (Backend beschränkt die Session via requireEnrolled).
+	s.continueLogin(w, r, user)
 }
 
-// startSession erstellt Session-Cookie + Datensatz und antwortet mit dem Benutzer.
+// startSession stellt die Session aus und antwortet mit dem Benutzer.
 func (s *Server) startSession(w http.ResponseWriter, r *http.Request, user *model.User) {
+	if err := s.issueSession(w, r, user); err != nil {
+		s.mapStoreErr(w, err)
+		return
+	}
+	user.Require2FA = s.needs2FA(r.Context(), user)
+	// Effektive Rechte für die direkte Login-Antwort berechnen (kein requireUser davor).
+	var customPerms []string
+	if user.Role != model.RoleAdmin && user.CustomRoleID != "" {
+		var perr error
+		if customPerms, perr = s.store.CustomRolePermissions(r.Context(), user.CustomRoleID); perr != nil || customPerms == nil {
+			customPerms = []string{} // fail closed wie requireUser
+		}
+	}
+	user.Permissions = model.EffectivePermissions(user, customPerms)
+	s.writeJSON(w, http.StatusOK, user)
+}
+
+// issueSession erstellt Session-Datensatz und -Cookie.
+func (s *Server) issueSession(w http.ResponseWriter, r *http.Request, user *model.User) error {
 	token := auth.GenerateToken()
 	expires := time.Now().Add(sessionTTL)
 	if err := s.store.CreateSession(r.Context(), auth.HashToken(token), user.ID, expires); err != nil {
-		s.mapStoreErr(w, err)
-		return
+		return err
 	}
 	_ = s.store.UpdateLastLogin(r.Context(), user.ID, time.Now().UTC())
 	http.SetCookie(w, &http.Cookie{
@@ -87,18 +105,15 @@ func (s *Server) startSession(w http.ResponseWriter, r *http.Request, user *mode
 		Secure:   s.cfg.SecureCookie,
 		SameSite: http.SameSiteLaxMode,
 	})
-	user.Require2FA = s.cfg.Require2FA
-	// Effektive Rechte für die direkte Login-Antwort berechnen (kein requireUser davor).
-	var customPerms []string
-	if user.Role != model.RoleAdmin && user.CustomRoleID != "" {
-		var perr error
-		if customPerms, perr = s.store.CustomRolePermissions(r.Context(), user.CustomRoleID); perr != nil || customPerms == nil {
-			customPerms = []string{} // fail closed wie requireUser
-		}
+	action := "Anmeldung"
+	switch user.AuthSource {
+	case model.AuthLDAP:
+		action = "Anmeldung (Verzeichnis)"
+	case model.AuthOIDC:
+		action = "Anmeldung (SSO)"
 	}
-	user.Permissions = model.EffectivePermissions(user, customPerms)
-	s.logAudit(r, user.ID, user.Username, "Anmeldung", http.StatusOK)
-	s.writeJSON(w, http.StatusOK, user)
+	s.logAudit(r, user.ID, user.Username, action, http.StatusOK)
+	return nil
 }
 
 // handleLogout löscht die Session serverseitig und das Cookie clientseitig.
@@ -121,7 +136,7 @@ func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
 // handleMe gibt den angemeldeten Benutzer zurück (inkl. 2FA-Pflicht-Hinweis).
 func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 	u := *userFrom(r.Context())
-	u.Require2FA = s.cfg.Require2FA
+	u.Require2FA = s.needs2FA(r.Context(), &u)
 	s.writeJSON(w, http.StatusOK, &u)
 }
 

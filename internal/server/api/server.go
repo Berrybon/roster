@@ -10,12 +10,14 @@ import (
 	"net/netip"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
 	"github.com/boonkerz/roster/internal/server/config"
+	"github.com/boonkerz/roster/internal/server/extauth"
 	"github.com/boonkerz/roster/internal/server/model"
 	"github.com/boonkerz/roster/internal/server/netguard"
 	"github.com/boonkerz/roster/internal/server/store"
@@ -55,11 +57,14 @@ type Server struct {
 	userLimiter *attemptLimiter // kontoweite Fehlversuche über alle IPs (höhere Grenze)
 	totpSteps   *totpStepGuard  // verhindert die Wiederverwendung von TOTP-Codes
 	releases    *releaseChecker // neuestes GitHub-Release für die Versionsanzeige
+
+	authCfg atomic.Pointer[model.AuthConfig] // Konfiguration der externen Anmeldung (Cache)
+	oidc    *extauth.OIDC                    // OIDC-Anbieter (Discovery-Cache)
 }
 
 // New erstellt den Server und registriert alle Routen.
 func New(st *store.Store, cfg config.Config, log *slog.Logger, webFS fs.FS, version string) *Server {
-	s := &Server{store: st, cfg: cfg, log: log, webFS: webFS, version: version, term: newTermHub(), files: newFileHub(spoolDirFor(cfg.DatabaseURL)), filePool: newFilePool(), limiter: newAttemptLimiter(10, 15*time.Minute, 15*time.Minute), userLimiter: newAttemptLimiter(50, 15*time.Minute, 15*time.Minute), totpSteps: &totpStepGuard{}, releases: newReleaseChecker(), pwSem: make(chan struct{}, 4), fileCaps: newFileCapHub(), responses: make(chan responseJob, 4096), imageVulnKick: make(chan struct{}, 1)}
+	s := &Server{store: st, cfg: cfg, log: log, webFS: webFS, version: version, term: newTermHub(), files: newFileHub(spoolDirFor(cfg.DatabaseURL)), filePool: newFilePool(), limiter: newAttemptLimiter(10, 15*time.Minute, 15*time.Minute), userLimiter: newAttemptLimiter(50, 15*time.Minute, 15*time.Minute), totpSteps: &totpStepGuard{}, releases: newReleaseChecker(), pwSem: make(chan struct{}, 4), fileCaps: newFileCapHub(), responses: make(chan responseJob, 4096), imageVulnKick: make(chan struct{}, 1), oidc: extauth.NewOIDC()}
 	s.router = s.routes()
 	go s.responseWorker()
 	return s
@@ -132,6 +137,9 @@ func (s *Server) routes() http.Handler {
 			r.Post("/auth/login", s.handleLogin)
 			r.Post("/auth/login/totp", s.handleLoginTOTP)
 			r.Post("/auth/logout", s.handleLogout)
+			r.Get("/auth/providers", s.handleAuthProviders)
+			r.Get("/auth/oidc/start", s.handleOIDCStart)
+			r.Get("/auth/oidc/callback", s.handleOIDCCallback)
 
 			// --- Web-API (Session-Cookie) ---
 			r.Group(func(r chi.Router) {
@@ -450,6 +458,9 @@ func (s *Server) routes() http.Handler {
 						r.Get("/users/{id}/scope", s.handleGetUserScope)
 						r.Put("/users/{id}/scope", s.handleSetUserScope)
 						r.Post("/users/{id}/reset-2fa", s.handleAdminReset2FA)
+						r.Get("/settings/auth", s.handleGetAuthConfig)
+						r.Put("/settings/auth", s.handleSetAuthConfig)
+						r.Post("/settings/auth/ldap-test", s.handleTestLDAP)
 						r.Get("/roles", s.handleListRoles)
 						r.Post("/roles", s.handleCreateRole)
 						r.Put("/roles/{id}", s.handleUpdateRole)

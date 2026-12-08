@@ -26,6 +26,7 @@ type AuthSource string
 const (
 	AuthLocal AuthSource = "local"
 	AuthLDAP  AuthSource = "ldap"
+	AuthOIDC  AuthSource = "oidc"
 )
 
 // User ist ein Web-/Admin-Benutzer (lokal oder via LDAP).

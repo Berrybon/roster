@@ -29,6 +29,7 @@ var secretColumns = []struct{ table, key, col string }{
 	{"proxmox_hosts", "id", "token_secret"},
 	{"alert_channels", "id", "config"},
 	{"alert_config", "CAST(id AS TEXT)", "smtp_pass"},
+	{"auth_config", "CAST(id AS TEXT)", "config"},
 }
 
 // EncryptExistingSecrets prüft zuerst, dass vorhandene verschlüsselte Werte mit dem

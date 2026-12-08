@@ -5,6 +5,7 @@ import { useI18n } from "../i18n";
 import { TRIGGER_LABEL } from "../components/SecuritySection";
 import { BlockDurationSelect } from "../components/IncidentActions";
 import { useAuth } from "../auth";
+import { ExternalAuthSettings } from "../components/ExternalAuthSettings";
 import type { AlertChannel, AlertProvider, AlertsResponse, AuditEntry, ChannelScope, ClientTree, CustomField, CustomFieldType, CustomRole, DeployPackage, Device, EnrollmentToken, GeneralSettings, MaintenanceWindow, ProxmoxGuest, ProxmoxHost, ReportSchedule, User, SecuritySettings, IncidentKindInfo, ThreatStatus } from "../types";
 
 // SettingsArea sind die Bereiche der (nach Themen gegliederten) Einstellungen.
@@ -17,7 +18,7 @@ function useSettingsAreas() {
     { key: "general" as const, label: t("Allgemein"), adminOnly: false,
       render: () => <Timezone /> },
     { key: "users" as const, label: t("Benutzer & Rollen"), adminOnly: true,
-      render: () => <><Users /><Roles /><Tokens /></> },
+      render: () => <><Users /><ExternalAuthSettings /><Roles /><Tokens /></> },
     { key: "notify" as const, label: t("Benachrichtigungen"), adminOnly: false,
       render: () => <><Alerts /><EolSettings /><Reports /></> },
     { key: "devices" as const, label: t("Geräte-Verwaltung"), adminOnly: false,
@@ -1302,15 +1303,13 @@ function Users() {
               <td>{u.username}</td>
               <td className="muted">{u.email || "—"}</td>
               <td>
-                {u.auth_source === "local"
-                  ? <select value={encode(u)} onChange={(e) => setUserRole.mutate({ id: u.id, sel: e.target.value })}>{roleOptions}</select>
-                  : u.role}
+                <select value={encode(u)} onChange={(e) => setUserRole.mutate({ id: u.id, sel: e.target.value })}>{roleOptions}</select>
               </td>
               <td>{u.totp_enabled ? <span className="badge badge-online">{t("aktiv")}</span> : <span className="muted small">—</span>}</td>
-              <td className="muted">{u.auth_source}</td>
+              <td className="muted">{u.auth_source === "ldap" ? t("Verzeichnis") : u.auth_source === "oidc" ? "SSO" : t("lokal")}</td>
               <td className="muted">{u.last_login ? new Date(u.last_login).toLocaleString() : "—"}</td>
               <td>
-                {u.auth_source === "local" && u.role !== "admin" && (
+                {u.role !== "admin" && (
                   <button className="btn ghost sm" onClick={() => setScopeUser(u)}>{t("Bereich")}</button>
                 )}
                 {u.totp_enabled && (
