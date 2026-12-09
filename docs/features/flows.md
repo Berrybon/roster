@@ -31,6 +31,7 @@ are `{{param.FROM}}`.
 | **Replace text** | Literal or regular expression (`$1` …), optionally only in lines containing a text (e.g. `image:`). A backup `<file>.roster-bak-<run>` is written per file first. Without matches the flow ends here without error (device already switched), unless "Continue even if nothing was replaced" is set. | shows the diff, changes nothing |
 | **Read value** | Reads a value from YAML/JSON (path like `services.php-fpm.image`, `"a.b"` for dots in names, number = list index) or a key from a `.env`. *Part* extracts the tag (`…:2.4.0` → `2.4.0`, no tag `latest`) or the repository from an image reference. Result: `{{steps.ID.value}}`. | runs |
 | **Edit YAML** | Edits YAML precisely, comments, quotes and indentation stay: `set path = value`, `append path = item` (only if new), `ensure path = value` (only if missing), `delete path [= list item]`. Missing parts are created. `{a,b,c}` in the path applies to several entries, `{{value.repo}}`/`{{value.tag}}`/`{{value.suffix}}`/`{{value}}` in the value stand for the current value (`suffix` = a variant like `_tp` from `2.4.0_tp`). Backup and diff as with *Replace text*; without changes the flow ends. | shows the diff |
+| **.env file** | Creates a `.env` or maintains keys in it; comments, order and other keys stay. *Set* always writes, *Only if missing* only when the key is missing or empty — for generated secrets that should stay the same on the next run —, *Remove* deletes keys. A relative path (default `.env`) sits next to the previous block's files, i.e. per Compose project; the flow then continues with the same projects. Values with `$`, spaces and the like are quoted so compose reads them unchanged. New files get `0600`. Backup, diff and rollback as with *Replace text*. | shows the diff, secrets as `••••` |
 | **Docker Compose** | `pull`, `up -d`, `restart`, `down` – for the projects found (affected services only) or a directory; `docker compose` with fallback to `docker-compose`. | shows the commands |
 | **Command / script** | Own command or a library script; exit ≠ 0 = failure. | not executed |
 | **Query API** | HTTP request with headers/body; a JSON path yields a value (`{{steps.api.value}}`). | GET/HEAD only |
@@ -53,6 +54,15 @@ with a message per operation. It uses the same code as the agent; nothing is sav
 **Placeholders:** `{{param.NAME}}`, `{{steps.ID.value}}`, `{{steps.ID.out}}` (command output),
 `{{steps.ID.json.path.0.field}}`, `{{steps.ID.files}}` and the device fields `{{agent.field}}`,
 `{{client.field}}`, `{{site.field}}`.
+
+**Generators:** In every block `{{random}}`/`{{random:24}}` (letters and digits, default 32),
+`{{random_hex:64}}`, `{{random_base64:32}}` (N random bytes, e.g. Laravel
+`APP_KEY=base64:{{random_base64:32}}`) and `{{uuid}}` produce random values; `{{sha256:text}}`,
+`{{sha1:text}}`, `{{md5:text}}` and `{{base64:text}}` convert, `{{bcrypt:password}}` and
+`{{htpasswd:user:password}}` (basic auth for Traefik/nginx) hash. Placeholders can be nested:
+`{{bcrypt:{{param.ADMIN_PASSWORD}}}}`. Generated values are not stored in the result; in the `.env`
+preview they — like every key containing PASSWORD, SECRET, KEY, TOKEN … — are shown as `••••`.
+In other blocks (e.g. *Replace text*) the diff shows the value.
 
 ## Running: preview → test server → rollout
 

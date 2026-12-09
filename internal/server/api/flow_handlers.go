@@ -83,6 +83,21 @@ func validateFlowRequest(req flowRequest) error {
 			if str("url") == "" {
 				return fmt.Errorf("%s: URL fehlt", name)
 			}
+		case "env":
+			if str("set") == "" && str("defaults") == "" && str("remove") == "" {
+				return fmt.Errorf("%s: Schlüssel unter „Setzen“, „Nur wenn fehlt“ oder „Entfernen“ angeben", name)
+			}
+			for _, f := range []string{"set", "defaults"} {
+				for i, l := range strings.Split(str(f), "\n") {
+					l = strings.TrimSpace(l)
+					if l == "" || strings.HasPrefix(l, "#") {
+						continue
+					}
+					if k, _, ok := strings.Cut(l, "="); !ok || !envKeyRe.MatchString(strings.TrimSpace(strings.TrimPrefix(k, "export "))) {
+						return fmt.Errorf("%s: Zeile %d: KEY=WERT erwartet", name, i+1)
+					}
+				}
+			}
 		case "read_value":
 			if str("path") == "" {
 				return fmt.Errorf("%s: Pfad fehlt", name)
@@ -438,6 +453,8 @@ func (s *Server) flowRunInScope(w http.ResponseWriter, r *http.Request) (*model.
 	}
 	return run, true
 }
+
+var envKeyRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.\-]*$`)
 
 func (s *Server) handleGetFlowRun(w http.ResponseWriter, r *http.Request) {
 	run, ok := s.flowRunInScope(w, r)

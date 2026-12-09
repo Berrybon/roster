@@ -8,6 +8,8 @@ All notable changes to Roster are documented here. The format follows
 
 ### Added
 
+- **Flows: ".env file" block and generators**: create a `.env` or set individual keys, only-if-missing (for secrets that stay the same on later runs) or remove them – comments and order stay, values are quoted compose-safe, new files `0600`, backup/diff/rollback. New placeholders in every block: `{{random:32}}`, `{{random_hex:64}}`, `{{random_base64:32}}`, `{{uuid}}`, `{{sha256:…}}`, `{{sha1:…}}`, `{{md5:…}}`, `{{base64:…}}`, `{{bcrypt:…}}`, `{{htpasswd:user:password}}`; secrets appear as `••••` in the preview.
+
 - **Keep third-party applications up to date (Windows)**: the agent reports outdated applications via winget and Chocolatey (Chrome, Firefox, 7-Zip …). New view Patches → Applications with update per device or everywhere, a list on the device under Patches, and a daily automation with an allow list and exclusions (`*` wildcard).
 
 - **Commands expire and can be retried**: commands that are not picked up become "not delivered" after a deadline and never run (reboot/control 1 h, queries 15 min, scripts/updates/installs 72 h); without a result after delivery they become "no response". Previously such commands stayed "waiting"/"running" forever, and a reboot could fire days later. Scripts, updates, installs, reboot and scans can be queued again with "Run again" in the command list.

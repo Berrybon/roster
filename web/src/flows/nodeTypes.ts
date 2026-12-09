@@ -133,6 +133,18 @@ export const NODE_TYPES: NodeTypeDef[] = [
     ],
   },
   {
+    type: "env", label: ".env-Datei", icon: "🔑", prefix: "env",
+    help: "Legt eine .env an (z. B. für docker compose) oder pflegt einzelne Schlüssel darin; Kommentare und andere Schlüssel bleiben. „Nur wenn fehlt“ ist für erzeugte Geheimnisse gedacht: Sie entstehen einmal und bleiben bei jedem weiteren Lauf gleich. Generatoren in jedem Baustein: {{random:32}}, {{random_hex:64}}, {{random_base64:32}}, {{uuid}}, {{sha256:text}}, {{md5:text}}, {{base64:text}}, {{bcrypt:passwort}}, {{htpasswd:benutzer:passwort}}. Erzeugte und geheim klingende Werte (PASSWORD, SECRET, KEY …) stehen in Vorschau und Ergebnis nur als ••••. Werte mit $ oder Leerzeichen werden so gequotet, dass compose sie unverändert liest. Backup, Diff und Rückrollen wie bei „Text ersetzen“.",
+    defaults: { path: ".env", defaults: "APP_SECRET={{random_hex:64}}\nDB_PASSWORD={{random:32}}" },
+    fields: [
+      { key: "path", label: "Datei (relativ = neben den Dateien des vorigen Bausteins)", kind: "text", placeholder: ".env" },
+      { key: "set", label: "Setzen – KEY=WERT je Zeile, immer", kind: "textarea", placeholder: "APP_URL=https://{{param.DOMAIN}}" },
+      { key: "defaults", label: "Nur wenn fehlt – KEY=WERT je Zeile", kind: "textarea", placeholder: "APP_KEY=base64:{{random_base64:32}}" },
+      { key: "remove", label: "Entfernen – Schlüssel je Zeile", kind: "textarea" },
+      { key: "mode", label: "Rechte einer neuen Datei", kind: "text", placeholder: "0600" },
+    ],
+  },
+  {
     type: "fs", label: "Dateisystem", icon: "📁", prefix: "fs",
     help: "Verzeichnisse und Dateien anlegen, Rechte und Besitzer setzen – nur wenn nötig. Eine Operation je Zeile: mkdir pfad [mode=0775] [owner=33:33] · chmod pfad 0775 · chown pfad benutzer:gruppe · file pfad = \"inhalt\" (nur wenn fehlt). Beim Zurückrollen werden neu angelegte (leere) Verzeichnisse und Dateien entfernt und Rechte/Besitzer wiederhergestellt.",
     defaults: { ops: "mkdir /data/volumes/{{param.VOLUME}} mode=0775" },
@@ -222,6 +234,7 @@ export function nodeSummary(type: string, c: Record<string, unknown>): string {
     case "notify": return s("subject") || s("message").split("\n")[0];
     case "read_value": return `${s("path")}${c.extract && c.extract !== "none" ? ` → ${s("extract")}` : ""}`;
     case "yaml": return s("ops").split("\n")[0];
+    case "env": return `${s("path") || ".env"}: ${[...s("set").split("\n"), ...s("defaults").split("\n")].map((l) => l.split("=")[0].trim()).filter(Boolean).join(", ")}`;
     case "rollback": return c.compose_up ? "Dateien + up -d" : "Dateien";
   }
   return "";

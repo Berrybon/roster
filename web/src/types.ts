@@ -1111,7 +1111,7 @@ export interface DashWidget {
 export type DashWidth = 1 | 2 | 3 | 4;
 
 // --- Abläufe (Flow-Designer) ---
-export type FlowNodeType = "find_files" | "replace" | "compose" | "command" | "http" | "check" | "rollback" | "wait" | "read_value" | "yaml" | "fs" | "container_exec" | "db_backup" | "docker_prune" | "notify";
+export type FlowNodeType = "find_files" | "replace" | "compose" | "command" | "http" | "check" | "rollback" | "wait" | "read_value" | "yaml" | "env" | "fs" | "container_exec" | "db_backup" | "docker_prune" | "notify";
 export interface FlowNodeDef {
   id: string;
   type: FlowNodeType;
