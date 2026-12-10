@@ -67,6 +67,7 @@ export function baseDeviceColumns(t: Tr): DevColumn[] {
     { key: "os_build", label: t("OS-Build"), render: (d) => <td className="muted mono">{d.os_build || d.os_codename || "—"}</td> },
     { key: "eol", label: t("Support-Ende"), render: (d) => <td><EolBadge status={d.eol_status} date={d.eol_date} /></td> },
     { key: "asset_tag", label: t("Inventarnummer"), render: (d) => <td className="mono">{d.asset_tag ? <CopyText value={d.asset_tag} /> : "—"}</td> },
+    { key: "todos", label: t("To-dos"), render: (d) => <td>{d.todos_open ? <span className="badge badge-warn">{d.todos_open}</span> : <span className="muted">—</span>}</td> },
     { key: "policies", label: t("Richtlinien"), render: (d) => <td className="muted">{(d.policies ?? []).map((p) => p.name).join(", ") || "—"}</td> },
     { key: "warranty", label: t("Garantie"), render: (d) => <td><WarrantyBadge status={d.warranty_status} date={d.warranty_end} /></td> },
     { key: "compliance", label: t("Compliance"), render: (d, ctx) => jumpCell(d, ctx, "compliance", ctx.t("Zur Compliance springen"), d.compliance_score === undefined || d.compliance_score === null ? dash : <span className={`badge ${d.compliance_score >= 90 ? "badge-online" : d.compliance_score >= 70 ? "badge-warn" : "badge-offline"}`}>{d.compliance_score}%</span>) },

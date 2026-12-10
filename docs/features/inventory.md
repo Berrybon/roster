@@ -81,10 +81,20 @@ serial,asset tag,purchase date,warranty end,supplier
 5CG1234XYZ,INV-0816,2023-01-10,2026-12-31,Bechtle
 ```
 
+## To-dos on devices
+
+If something still needs doing on a device, note it at the top of the device overview under
+**To-dos** with **+ To-do**: a note (multi-line, Ctrl+Enter saves) and an optional due date.
+The list is shared by everyone with access to the device and shows who created an entry and
+who ticked it off; done entries can be shown and reopened. The *Summary* tab shows the number
+of open entries, the device list has a **To-dos** column, and on the [dashboard](dashboard.md)
+the **To-dos** tile (via *+ Chart*) collects all open entries – overdue in red. Roles that may
+operate devices can add and tick entries; read-only roles see the list.
+
 ## Choosing the list columns
 
 The **Columns** button above the device list opens a picker: tick or untick the built-in
-columns (company, site, policies, vendor, model, serial, public IP, MAC, … on top of the defaults)
+columns (company, site, policies, to-dos, vendor, model, serial, public IP, MAC, … on top of the defaults)
 and add **one column per custom field** — a field that a check fills with, say, a Docker
 image version shows up right in the list and refreshes with it. Link fields render as
 links, lists are joined with commas, checkboxes as yes/no.

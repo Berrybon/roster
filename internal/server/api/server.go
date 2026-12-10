@@ -196,6 +196,8 @@ func (s *Server) routes() http.Handler {
 						r.Get("/app-updates", s.handleListAppUpdates)
 						r.Get("/app-updates/devices", s.handleAppUpdateDevices)
 						r.Get("/devices/{id}/app-updates", s.handleDeviceAppUpdates)
+						r.Get("/todos", s.handleListTodos)
+						r.Get("/devices/{id}/todos", s.handleDeviceTodos)
 						r.Get("/licenses/preview", s.handleLicensePreview)
 						r.Get("/licenses/{id}/devices", s.handleLicenseDevices)
 						r.Get("/devices/{id}", s.handleGetDevice)
@@ -294,6 +296,9 @@ func (s *Server) routes() http.Handler {
 					r.Group(func(r chi.Router) {
 						r.Use(s.requirePerm(model.PermDevicesOperate))
 						r.Put("/devices/{id}/notes", s.handleSetDeviceNotes)
+						r.Post("/devices/{id}/todos", s.handleCreateTodo)
+						r.Patch("/todos/{id}", s.handleUpdateTodo)
+						r.Delete("/todos/{id}", s.handleDeleteTodo)
 						r.Post("/commands/{id}/retry", s.handleRetryCommand)
 						r.Post("/app-updates/install", s.handleInstallAppUpdates)
 						r.Put("/devices/{id}/lifecycle", s.handleSetDeviceLifecycle)

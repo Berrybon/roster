@@ -162,6 +162,8 @@ type Device struct {
 
 	// Zugewiesene Richtlinien (direkt, über Standort oder Kunde).
 	Policies []DevicePolicy `json:"policies,omitempty"`
+	// Offene Einträge der Geräte-Merkliste (To-dos).
+	TodosOpen int `json:"todos_open,omitempty"`
 
 	CheckResults []CheckResult `json:"check_results,omitempty"`
 	TaskResults  []TaskResult  `json:"task_results,omitempty"`
@@ -1252,4 +1254,17 @@ type DevicePolicy struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
 	Via  string `json:"via"` // device | site | client
+}
+
+// DeviceTodo ist ein Eintrag der Geräte-Merkliste.
+type DeviceTodo struct {
+	ID        string     `json:"id"`
+	DeviceID  string     `json:"device_id"`
+	Hostname  string     `json:"hostname,omitempty"`
+	Note      string     `json:"note"`
+	DueDate   string     `json:"due_date,omitempty"`
+	CreatedBy string     `json:"created_by,omitempty"`
+	CreatedAt time.Time  `json:"created_at"`
+	DoneAt    *time.Time `json:"done_at,omitempty"`
+	DoneBy    string     `json:"done_by,omitempty"`
 }

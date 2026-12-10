@@ -6,6 +6,10 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **To-dos on devices**: on a device's summary you can note tasks with a note and optional due date, tick them off and reopen them; the list is shared by the team and shows who created or completed what. The new "To-dos" dashboard tile lists open entries (overdue in red), and the device list has a "To-dos" column.
+
 ## [0.35.0] - 2026-12-10
 
 ### Added

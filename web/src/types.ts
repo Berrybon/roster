@@ -877,6 +877,7 @@ export interface Device {
   assigned_checks?: number;
   assigned_tasks?: number;
   policies?: DevicePolicy[];
+  todos_open?: number;
   check_results?: CheckResult[];
   task_results?: TaskResult[];
   commands?: Command[];
@@ -1093,7 +1094,7 @@ export interface DeviceEOL {
 }
 
 // --- Dashboard-Diagramme (konfigurierbar, im Benutzerkonto gespeichert) ---
-export type StatSourceKind = "summary" | "check" | "field" | "events";
+export type StatSourceKind = "summary" | "check" | "field" | "events" | "todos";
 export interface StatSource { id: string; name: string; type?: string }
 export interface StatSources { summary: string[]; checks: StatSource[]; fields: StatSource[] }
 export interface StatPoint { ts: number; label: string; value: number }
@@ -1183,4 +1184,16 @@ export interface DevicePolicy {
   id: string;
   name: string;
   via: "device" | "site" | "client";
+}
+
+export interface DeviceTodo {
+  id: string;
+  device_id: string;
+  hostname?: string;
+  note: string;
+  due_date?: string;
+  created_by?: string;
+  created_at: string;
+  done_at?: string;
+  done_by?: string;
 }

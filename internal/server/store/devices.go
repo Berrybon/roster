@@ -237,6 +237,9 @@ func (s *Store) ListDevices(ctx context.Context, allowed map[string]bool) ([]mod
 	if err := s.attachPolicies(ctx, out); err != nil {
 		return nil, err
 	}
+	if err := s.attachTodoCounts(ctx, out); err != nil {
+		return nil, err
+	}
 	for i := range out {
 		ifaces, err := s.interfacesFor(ctx, out[i].ID)
 		if err != nil {
@@ -292,6 +295,9 @@ func (s *Store) SearchDevices(ctx context.Context, q string) ([]model.Device, er
 		return nil, err
 	}
 	if err := s.attachPolicies(ctx, out); err != nil {
+		return nil, err
+	}
+	if err := s.attachTodoCounts(ctx, out); err != nil {
 		return nil, err
 	}
 	for i := range out {
@@ -388,7 +394,10 @@ func (s *Store) GetDevice(ctx context.Context, id string) (*model.Device, error)
 		if err := s.attachPolicies(ctx, one); err != nil {
 			return nil, err
 		}
-		d.Policies = one[0].Policies
+		if err := s.attachTodoCounts(ctx, one); err != nil {
+			return nil, err
+		}
+		d.Policies, d.TodosOpen = one[0].Policies, one[0].TodosOpen
 	}
 	if bundle, err := s.EffectivePolicy(ctx, id); err == nil && bundle != nil {
 		d.AssignedChecks = len(bundle.Checks)

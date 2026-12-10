@@ -88,10 +88,21 @@ Seriennummer;Inventarnummer;Kaufdatum;Garantie bis;Lieferant
 5CG1234XYZ;INV-0816;10.01.2023;31.12.2026;Bechtle
 ```
 
+## To-dos an Geräten
+
+Gibt es an einem Gerät noch etwas zu tun, merkst du es dir in der Geräteübersicht ganz oben
+unter **To-dos** mit **+ To-do**: eine Notiz (mehrzeilig, Strg+Enter speichert) und optional
+ein Fälligkeitsdatum. Die Liste ist gemeinsam für alle mit Zugriff auf das Gerät und zeigt,
+wer einen Eintrag angelegt und wer ihn abgehakt hat; erledigte lassen sich einblenden und
+wieder öffnen. Der Reiter *Übersicht* zeigt die Zahl offener Einträge, die Geräteliste hat
+dafür die Spalte **To-dos**, und auf der [Übersicht](dashboard.md) sammelt die Kachel
+**To-dos** (über *+ Diagramm*) alle offenen Einträge – überfällige rot. Anlegen und abhaken
+dürfen Rollen, die Geräte bedienen; reine Leserollen sehen die Liste.
+
 ## Spalten der Liste wählen
 
 Der Button **Spalten** über der Geräteliste öffnet eine Auswahl: Hake die eingebauten Spalten
-an oder ab (Firma, Standort, Richtlinien, Hersteller, Modell, Seriennummer, öffentliche IP, MAC, …
+an oder ab (Firma, Standort, Richtlinien, To-dos, Hersteller, Modell, Seriennummer, öffentliche IP, MAC, …
 zusätzlich zu den Standardspalten) und ergänze **je eine Spalte pro benutzerdefiniertem
 Feld** – ein Feld, das ein Check etwa mit einer Docker-Image-Version befüllt, erscheint direkt
 in der Liste und aktualisiert sich mit ihr. Link-Felder werden als Links dargestellt, Listen

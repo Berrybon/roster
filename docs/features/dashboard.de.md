@@ -19,6 +19,7 @@ Zeitraum:
 | **Check** | ein Richtlinien-Check über alle Geräte: wie viele bestehen, warnen, fehlschlagen |
 | **Feld** | ein benutzerdefiniertes Gerätefeld: wie viele Geräte jeden Wert tragen – z. B. die Docker-Image-Versionen, die ein Collector-Task schreibt, siehe [Inventar → Benutzerdefinierte Felder](inventory.md#benutzerdefinierte-felder). Listenfelder zählen jeden Eintrag |
 | **Status-Wechsel** | die Liste der letzten Status-Übergänge von Checks (keine Darstellung zu wählen) |
+| **To-dos** | die offenen [To-dos der Geräte](inventory.md#to-dos-an-geraten), fällige zuerst, überfällige rot; abhaken direkt in der Kachel |
 
 Darstellungen:
 

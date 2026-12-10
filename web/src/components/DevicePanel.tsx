@@ -12,6 +12,7 @@ import { DeviceTerminal } from "./DeviceTerminal";
 import { DeviceRemote } from "./DeviceRemote";
 import { CustomFieldsEditor } from "./CustomFieldsEditor";
 import { LifecycleEditor } from "./LifecycleEditor";
+import { DeviceTodos } from "./DeviceTodos";
 import { TreeSizePanel } from "./TreeSizePanel";
 import { ServicesProcesses } from "./ServicesProcesses";
 import { FileBrowser } from "./FileBrowser";
@@ -199,6 +200,7 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
       {k === "checks" && (device.checks_total ?? 0) > 0 && <span className="tab-badge"><HealthBadge total={device.checks_total} failing={device.checks_failing} /></span>}
       {k === "tasks" && (device.tasks_total ?? 0) > 0 && <span className="tab-badge"><TaskHealthBadge total={device.tasks_total} failing={device.tasks_failing} /></span>}
       {k === "updates" && <span className="tab-badge"><UpdatesBadge count={device.updates_count} security={device.security_updates_count} /></span>}
+      {k === "summary" && (device.todos_open ?? 0) > 0 && <span className="tab-count" title={t("Offene To-dos")}>{device.todos_open}</span>}
       {k === "software" && <span className="tab-count">{(device.software ?? []).length}</span>}
       {k === "fim" && (device.fim_open ?? 0) > 0 && <span className="tab-count tab-count-bad">{device.fim_open}</span>}
       {k === "incidents" && (device.incidents_open ?? 0) > 0 && <span className="tab-count tab-count-bad">{device.incidents_open}</span>}
@@ -271,6 +273,7 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
 
       <div className="panel-body">
         {tab === "summary" && (<>
+          <DeviceTodos deviceId={device.id} canOperate={canOperate} />
           <div className="grid-2">
             <section className="card">
               <h2>{t("Hardware")}</h2>

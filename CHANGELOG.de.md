@@ -6,6 +6,10 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- **To-dos an Geräten**: Im Gerät lassen sich auf der Übersicht Aufgaben mit Notiz und optionaler Fälligkeit merken, abhaken und wieder öffnen; die Liste ist gemeinsam fürs Team und zeigt, wer was angelegt bzw. erledigt hat. Offene Einträge zeigt die neue Übersichts-Kachel „To-dos“ (überfällige rot), die Geräteliste hat die Spalte „To-dos“.
+
 ## [0.35.0] - 2026-12-10
 
 ### Hinzugefügt
