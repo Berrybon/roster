@@ -82,6 +82,16 @@ func (s *Server) handleBulkInstallPackage(w http.ResponseWriter, r *http.Request
 		"winget": pkg.Winget, "choco": pkg.Choco, "apt": pkg.Apt, "dnf": pkg.Dnf, "brew": pkg.Brew, "pacman": pkg.Pacman, "apk": pkg.Apk,
 	}
 	label := "Installieren: " + pkg.Name
+	switch req.PackageMode {
+	case "", "install":
+		payload["mode"] = "install"
+	case "update":
+		payload["mode"] = "update"
+		label = "Aktualisieren: " + pkg.Name
+	default:
+		s.writeErr(w, http.StatusBadRequest, "package_mode: install oder update")
+		return
+	}
 	queued := 0
 	for _, dev := range ids {
 		if _, err := s.queueCommand(r.Context(), dev, "install_package", label, payload); err == nil {

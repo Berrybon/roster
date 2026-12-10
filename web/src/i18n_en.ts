@@ -1788,6 +1788,9 @@ export const EN: Record<string, string> = {
   "Gespeicherten Stand als roster-flow-Datei (JSON) herunterladen": "Download the saved state as roster-flow file (JSON)",
   // --- Abläufe: Werte lesen / YAML (0.23.0) ---
   "Wert lesen": "Read value",
+  "Software installieren / aktualisieren": "Install / update software",
+  "Nur Geräte ohne das Paket bekommen es; vorhandene Installationen bleiben unverändert.": "Only devices without the package get it; existing installations stay unchanged.",
+  "Aktualisiert vorhandene Installationen. Vorsicht bei Treiberpaketen (z. B. virtio-win): Das Installationsprogramm kann den Netzwerktreiber entfernen, bevor der neue läuft – erst an einem Gerät testen.": "Updates existing installations. Careful with driver packages (e.g. virtio-win): the installer may remove the network driver before the new one runs – test on one device first.",
   "To-dos": "To-dos",
   "To-do": "To-do",
   "Offene To-dos": "Open to-dos",

@@ -121,8 +121,15 @@ die globalen Alarmkanäle (Kanäle ohne Zuordnung). `roster_license_seats` und
 
 ## Softwareverteilung
 
-Pflege einen Katalog verteilbarer Pakete (winget / choco / apt / dnf / brew) und rolle eines davon
-in einer Aktion auf ein **Gerät, eine Firma, einen Standort oder ein Tag** aus.
+Pflege einen Katalog verteilbarer Pakete (winget / choco / apt / dnf / pacman / apk / brew) und
+rolle eines davon in einer Aktion auf ein **Gerät, eine Firma, einen Standort oder ein Tag** aus
+(*Sammelaktion → Software installieren / aktualisieren*):
+
+- **Installieren** bringt das Paket nur auf Geräte, die es noch nicht haben. Ein vorhandenes
+  Paket bleibt unverändert – auch wenn es eine neuere Version gibt.
+- **Aktualisieren** hebt vorhandene Installationen auf die neueste Version. Vorsicht bei
+  Treiberpaketen wie den Proxmox-Gasttreibern (virtio-win): Deren Installationsprogramm kann
+  den Netzwerktreiber entfernen, bevor der neue läuft. Erst an einem Gerät testen.
 
 ## Sammelaktionen
 

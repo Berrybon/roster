@@ -9,11 +9,12 @@ import (
 )
 
 type bulkRequest struct {
-	TargetType string   `json:"target_type"` // device | devices | site | client | group | all
-	TargetID   string   `json:"target_id"`
-	DeviceIDs  []string `json:"device_ids"` // nur bei devices: Auswahl aus der Geräteliste
-	ScriptID   string   `json:"script_id"`  // nur bei run-script
-	PackageID  string   `json:"package_id"` // nur bei install-package
+	TargetType  string   `json:"target_type"` // device | devices | site | client | group | all
+	TargetID    string   `json:"target_id"`
+	DeviceIDs   []string `json:"device_ids"`   // nur bei devices: Auswahl aus der Geräteliste
+	ScriptID    string   `json:"script_id"`    // nur bei run-script
+	PackageID   string   `json:"package_id"`   // nur bei install-package
+	PackageMode string   `json:"package_mode"` // nur bei install-package: install (Standard) | update
 	// Nur bei install-updates: Auswahl wie am Einzelgerät (genehmigte / nur Sicherheit /
 	// apt-Strategie). Ohne Angaben: alle Updates, apt full-upgrade (wie bisher).
 	Approved     bool   `json:"approved"`

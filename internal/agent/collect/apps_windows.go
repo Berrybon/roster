@@ -129,3 +129,16 @@ func UpgradeApps(ctx context.Context, apps []shared.AppUpdate) (int, string) {
 	}
 	return exit, capOutput(b.String())
 }
+
+// pkgExe findet einen Paketmanager auch dort, wo er nicht im PATH des Dienstes liegt
+// (winget unter SYSTEM, choco nach frischer Installation). "" = nicht vorhanden.
+func pkgExe(name string) string {
+	switch name {
+	case "winget":
+		return wingetExe()
+	case "choco":
+		return chocoExe()
+	}
+	p, _ := exec.LookPath(name)
+	return p
+}

@@ -118,8 +118,15 @@ global alert channels (channels without an assignment). `roster_license_seats` a
 
 ## Software distribution
 
-Maintain a catalog of deployable packages (winget / choco / apt / dnf / brew) and roll one
-out to a **device, company, site or tag** in one action.
+Maintain a catalog of deployable packages (winget / choco / apt / dnf / pacman / apk / brew) and
+roll one out to a **device, company, site or tag** in one action
+(*Bulk action → Install / update software*):
+
+- **Install** only puts the package on devices that don't have it yet. An existing package
+  stays unchanged – even if a newer version is available.
+- **Update** brings existing installations to the latest version. Careful with driver packages
+  such as the Proxmox guest drivers (virtio-win): their installer may remove the network driver
+  before the new one runs. Test on one device first.
 
 ## Bulk actions
 

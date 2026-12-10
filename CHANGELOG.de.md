@@ -12,6 +12,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ### Behoben
 
+- **Softwareverteilung aktualisierte vorhandene Pakete ungefragt**: „Installieren“ ließ winget (und apt) ein schon installiertes Paket auf die neueste Version heben – beim Proxmox-Treiberpaket fiel dabei der Netzwerktreiber weg. Installieren lässt vorhandene Pakete jetzt unverändert; zum Aktualisieren gibt es die eigene Aktion **Aktualisieren** (mit Hinweis für Treiberpakete). winget und Chocolatey werden auch gefunden, wenn sie nicht im PATH des Dienstes liegen, und pacman-/apk-Kennungen kommen beim Agent an. Danke an Mega2945 (#20).
+
 - **Falscher Sicherheitsvorfall „Administratorkonten geändert“ auf deutschen Windows-Servern**: Der Agent las `net localgroup` im OEM-Zeichensatz; Gruppen mit Umlaut (z. B. „Domänen-Admins“) erschienen dadurch nach dem Speichern des Vergleichsstands als entfernt und neu hinzugefügt. Die Ausgabe wird jetzt richtig dekodiert, und alte Vergleichsstände lösen keinen weiteren Fehlalarm aus. Danke an Mega2945 (#20).
 
 - **Schwachstellen auf Debian/Ubuntu-Servern zu hoch gezählt**: Server wurden gegen „Debian“ bzw. „Ubuntu“ ohne Release abgeglichen – ein Paket galt dann als verwundbar, sobald irgendein Release betroffen war, und „Behoben in“ stammte aus einem fremden Release (z. B. `~deb12` auf Debian 13). Jetzt mit Release (`Debian:13`, `Ubuntu:24.04`) wie schon bei Container-Images; die Zahlen korrigieren sich mit dem nächsten Scan. Danke an Mega2945 (#20).

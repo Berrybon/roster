@@ -522,12 +522,13 @@ func (p *program) runPolicy(ctx context.Context) {
 			continue
 		case "install_package":
 			ids := map[string]string{}
-			for _, k := range []string{"winget", "choco", "apt", "dnf", "brew"} {
+			for _, k := range []string{"winget", "choco", "apt", "dnf", "brew", "pacman", "apk"} {
 				if v, ok := cmd.Payload[k].(string); ok {
 					ids[k] = v
 				}
 			}
-			go p.installPackage(ctx, cmd.ID, ids)
+			mode, _ := cmd.Payload["mode"].(string)
+			go p.installPackage(ctx, cmd.ID, ids, mode)
 			p.log.Info("software-installation gestartet", "command", cmd.ID)
 			continue
 		case "update_apps":
@@ -1018,8 +1019,8 @@ func (p *program) snmpQuery(ctx context.Context, cmdID, ip, community string) {
 }
 
 // installPackage installiert ein Paket über den Paketmanager und meldet das Ergebnis.
-func (p *program) installPackage(ctx context.Context, cmdID string, ids map[string]string) {
-	exit, output := collect.InstallPackage(ctx, ids)
+func (p *program) installPackage(ctx context.Context, cmdID string, ids map[string]string, mode string) {
+	exit, output := collect.InstallPackage(ctx, ids, mode)
 	p.mu.Lock()
 	p.pendingCmdResults = append(p.pendingCmdResults, shared.CommandResult{
 		CommandID: cmdID, ExitCode: exit, Output: output, RanAt: time.Now().UTC(),

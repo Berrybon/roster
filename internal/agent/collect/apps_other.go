@@ -4,6 +4,7 @@ package collect
 
 import (
 	"context"
+	"os/exec"
 
 	"github.com/boonkerz/roster/internal/shared"
 )
@@ -14,4 +15,10 @@ func appUpdateList(context.Context) ([]shared.AppUpdate, bool) { return nil, fal
 
 func UpgradeApps(context.Context, []shared.AppUpdate) (int, string) {
 	return -1, "Programm-Updates gibt es nur unter Windows (winget/Chocolatey)"
+}
+
+// pkgExe findet einen Paketmanager im PATH. "" = nicht vorhanden.
+func pkgExe(name string) string {
+	p, _ := exec.LookPath(name)
+	return p
 }
