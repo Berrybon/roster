@@ -8,6 +8,8 @@ All notable changes to Roster are documented here. The format follows
 
 ### Added
 
+- **Create a package from the software list**: "📦 As package" in a device's software list creates a distributable package – on Windows the agent looks up the winget or Chocolatey ID, on Linux/macOS the package name is used. Thanks to Mega2945 (#20).
+
 - **To-dos on devices**: on a device's summary you can note tasks with a note and optional due date, tick them off and reopen them; the list is shared by the team and shows who created or completed what. The new "To-dos" dashboard tile lists open entries (overdue in red), and the device list has a "To-dos" column.
 
 ### Fixed

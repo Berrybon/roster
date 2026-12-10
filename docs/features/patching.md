@@ -128,6 +128,12 @@ roll one out to a **device, company, site or tag** in one action
   such as the Proxmox guest drivers (virtio-win): their installer may remove the network driver
   before the new one runs. Test on one device first.
 
+**Create a package from the software list:** on a device's *Software* tab, **📦 As package**
+turns an installed program into a catalog package. On Windows the agent looks up the winget ID
+(among installed packages, otherwise in the winget catalog) and matching Chocolatey packages;
+pick the match and save. On Linux/macOS the name in the software list already is the package
+ID and is filled in for the distribution's package manager.
+
 ## Bulk actions
 
 Run a script, trigger an update scan/install, or install software **across a whole company,

@@ -558,7 +558,7 @@ function SoftwarePackages() {
   return (
     <section className="card">
       <h2>{t("Software-Pakete")}</h2>
-      <p className="muted small">{t("Verteilbare Pakete – je Paketmanager eine Kennung. Ausrollen über „Sammelaktion → Software installieren“. Der Agent nutzt den auf dem Gerät verfügbaren Manager.")}</p>
+      <p className="muted small">{t("Verteilbare Pakete – je Paketmanager eine Kennung. Ausrollen über „Sammelaktion → Software installieren / aktualisieren“. Der Agent nutzt den auf dem Gerät verfügbaren Manager. Schneller: in der Softwareliste eines Geräts „📦 Als Paket“.")}</p>
       {(data ?? []).length > 0 && (
         <table className="table">
           <thead><tr><th>{t("Name")}</th><th>winget</th><th>choco</th><th>apt</th><th>dnf</th><th>brew</th><th>pacman</th><th>apk</th><th></th></tr></thead>

@@ -131,6 +131,12 @@ rolle eines davon in einer Aktion auf ein **Gerät, eine Firma, einen Standort o
   Treiberpaketen wie den Proxmox-Gasttreibern (virtio-win): Deren Installationsprogramm kann
   den Netzwerktreiber entfernen, bevor der neue läuft. Erst an einem Gerät testen.
 
+**Paket aus der Softwareliste übernehmen:** Im Gerät unter *Software* legt **📦 Als Paket** aus
+einem installierten Programm direkt ein Katalogpaket an. Unter Windows sucht der Agent dazu die
+winget-Kennung (unter den installierten Paketen, sonst im winget-Katalog) und passende
+Chocolatey-Pakete; du wählst den Treffer und speicherst. Unter Linux/macOS ist der Name in der
+Softwareliste schon die Paketkennung und wird für den Paketmanager der Distribution eingetragen.
+
 ## Sammelaktionen
 
 Ein Skript ausführen, einen Update-Scan/-Install anstoßen oder Software installieren – **über eine

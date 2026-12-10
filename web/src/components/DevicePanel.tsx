@@ -13,6 +13,7 @@ import { DeviceRemote } from "./DeviceRemote";
 import { CustomFieldsEditor } from "./CustomFieldsEditor";
 import { LifecycleEditor } from "./LifecycleEditor";
 import { DeviceTodos } from "./DeviceTodos";
+import { PackageFromSoftware } from "./PackageFromSoftware";
 import { TreeSizePanel } from "./TreeSizePanel";
 import { ServicesProcesses } from "./ServicesProcesses";
 import { FileBrowser } from "./FileBrowser";
@@ -50,6 +51,8 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
   const qc = useQueryClient();
   const nav = useNavigate();
   const { user, hasPerm } = useAuth();
+  const canPackages = hasPerm("page.settings");
+  const [pkgFrom, setPkgFrom] = useState<{ name: string; version?: string } | null>(null);
   const { t } = useI18n();
   const isAdmin = user?.role === "admin";
   const canOperate = user?.role === "admin" || user?.role === "technician";
@@ -628,6 +631,7 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
           <EventLog deviceId={id} os={device.os} />
         )}
 
+        {pkgFrom && <PackageFromSoftware device={device} software={pkgFrom} onClose={() => setPkgFrom(null)} />}
         {tab === "software" && (
           <section className="card">
             <div className="page-head" style={{ marginBottom: 12 }}>
@@ -641,10 +645,12 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
             ) : (
               <div className="scroll-list">
                 <table className="table">
-                  <thead><tr><th>{t("Name")}</th><th>{t("Version")}</th><th>{t("Herausgeber")}</th></tr></thead>
+                  <thead><tr><th>{t("Name")}</th><th>{t("Version")}</th><th>{t("Herausgeber")}</th>{canPackages && <th></th>}</tr></thead>
                   <tbody>
                     {device.software!.filter((s) => s.name.toLowerCase().includes(swFilter.toLowerCase())).map((s, i) => (
-                      <tr key={i}><td>{s.name}</td><td className="muted mono">{s.version || "—"}</td><td className="muted">{s.publisher || "—"}</td></tr>
+                      <tr key={i}><td>{s.name}</td><td className="muted mono">{s.version || "—"}</td><td className="muted">{s.publisher || "—"}</td>
+                        {canPackages && <td style={{ whiteSpace: "nowrap", textAlign: "right" }}><button className="btn ghost sm" title={t("Als verteilbares Paket anlegen")} onClick={() => setPkgFrom(s)}>📦 {t("Als Paket")}</button></td>}
+                      </tr>
                     ))}
                   </tbody>
                 </table>

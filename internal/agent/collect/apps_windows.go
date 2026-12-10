@@ -142,3 +142,40 @@ func pkgExe(name string) string {
 	p, _ := exec.LookPath(name)
 	return p
 }
+
+// LookupPackages sucht winget-/Chocolatey-Kennungen zu einem Programmnamen aus der
+// Softwareliste: zuerst unter den installierten Paketen (winget list), sonst im
+// winget-Katalog; dazu passende Chocolatey-Pakete, falls Chocolatey vorhanden ist.
+func LookupPackages(ctx context.Context, name string) []PackageCandidate {
+	var out []PackageCandidate
+	if exe := wingetExe(); exe != "" {
+		cctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
+		res, _ := runWinget(cctx, exe, "list", "--name", name, "--accept-source-agreements")
+		found := parseWingetList(res)
+		if len(found) == 0 {
+			res, _ = runWinget(cctx, exe, "search", "--name", name, "--source", "winget", "--accept-source-agreements")
+			found = parseWingetList(res)
+		}
+		cancel()
+		if len(found) > 10 {
+			found = found[:10]
+		}
+		out = append(out, found...)
+	}
+	if exe := chocoExe(); exe != "" {
+		cctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+		res, _ := exec.CommandContext(cctx, exe, "list", "-r").Output() // installierte (choco ≥ 2)
+		cancel()
+		var found []PackageCandidate
+		for _, c := range parseChocoList(string(res)) {
+			if strings.Contains(strings.ToLower(name), strings.ToLower(c.ID)) || strings.Contains(strings.ToLower(c.ID), strings.ToLower(strings.Fields(name+" x")[0])) {
+				found = append(found, c)
+			}
+		}
+		if len(found) > 10 {
+			found = found[:10]
+		}
+		out = append(out, found...)
+	}
+	return out
+}

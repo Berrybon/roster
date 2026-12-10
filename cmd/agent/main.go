@@ -531,6 +531,14 @@ func (p *program) runPolicy(ctx context.Context) {
 			go p.installPackage(ctx, cmd.ID, ids, mode)
 			p.log.Info("software-installation gestartet", "command", cmd.ID)
 			continue
+		case "package_lookup":
+			name, _ := cmd.Payload["name"].(string)
+			go func(id, name string) {
+				res := collect.LookupPackages(ctx, name)
+				b, _ := json.Marshal(res)
+				p.finishCommand(id, 0, string(b))
+			}(cmd.ID, name)
+			continue
 		case "update_apps":
 			var apps []shared.AppUpdate
 			if list, ok := cmd.Payload["apps"].([]any); ok {

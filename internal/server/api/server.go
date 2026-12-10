@@ -473,6 +473,7 @@ func (s *Server) routes() http.Handler {
 						r.Post("/proxmox/hosts/{id}/reboot", s.handleRebootProxmoxGuest)
 						r.Put("/remote-consent", s.handleSetRemoteConsent)
 						r.Post("/software-packages", s.handleCreatePackage)
+						r.Post("/devices/{id}/package-lookup", s.handlePackageLookup)
 						r.Put("/software-packages/{id}", s.handleUpdatePackage)
 						r.Delete("/software-packages/{id}", s.handleDeletePackage)
 					})
