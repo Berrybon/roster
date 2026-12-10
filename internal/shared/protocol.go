@@ -459,6 +459,10 @@ type DockerImage struct {
 	Size       string `json:"size,omitempty"`       // menschlich (z. B. "123MB")
 	Created    string `json:"created,omitempty"`    // Alter (z. B. "2 weeks ago")
 	CreatedAt  string `json:"created_at,omitempty"` // Erstellzeitpunkt (docker-Rohformat, z. B. "2024-11-01 10:00:00 +0000 UTC")
+	// Abgleich mit der Registry (Agent, täglich): current | available | unknown; leer = nie geprüft.
+	Update        string `json:"update,omitempty"`
+	UpdateError   string `json:"update_error,omitempty"`
+	UpdateChecked string `json:"update_checked,omitempty"` // RFC 3339
 }
 
 // DockerDatabase ist eine Datenbank in einem Datenbank-Container (MongoDB, MySQL/MariaDB,

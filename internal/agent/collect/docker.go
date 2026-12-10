@@ -146,7 +146,9 @@ func DockerImages(ctx context.Context) []shared.DockerImage {
 	if !DockerAvailable() {
 		return nil
 	}
-	return parseDockerImages(dockerRun(ctx, "images", "--format", "{{json .}}"))
+	images := parseDockerImages(dockerRun(ctx, "images", "--format", "{{json .}}"))
+	applyImageUpdates(images)
+	return images
 }
 
 // DockerControl startet, stoppt oder rebootet einen Container per docker-CLI.

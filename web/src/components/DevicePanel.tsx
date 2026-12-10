@@ -209,7 +209,8 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
       {k === "incidents" && (device.incidents_open ?? 0) > 0 && <span className="tab-count tab-count-bad">{device.incidents_open}</span>}
       {k === "compliance" && device.compliance_score !== undefined && device.compliance_score !== null && <span className={`tab-count ${device.compliance_score < 80 ? "tab-count-bad" : ""}`}>{device.compliance_score}%</span>}
       {k === "vulns" && (device.vuln_count ?? 0) > 0 && <span className="tab-count tab-count-bad">{device.vuln_count}</span>}
-      {k === "docker" && <span className="tab-count">{(device.docker_containers ?? []).length}</span>}
+      {k === "docker" && <span className={(device.docker_images ?? []).some((im) => im.update === "available") ? "tab-count tab-count-warn" : "tab-count"}
+        title={(device.docker_images ?? []).some((im) => im.update === "available") ? t("{n} Image(s) mit Update", { n: (device.docker_images ?? []).filter((im) => im.update === "available").length }) : undefined}>{(device.docker_containers ?? []).length}</span>}
       {k === "proxmox" && (
         <span className={pveBad > 0 ? "tab-count tab-count-bad" : "tab-count"}
           title={pveBad > 0 ? t("{n} ohne aktuelles Backup", { n: pveBad }) : undefined}>{pveGuests.length}</span>

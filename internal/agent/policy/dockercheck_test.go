@@ -1,6 +1,7 @@
 package policy
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/boonkerz/roster/internal/shared"
@@ -47,5 +48,18 @@ func TestEvalDockerMode(t *testing.T) {
 	// unbekannter Modus -> unknown
 	if r := evalDockerMode(spec(map[string]any{"mode": "quatsch"}), cs); r.Status != "unknown" {
 		t.Fatalf("unbekannter Modus sollte unknown sein: %+v", r)
+	}
+}
+
+func TestEvalImageUpdates(t *testing.T) {
+	c := shared.CheckSpec{ID: "c", Config: map[string]any{"mode": "image_updates"}}
+	if r := evalImageUpdates(c, nil, 0); r.Status != "unknown" {
+		t.Fatalf("nie geprüft: %+v", r)
+	}
+	if r := evalImageUpdates(c, nil, 3); r.Status != "passing" {
+		t.Fatalf("aktuell: %+v", r)
+	}
+	if r := evalImageUpdates(c, []string{"nginx:latest"}, 3); r.Status != "warning" || !strings.Contains(r.Output, "nginx:latest") {
+		t.Fatalf("update: %+v", r)
 	}
 }

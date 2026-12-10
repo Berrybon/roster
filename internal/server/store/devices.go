@@ -1122,9 +1122,9 @@ func (s *Store) ReplaceDockerImages(ctx context.Context, deviceID string, images
 	now := time.Now().UTC()
 	for _, im := range images {
 		if _, err := tx.ExecContext(ctx, s.rebind(`
-			INSERT INTO docker_images (device_id, repository, tag, image_id, size, created, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?)`),
-			deviceID, im.Repository, im.Tag, im.ImageID, im.Size, im.Created, im.CreatedAt, now); err != nil {
+			INSERT INTO docker_images (device_id, repository, tag, image_id, size, created, created_at, updated_at, update_status, update_error, update_checked)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+			deviceID, im.Repository, im.Tag, im.ImageID, im.Size, im.Created, im.CreatedAt, now, im.Update, im.UpdateError, im.UpdateChecked); err != nil {
 			return err
 		}
 	}
@@ -1134,7 +1134,7 @@ func (s *Store) ReplaceDockerImages(ctx context.Context, deviceID string, images
 // DockerImagesFor liefert die lokalen Images eines Geräts.
 func (s *Store) DockerImagesFor(ctx context.Context, deviceID string) ([]model.DockerImage, error) {
 	rows, err := s.db.QueryContext(ctx, s.rebind(`
-		SELECT repository, tag, image_id, size, created, created_at
+		SELECT repository, tag, image_id, size, created, created_at, update_status, update_error, update_checked
 		FROM docker_images WHERE device_id=? ORDER BY repository, tag`), deviceID)
 	if err != nil {
 		return nil, err
@@ -1143,7 +1143,7 @@ func (s *Store) DockerImagesFor(ctx context.Context, deviceID string) ([]model.D
 	var out []model.DockerImage
 	for rows.Next() {
 		var im model.DockerImage
-		if err := rows.Scan(&im.Repository, &im.Tag, &im.ImageID, &im.Size, &im.Created, &im.CreatedAt); err != nil {
+		if err := rows.Scan(&im.Repository, &im.Tag, &im.ImageID, &im.Size, &im.Created, &im.CreatedAt, &im.Update, &im.UpdateError, &im.UpdateChecked); err != nil {
 			return nil, err
 		}
 		out = append(out, im)

@@ -272,6 +272,10 @@ type DockerImage struct {
 	Size       string `json:"size,omitempty"`
 	Created    string `json:"created,omitempty"`
 	CreatedAt  string `json:"created_at,omitempty"`
+	// Registry-Abgleich: current | available | unknown; leer = nie geprüft.
+	Update        string `json:"update,omitempty"`
+	UpdateError   string `json:"update_error,omitempty"`
+	UpdateChecked string `json:"update_checked,omitempty"`
 }
 
 // DockerImageScan ist die gescannte Paketliste eines Container-Images inkl. OSV-Trefferzahlen.

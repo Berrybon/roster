@@ -68,6 +68,9 @@ export interface DockerImage {
   size?: string;
   created?: string;
   created_at?: string;
+  update?: "current" | "available" | "unknown"; // Registry-Abgleich des Agents, leer = nie geprüft
+  update_error?: string;
+  update_checked?: string;
 }
 
 // DockerImageScan ist die gescannte Paketliste eines Images inkl. OSV-Trefferzahlen.

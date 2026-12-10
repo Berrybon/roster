@@ -229,6 +229,7 @@ func (p *program) run(ctx context.Context) {
 	go p.rootcheckLoop(ctx)
 	p.imageScanNow = make(chan struct{}, 1)
 	go p.imageScanLoop(ctx)
+	go imageUpdateLoop(ctx)
 	// OPNsense/FreeBSD: Installation upgrade-fest machen (Plugin-Registrierung, rc.conf.d).
 	go persist.Ensure(ctx, p.log, version)
 	p.complianceNow = make(chan struct{}, 1)
@@ -1612,6 +1613,27 @@ func (p *program) responseExpireLoop(ctx context.Context) {
 		case <-t.C:
 			response.Expire(ctx)
 		}
+	}
+}
+
+// imageUpdateLoop gleicht die Images der Container mit ihrer Registry ab: erster Lauf einige
+// Minuten nach dem Start, danach stündlich für Images, deren Prüfung älter als 24 h ist (neue
+// Container werden so spätestens nach einer Stunde geprüft). Das Ergebnis geht mit dem
+// nächsten Inventar an den Server.
+func imageUpdateLoop(ctx context.Context) {
+	if !collect.DockerAvailable() {
+		return
+	}
+	t := time.NewTimer(3 * time.Minute)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+		collect.CheckImageUpdates(ctx, 24*time.Hour)
+		t.Reset(time.Hour)
 	}
 }
 

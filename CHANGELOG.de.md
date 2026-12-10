@@ -8,6 +8,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ### Hinzugefügt
 
+- **Docker: Image-Updates erkennen**: Der Agent prüft täglich, ob die Registry für die Images der Container einen neueren Stand hat (Docker Hub, ghcr.io, quay.io, eigene Registries; Anmeldung aus `docker login`). Der Docker-Tab zeigt „Update verfügbar“ an Image und Container, der Reiter zählt orange; neuer Docker-Check-Modus *Keine Image-Updates in der Registry* (Warnung). Danke an Mega2945 (#20).
+
 - **Paket aus der Softwareliste übernehmen**: In der Softwareliste eines Geräts legt „📦 Als Paket“ ein verteilbares Paket an – unter Windows sucht der Agent die winget- bzw. Chocolatey-Kennung, unter Linux/macOS wird der Paketname übernommen. Danke an Mega2945 (#20).
 
 - **To-dos an Geräten**: Im Gerät lassen sich auf der Übersicht Aufgaben mit Notiz und optionaler Fälligkeit merken, abhaken und wieder öffnen; die Liste ist gemeinsam fürs Team und zeigt, wer was angelegt bzw. erledigt hat. Offene Einträge zeigt die neue Übersichts-Kachel „To-dos“ (überfällige rot), die Geräteliste hat die Spalte „To-dos“.
