@@ -12,6 +12,8 @@ All notable changes to Roster are documented here. The format follows
 
 ### Fixed
 
+- **False "administrator accounts changed" incident on German Windows servers**: the agent read `net localgroup` in the OEM code page, so groups with umlauts (e.g. "Domänen-Admins") showed up as removed and re-added after the baseline was saved. The output is now decoded properly, and old baselines don't cause another false alarm. Thanks to Mega2945 (#20).
+
 - **Vulnerabilities on Debian/Ubuntu servers over-counted**: servers were matched against "Debian"/"Ubuntu" without a release – a package counted as vulnerable as soon as any release was affected, and "fixed in" came from another release (e.g. `~deb12` on Debian 13). Now matched per release (`Debian:13`, `Ubuntu:24.04`) as already done for container images; counts correct themselves with the next scan. Thanks to Mega2945 (#20).
 
 ## [0.35.0] - 2026-12-10

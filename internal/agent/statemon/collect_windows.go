@@ -7,6 +7,8 @@ import (
 	"os/exec"
 	"strings"
 	"time"
+
+	"golang.org/x/sys/windows"
 )
 
 func collectors() map[string]func(context.Context) []string {
@@ -22,7 +24,18 @@ func run(ctx context.Context, name string, args ...string) string {
 	cctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
 	out, _ := exec.CommandContext(cctx, name, args...).Output()
-	return string(out)
+	return decodeCodepage(out, oemCodepage())
+}
+
+var procGetOEMCP = windows.NewLazySystemDLL("kernel32.dll").NewProc("GetOEMCP")
+
+// oemCodepage ist die Codepage von Konsolenprogrammen wie net.exe/schtasks.exe (deutsch: 850).
+func oemCodepage() uint32 {
+	if procGetOEMCP.Find() != nil {
+		return 850
+	}
+	r, _, _ := procGetOEMCP.Call()
+	return uint32(r)
 }
 
 // collectAdmins: `net localgroup Administrators` (PS3-/Server-2012-sicher; DE-Systeme kennen

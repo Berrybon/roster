@@ -99,20 +99,20 @@ func Diff(prev, cur Snapshot, now time.Time) []shared.AuthEvent {
 	for _, c := range cats {
 		was := map[string]bool{}
 		for _, s := range prev[c] {
-			was[s] = true
+			was[compareKey(s)] = true
 		}
 		is := map[string]bool{}
 		for _, s := range cur[c] {
-			is[s] = true
+			is[compareKey(s)] = true
 		}
 		var parts []string
 		for _, s := range cur[c] {
-			if !was[s] {
+			if !was[compareKey(s)] {
 				parts = append(parts, "+ "+s)
 			}
 		}
 		for _, s := range prev[c] {
-			if !is[s] {
+			if !is[compareKey(s)] {
 				parts = append(parts, "- "+s)
 			}
 		}
