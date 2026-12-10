@@ -6,6 +6,8 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-10
+
 ### Added
 
 - **Assigned policies on the device**: the device overview shows under "Site" which policies apply and where from (direct, via site or client), linking to the policy; the device list has a matching "Policies" column.
@@ -621,7 +623,8 @@ All notable changes to Roster are documented here. The format follows
 - Proxmox guests via the agent on the PVE host (start/stop, backup status).
 - Temperature sensors with history and `temperature` check.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.34.0...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.35.0...HEAD
+[0.35.0]: https://github.com/boonkerz/roster/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/boonkerz/roster/compare/v0.33.2...v0.34.0
 [0.33.2]: https://github.com/boonkerz/roster/compare/v0.33.1...v0.33.2
 [0.33.1]: https://github.com/boonkerz/roster/compare/v0.33.0...v0.33.1

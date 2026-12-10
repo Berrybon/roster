@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-10
+
 ### Hinzugefügt
 
 - **Zugewiesene Richtlinien am Gerät**: Die Geräteübersicht zeigt unter „Standort“, welche Richtlinien wirken und woher (direkt, über Standort oder Kunde), mit Link zur Richtlinie; in der Geräteliste gibt es dafür die Spalte „Richtlinien“.
@@ -621,7 +623,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 - Proxmox-Gäste über den Agent auf dem PVE-Host (Start/Stop, Backup-Status).
 - Temperatursensoren mit Verlauf und Check `temperature`.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.34.0...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.35.0...HEAD
+[0.35.0]: https://github.com/boonkerz/roster/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/boonkerz/roster/compare/v0.33.2...v0.34.0
 [0.33.2]: https://github.com/boonkerz/roster/compare/v0.33.1...v0.33.2
 [0.33.1]: https://github.com/boonkerz/roster/compare/v0.33.0...v0.33.1
