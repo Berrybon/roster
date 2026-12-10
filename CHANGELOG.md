@@ -8,6 +8,8 @@ All notable changes to Roster are documented here. The format follows
 
 ### Added
 
+- **Assigned policies on the device**: the device overview shows under "Site" which policies apply and where from (direct, via site or client), linking to the policy; the device list has a matching "Policies" column.
+
 - **Flows: ".env file" block and generators**: create a `.env` or set individual keys, only-if-missing (for secrets that stay the same on later runs) or remove them – comments and order stay, values are quoted compose-safe, new files `0600`, backup/diff/rollback. New placeholders in every block: `{{random:32}}`, `{{random_hex:64}}`, `{{random_base64:32}}`, `{{uuid}}`, `{{sha256:…}}`, `{{sha1:…}}`, `{{md5:…}}`, `{{base64:…}}`, `{{bcrypt:…}}`, `{{htpasswd:user:password}}`; secrets appear as `••••` in the preview.
 
 - **Keep third-party applications up to date (Windows)**: the agent reports outdated applications via winget and Chocolatey (Chrome, Firefox, 7-Zip …). New view Patches → Applications with update per device or everywhere, a list on the device under Patches, and a daily automation with an allow list and exclusions (`*` wildcard).

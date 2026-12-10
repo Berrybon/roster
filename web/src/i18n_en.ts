@@ -1788,6 +1788,10 @@ export const EN: Record<string, string> = {
   "Gespeicherten Stand als roster-flow-Datei (JSON) herunterladen": "Download the saved state as roster-flow file (JSON)",
   // --- Abläufe: Werte lesen / YAML (0.23.0) ---
   "Wert lesen": "Read value",
+  "Keine Richtlinie zugewiesen.": "No policy assigned.",
+  "direkt": "direct",
+  "über Standort {name}": "via site {name}",
+  "über Kunde {name}": "via client {name}",
   ".env-Datei": ".env file",
   "Legt eine .env an (z. B. für docker compose) oder pflegt einzelne Schlüssel darin; Kommentare und andere Schlüssel bleiben. „Nur wenn fehlt“ ist für erzeugte Geheimnisse gedacht: Sie entstehen einmal und bleiben bei jedem weiteren Lauf gleich. Generatoren in jedem Baustein: {{random:32}}, {{random_hex:64}}, {{random_base64:32}}, {{uuid}}, {{sha256:text}}, {{md5:text}}, {{base64:text}}, {{bcrypt:passwort}}, {{htpasswd:benutzer:passwort}}. Erzeugte und geheim klingende Werte (PASSWORD, SECRET, KEY …) stehen in Vorschau und Ergebnis nur als ••••. Werte mit $ oder Leerzeichen werden so gequotet, dass compose sie unverändert liest. Backup, Diff und Rückrollen wie bei „Text ersetzen“.": "Creates a .env (e.g. for docker compose) or maintains individual keys in it; comments and other keys stay. “Only if missing” is meant for generated secrets: they are created once and stay the same on every later run. Generators in every block: {{random:32}}, {{random_hex:64}}, {{random_base64:32}}, {{uuid}}, {{sha256:text}}, {{md5:text}}, {{base64:text}}, {{bcrypt:password}}, {{htpasswd:user:password}}. Generated and secret-sounding values (PASSWORD, SECRET, KEY …) appear in preview and result only as ••••. Values with $ or spaces are quoted so compose reads them unchanged. Backup, diff and rollback as with “Replace text”.",
   "Datei (relativ = neben den Dateien des vorigen Bausteins)": "File (relative = next to the previous block's files)",

@@ -84,7 +84,7 @@ serial,asset tag,purchase date,warranty end,supplier
 ## Choosing the list columns
 
 The **Columns** button above the device list opens a picker: tick or untick the built-in
-columns (company, site, vendor, model, serial, public IP, MAC, … on top of the defaults)
+columns (company, site, policies, vendor, model, serial, public IP, MAC, … on top of the defaults)
 and add **one column per custom field** — a field that a check fills with, say, a Docker
 image version shows up right in the list and refreshes with it. Link fields render as
 links, lists are joined with commas, checkboxes as yes/no.

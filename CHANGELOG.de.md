@@ -8,6 +8,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ### Hinzugefügt
 
+- **Zugewiesene Richtlinien am Gerät**: Die Geräteübersicht zeigt unter „Standort“, welche Richtlinien wirken und woher (direkt, über Standort oder Kunde), mit Link zur Richtlinie; in der Geräteliste gibt es dafür die Spalte „Richtlinien“.
+
 - **Abläufe: Baustein „.env-Datei“ und Generatoren**: `.env` anlegen oder einzelne Schlüssel setzen, nur-wenn-fehlt (für Geheimnisse, die bei weiteren Läufen bleiben) oder entfernen – Kommentare und Reihenfolge bleiben, Werte werden compose-sicher gequotet, neue Dateien `0600`, Backup/Diff/Rückrollen. Neue Platzhalter in allen Bausteinen: `{{random:32}}`, `{{random_hex:64}}`, `{{random_base64:32}}`, `{{uuid}}`, `{{sha256:…}}`, `{{sha1:…}}`, `{{md5:…}}`, `{{base64:…}}`, `{{bcrypt:…}}`, `{{htpasswd:benutzer:passwort}}`; Geheimnisse erscheinen in der Vorschau als `••••`.
 
 - **Programme anderer Hersteller aktuell halten (Windows)**: Der Agent meldet über winget und Chocolatey veraltete Programme (Chrome, Firefox, 7-Zip …). Neue Ansicht Patches → Programme mit Aktualisieren je Gerät oder überall, Liste im Gerät unter Patches, und eine tägliche Automatik mit Freigabeliste und Ausnahmen (Platzhalter `*`).

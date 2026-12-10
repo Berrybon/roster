@@ -3,7 +3,8 @@
 Richtlinien bündeln **Checks** (Monitoring), **Tasks** (geplante Automatisierung),
 [Backups](backups.md) und [Benachrichtigungs-Einstellungen](alerting.md#software-anderungsalarme)
 und werden einer Firma, einem Standort oder einem Gerät zugewiesen – mit Vererbung
-(Gerät → Standort → Firma).
+(Gerät → Standort → Firma). Welche Richtlinien auf ein Gerät wirken und woher, steht in der
+Geräteübersicht unter *Standort*; die Geräteliste hat dafür die Spalte *Richtlinien*.
 
 ![Richtlinien](../screenshots/policy-detail.png){ .shadow }
 

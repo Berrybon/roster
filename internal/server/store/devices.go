@@ -234,6 +234,9 @@ func (s *Store) ListDevices(ctx context.Context, allowed map[string]bool) ([]mod
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
+	if err := s.attachPolicies(ctx, out); err != nil {
+		return nil, err
+	}
 	for i := range out {
 		ifaces, err := s.interfacesFor(ctx, out[i].ID)
 		if err != nil {
@@ -286,6 +289,9 @@ func (s *Store) SearchDevices(ctx context.Context, q string) ([]model.Device, er
 		out = append(out, *d)
 	}
 	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if err := s.attachPolicies(ctx, out); err != nil {
 		return nil, err
 	}
 	for i := range out {
@@ -377,6 +383,13 @@ func (s *Store) GetDevice(ctx context.Context, id string) (*model.Device, error)
 		}
 	}
 	// Anzahl wirksamer Checks/Tasks (für die Statusmeldung "zugewiesen vs. ausgewertet").
+	{
+		one := []model.Device{*d}
+		if err := s.attachPolicies(ctx, one); err != nil {
+			return nil, err
+		}
+		d.Policies = one[0].Policies
+	}
 	if bundle, err := s.EffectivePolicy(ctx, id); err == nil && bundle != nil {
 		d.AssignedChecks = len(bundle.Checks)
 		d.AssignedTasks = len(bundle.Tasks)

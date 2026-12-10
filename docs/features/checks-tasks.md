@@ -2,7 +2,8 @@
 
 Policies bundle **checks** (monitoring), **tasks** (scheduled automation),
 [backups](backups.md) and [notification settings](alerting.md#software-change-alerts) and are
-assigned to a company, site or device with inheritance (device → site → company).
+assigned to a company, site or device with inheritance (device → site → company). Which policies apply to a device and where from is shown in the
+device overview under *Site*; the device list has a matching *Policies* column.
 
 ![Policies](../screenshots/policy-detail.png){ .shadow }
 

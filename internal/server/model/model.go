@@ -160,6 +160,9 @@ type Device struct {
 	AssignedChecks int `json:"assigned_checks"`
 	AssignedTasks  int `json:"assigned_tasks"`
 
+	// Zugewiesene Richtlinien (direkt, über Standort oder Kunde).
+	Policies []DevicePolicy `json:"policies,omitempty"`
+
 	CheckResults []CheckResult `json:"check_results,omitempty"`
 	TaskResults  []TaskResult  `json:"task_results,omitempty"`
 	Commands     []Command     `json:"commands,omitempty"`
@@ -1242,4 +1245,11 @@ type FlowRunSummary struct {
 	OK        int       `json:"ok"`
 	Failed    int       `json:"failed"`
 	Pending   int       `json:"pending"`
+}
+
+// DevicePolicy ist eine auf ein Gerät wirkende Richtlinie samt Herkunft der Zuweisung.
+type DevicePolicy struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Via  string `json:"via"` // device | site | client
 }

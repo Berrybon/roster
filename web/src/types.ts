@@ -876,6 +876,7 @@ export interface Device {
   compliance_checked_at?: string;
   assigned_checks?: number;
   assigned_tasks?: number;
+  policies?: DevicePolicy[];
   check_results?: CheckResult[];
   task_results?: TaskResult[];
   commands?: Command[];
@@ -1177,3 +1178,9 @@ export interface FlowRunSummary { id: string; flow_name: string; started_by?: st
 
 /** Laufende Server-Version und neuestes GitHub-Release (GET /version). */
 export interface VersionInfo { version: string; latest?: string; latest_url?: string; outdated?: boolean; }
+
+export interface DevicePolicy {
+  id: string;
+  name: string;
+  via: "device" | "site" | "client";
+}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import type { Device, Group, ClientTree, Script, CheckEvent, CheckResult, TaskResult, SoftwareEvent, DeviceSoftwareAlerts, PatchEvent } from "../types";
 import { PatchHistoryTable } from "./PatchHistoryTable";
@@ -48,7 +48,7 @@ function fmtSize(n: number): string {
 export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?: string; focusKey?: number }) {
   const qc = useQueryClient();
   const nav = useNavigate();
-  const { user } = useAuth();
+  const { user, hasPerm } = useAuth();
   const { t } = useI18n();
   const isAdmin = user?.role === "admin";
   const canOperate = user?.role === "admin" || user?.role === "technician";
@@ -324,6 +324,17 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
                   </label>
                 ))}
               </div>
+              <h2 style={{ marginTop: 18 }}>{t("Richtlinien")}</h2>
+              {(device.policies ?? []).length === 0
+                ? <p className="muted">{t("Keine Richtlinie zugewiesen.")}</p>
+                : <div className="chips">
+                    {device.policies!.map((p) => {
+                      const via = p.via === "device" ? t("direkt") : p.via === "site" ? t("über Standort {name}", { name: device.site_name ?? "" }) : t("über Kunde {name}", { name: device.client_name ?? "" });
+                      return hasPerm("page.policies")
+                        ? <Link key={p.id} to={`/policies?id=${p.id}`} className="chip" title={via}>{p.name} <span className="muted small">· {via}</span></Link>
+                        : <span key={p.id} className="chip" title={via}>{p.name} <span className="muted small">· {via}</span></span>;
+                    })}
+                  </div>}
               {(device.printers ?? []).length > 0 && (
                 <>
                   <h2 style={{ marginTop: 18 }}>{t("Drucker")}</h2>

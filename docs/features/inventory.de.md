@@ -91,7 +91,7 @@ Seriennummer;Inventarnummer;Kaufdatum;Garantie bis;Lieferant
 ## Spalten der Liste wählen
 
 Der Button **Spalten** über der Geräteliste öffnet eine Auswahl: Hake die eingebauten Spalten
-an oder ab (Firma, Standort, Hersteller, Modell, Seriennummer, öffentliche IP, MAC, …
+an oder ab (Firma, Standort, Richtlinien, Hersteller, Modell, Seriennummer, öffentliche IP, MAC, …
 zusätzlich zu den Standardspalten) und ergänze **je eine Spalte pro benutzerdefiniertem
 Feld** – ein Feld, das ein Check etwa mit einer Docker-Image-Version befüllt, erscheint direkt
 in der Liste und aktualisiert sich mit ihr. Link-Felder werden als Links dargestellt, Listen
