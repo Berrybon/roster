@@ -54,3 +54,23 @@ func TestFixedAndUrgencyPerRelease(t *testing.T) {
 		t.Fatal("urgencyLevel")
 	}
 }
+
+func TestHostEcosystem(t *testing.T) {
+	cases := [][3]string{
+		{"debian", "13.2", "Debian:13"},
+		{"debian", "12", "Debian:12"},
+		{"debian", "trixie/sid", "Debian"},
+		{"ubuntu", "24.04", "Ubuntu:24.04"},
+		{"ubuntu", "", "Ubuntu"},
+		{"rocky", "9.4", "Rocky Linux"},
+		{"windows", "10", ""},
+	}
+	for _, c := range cases {
+		if got := Ecosystem(c[0], c[1]); got != c[2] {
+			t.Errorf("%v: %q", c, got)
+		}
+	}
+	if !ecoMatch("Ubuntu:24.04:LTS", "Ubuntu:24.04") || ecoMatch("Debian:12", "Debian:1") || !ecoMatch("Debian:13", "Debian:13") {
+		t.Error("ecoMatch")
+	}
+}

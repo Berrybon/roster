@@ -10,6 +10,10 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 - **To-dos an Geräten**: Im Gerät lassen sich auf der Übersicht Aufgaben mit Notiz und optionaler Fälligkeit merken, abhaken und wieder öffnen; die Liste ist gemeinsam fürs Team und zeigt, wer was angelegt bzw. erledigt hat. Offene Einträge zeigt die neue Übersichts-Kachel „To-dos“ (überfällige rot), die Geräteliste hat die Spalte „To-dos“.
 
+### Behoben
+
+- **Schwachstellen auf Debian/Ubuntu-Servern zu hoch gezählt**: Server wurden gegen „Debian“ bzw. „Ubuntu“ ohne Release abgeglichen – ein Paket galt dann als verwundbar, sobald irgendein Release betroffen war, und „Behoben in“ stammte aus einem fremden Release (z. B. `~deb12` auf Debian 13). Jetzt mit Release (`Debian:13`, `Ubuntu:24.04`) wie schon bei Container-Images; die Zahlen korrigieren sich mit dem nächsten Scan. Danke an Mega2945 (#20).
+
 ## [0.35.0] - 2026-12-10
 
 ### Hinzugefügt

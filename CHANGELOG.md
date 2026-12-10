@@ -10,6 +10,10 @@ All notable changes to Roster are documented here. The format follows
 
 - **To-dos on devices**: on a device's summary you can note tasks with a note and optional due date, tick them off and reopen them; the list is shared by the team and shows who created or completed what. The new "To-dos" dashboard tile lists open entries (overdue in red), and the device list has a "To-dos" column.
 
+### Fixed
+
+- **Vulnerabilities on Debian/Ubuntu servers over-counted**: servers were matched against "Debian"/"Ubuntu" without a release – a package counted as vulnerable as soon as any release was affected, and "fixed in" came from another release (e.g. `~deb12` on Debian 13). Now matched per release (`Debian:13`, `Ubuntu:24.04`) as already done for container images; counts correct themselves with the next scan. Thanks to Mega2945 (#20).
+
 ## [0.35.0] - 2026-12-10
 
 ### Added
