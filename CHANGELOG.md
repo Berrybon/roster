@@ -6,6 +6,8 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-10
+
 ### Added
 
 - **Docker: detect image updates**: the agent checks daily whether the registry has a newer build for the containers' images (Docker Hub, ghcr.io, quay.io, own registries; credentials from `docker login`). The Docker tab shows "Update available" on image and container, the tab count turns orange; new Docker check mode *No image updates in the registry* (warning). Thanks to Mega2945 (#20).
@@ -639,7 +641,8 @@ All notable changes to Roster are documented here. The format follows
 - Proxmox guests via the agent on the PVE host (start/stop, backup status).
 - Temperature sensors with history and `temperature` check.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.35.0...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.36.0...HEAD
+[0.36.0]: https://github.com/boonkerz/roster/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/boonkerz/roster/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/boonkerz/roster/compare/v0.33.2...v0.34.0
 [0.33.2]: https://github.com/boonkerz/roster/compare/v0.33.1...v0.33.2
