@@ -56,6 +56,7 @@ Hardware, Betriebssystem, Netzwerk, Datenträger, Software, Drucker, Temperature
 Docker-Container: automatisch erfasst und bei jedem Checkin aktualisiert. Eigene Felder
 anlegen, Spalten wählen und auf alles filtern, gespeichert je Benutzer. Inventarnummer,
 Garantieende mit Erinnerung und eine Lizenzübersicht gegen die installierte Software.
+To-dos je Gerät mit Notiz und Fälligkeit merken, damit nichts liegen bleibt.
 [Inventar](features/inventory.md){ .rs-more }
 </div>
 </section>
@@ -96,7 +97,7 @@ Keine VNC-Software von Dritten, nichts am Gerät nach außen offen.
 ### Eine Übersicht, die du selbst zusammenstellst
 Ringe, Balken und Verlaufslinien über jede Kennzahl, jeden Check-Status oder Feldwert.
 Kacheln per Drag-and-drop anordnen, Breite wählen, und aus stündlichen Snapshots wächst
-ein Jahr Historie. Helles und dunkles Design inklusive, und ein Prometheus-Endpunkt für
+ein Jahr Historie. Offene To-dos aller Geräte als eigene Kachel. Helles und dunkles Design inklusive, und ein Prometheus-Endpunkt für
 Grafana.
 [Übersicht](features/dashboard.md){ .rs-more }
 </div>
@@ -126,6 +127,9 @@ Checks, Tasks und Backups an Firmen, Standorte oder einzelne Geräte zuweisen. D
 freigeben und installieren, den Patch-Verlauf verfolgen, Paketversionen und Repositories
 vergleichen und sehen, welchen Betriebssystemen das Support-Ende bevorsteht. Von Ubuntu
 zurückgestellte Phased Updates sind markiert und lassen sich auf Wunsch sofort mitinstallieren.
+Unter Windows hält Roster auch Chrome, Firefox & Co. über winget und Chocolatey aktuell –
+täglich automatisch, mit Freigabeliste und Ausnahmen. Pakete legst du direkt aus der
+Softwareliste eines Geräts an.
 [Patches & Software](features/patching.md){ .rs-more }
 </div>
 </section>
@@ -179,6 +183,7 @@ Distributions-Release gegen OSV.dev ab – ohne Docker Scout, Trivy oder Registr
 Gleiche Images auf vielen Hosts erscheinen als eine Zeile, Dienste wie sshd im Image sind
 markiert. MongoDB-, MySQL- und PostgreSQL-Container melden ihren Datenbank-Bestand: Neue,
 gelöschte oder geleerte Datenbanken werden zum Vorfall – das Muster der Datenbank-Erpressung.
+Täglich prüft der Agent außerdem, ob die Registry für ein Image einen neueren Stand hat.
 [Container-Sicherheit](features/security-monitoring.md#container-sicherheit){ .rs-more }
 </div>
 </section>
@@ -192,6 +197,7 @@ gelöschte oder geleerte Datenbanken werden zum Vorfall – das Muster der Daten
 Ein Image in fünfzig Compose-Dateien tauschen, einen Port umstellen, eine Version aus einer API
 eintragen oder Dienste nur dann anheben, wenn ihre Version älter ist: Bausteine ziehen, per Linie
 verbinden, fertig. Compose-Dateien werden gezielt geändert, Kommentare und Formatierung bleiben,
+eine `.env` mit frisch erzeugten Passwörtern und Hashes entsteht einmal und bleibt danach stabil,
 und Abläufe lassen sich als JSON zwischen Servern austauschen. Der Assistent zeigt zuerst auf einem
 Server die Vorschau mit Diff, führt dann dort einen Testlauf aus und rollt danach auf die übrigen
 Geräte aus. Jede geänderte Datei bekommt ein Backup, und ein Fehler rollt automatisch zurück.
