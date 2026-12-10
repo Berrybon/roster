@@ -536,6 +536,9 @@ func (p *program) runPolicy(ctx context.Context) {
 			name, _ := cmd.Payload["name"].(string)
 			go func(id, name string) {
 				res := collect.LookupPackages(ctx, name)
+				if res == nil {
+					res = []collect.PackageCandidate{}
+				}
 				b, _ := json.Marshal(res)
 				p.finishCommand(id, 0, string(b))
 			}(cmd.ID, name)
