@@ -62,6 +62,9 @@ type Config struct {
 	// ExternalURL: von außen sichtbare Basis-URL (z.B. https://inventory.example.com).
 	// Wird für Install-Links/One-Liner genutzt; falls leer, aus der Anfrage abgeleitet.
 	ExternalURL string `yaml:"external_url"`
+	// BackupDir: Ordner für die automatischen Sicherungen von Roster selbst. Leer = bei
+	// SQLite „backups“ neben der Datenbankdatei, bei PostgreSQL keine Ablage (nur Download).
+	BackupDir string `yaml:"backup_dir"`
 	// ResultRetention: Aufbewahrungsdauer der Task-/Befehls-Historie; ältere Läufe
 	// werden periodisch gelöscht (0 = nie löschen). Default 30 Tage.
 	ResultRetention time.Duration `yaml:"result_retention"`
@@ -197,6 +200,9 @@ func applyEnv(cfg *Config) {
 	}
 	if v := os.Getenv("ROSTER_EXTERNAL_URL"); v != "" {
 		cfg.ExternalURL = v
+	}
+	if v := os.Getenv("ROSTER_BACKUP_DIR"); v != "" {
+		cfg.BackupDir = v
 	}
 	if v := os.Getenv("ROSTER_SECURE_COOKIE"); v != "" {
 		if b, err := strconv.ParseBool(v); err == nil {

@@ -61,6 +61,7 @@ plugins:
             Proxmox VE: Proxmox VE
             Backups: Backups
             Roles & permissions: Rollen & Berechtigungen
+            Directory & SSO sign-in: Anmeldung über Verzeichnis & SSO
             Network & discovery: Netzwerk & Erkennung
             Patching & software: Patches & Software
             Flows: Abläufe
@@ -98,6 +99,7 @@ nav:
       - Proxmox VE: features/proxmox.md
       - Backups: features/backups.md
       - Roles & permissions: features/permissions.md
+      - Directory & SSO sign-in: features/sign-in.md
       - Network & discovery: features/network.md
       - Patching & software: features/patching.md
       - Flows: features/flows.md

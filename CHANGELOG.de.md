@@ -6,6 +6,64 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-10
+
+### Hinzugefügt
+
+- **Docker: Image-Updates erkennen**: Der Agent prüft täglich, ob die Registry für die Images der Container einen neueren Stand hat (Docker Hub, ghcr.io, quay.io, eigene Registries; Anmeldung aus `docker login`). Der Docker-Tab zeigt „Update verfügbar“ an Image und Container, der Reiter zählt orange; neuer Docker-Check-Modus *Keine Image-Updates in der Registry* (Warnung). Danke an Mega2945 (#20).
+
+- **Paket aus der Softwareliste übernehmen**: In der Softwareliste eines Geräts legt „📦 Als Paket“ ein verteilbares Paket an – unter Windows sucht der Agent die winget- bzw. Chocolatey-Kennung, unter Linux/macOS wird der Paketname übernommen. Danke an Mega2945 (#20).
+
+- **To-dos an Geräten**: Im Gerät lassen sich auf der Übersicht Aufgaben mit Notiz und optionaler Fälligkeit merken, abhaken und wieder öffnen; die Liste ist gemeinsam fürs Team und zeigt, wer was angelegt bzw. erledigt hat. Offene Einträge zeigt die neue Übersichts-Kachel „To-dos“ (überfällige rot), die Geräteliste hat die Spalte „To-dos“.
+
+### Behoben
+
+- **Softwareverteilung aktualisierte vorhandene Pakete ungefragt**: „Installieren“ ließ winget (und apt) ein schon installiertes Paket auf die neueste Version heben – beim Proxmox-Treiberpaket fiel dabei der Netzwerktreiber weg. Installieren lässt vorhandene Pakete jetzt unverändert; zum Aktualisieren gibt es die eigene Aktion **Aktualisieren** (mit Hinweis für Treiberpakete). winget und Chocolatey werden auch gefunden, wenn sie nicht im PATH des Dienstes liegen, und pacman-/apk-Kennungen kommen beim Agent an. Danke an Mega2945 (#20).
+
+- **Falscher Sicherheitsvorfall „Administratorkonten geändert“ auf deutschen Windows-Servern**: Der Agent las `net localgroup` im OEM-Zeichensatz; Gruppen mit Umlaut (z. B. „Domänen-Admins“) erschienen dadurch nach dem Speichern des Vergleichsstands als entfernt und neu hinzugefügt. Die Ausgabe wird jetzt richtig dekodiert, und alte Vergleichsstände lösen keinen weiteren Fehlalarm aus. Danke an Mega2945 (#20).
+
+- **Schwachstellen auf Debian/Ubuntu-Servern zu hoch gezählt**: Server wurden gegen „Debian“ bzw. „Ubuntu“ ohne Release abgeglichen – ein Paket galt dann als verwundbar, sobald irgendein Release betroffen war, und „Behoben in“ stammte aus einem fremden Release (z. B. `~deb12` auf Debian 13). Jetzt mit Release (`Debian:13`, `Ubuntu:24.04`) wie schon bei Container-Images; die Zahlen korrigieren sich mit dem nächsten Scan. Danke an Mega2945 (#20).
+
+## [0.35.0] - 2026-12-10
+
+### Hinzugefügt
+
+- **Zugewiesene Richtlinien am Gerät**: Die Geräteübersicht zeigt unter „Standort“, welche Richtlinien wirken und woher (direkt, über Standort oder Kunde), mit Link zur Richtlinie; in der Geräteliste gibt es dafür die Spalte „Richtlinien“.
+
+- **Abläufe: Baustein „.env-Datei“ und Generatoren**: `.env` anlegen oder einzelne Schlüssel setzen, nur-wenn-fehlt (für Geheimnisse, die bei weiteren Läufen bleiben) oder entfernen – Kommentare und Reihenfolge bleiben, Werte werden compose-sicher gequotet, neue Dateien `0600`, Backup/Diff/Rückrollen. Neue Platzhalter in allen Bausteinen: `{{random:32}}`, `{{random_hex:64}}`, `{{random_base64:32}}`, `{{uuid}}`, `{{sha256:…}}`, `{{sha1:…}}`, `{{md5:…}}`, `{{base64:…}}`, `{{bcrypt:…}}`, `{{htpasswd:benutzer:passwort}}`; Geheimnisse erscheinen in der Vorschau als `••••`.
+
+- **Programme anderer Hersteller aktuell halten (Windows)**: Der Agent meldet über winget und Chocolatey veraltete Programme (Chrome, Firefox, 7-Zip …). Neue Ansicht Patches → Programme mit Aktualisieren je Gerät oder überall, Liste im Gerät unter Patches, und eine tägliche Automatik mit Freigabeliste und Ausnahmen (Platzhalter `*`).
+
+- **Befehle verfallen und lassen sich wiederholen**: Nicht abgeholte Befehle werden nach einer Frist „nicht zugestellt“ und nie mehr ausgeführt (Neustart/Steuerung 1 h, Abfragen 15 min, Skripte/Updates/Installationen 72 h); ohne Ergebnis nach der Zustellung „keine Rückmeldung“. Bisher standen solche Befehle für immer auf „wartet“/„läuft“, und ein Neustart konnte Tage später ausgelöst werden. Skripte, Updates, Installationen, Neustart und Scans lassen sich in der Befehlsliste „Erneut ausführen“.
+
+### Sicherheit
+
+- Ablauf-Läufe (Ansehen, Testlauf, Rollout, Abbrechen, Fortsetzen, Löschen) und Backup-Läufe prüfen jetzt den Daten-Scope des Benutzers; Rollout-Geräte außerhalb des eigenen Bereichs werden ausgeblendet. Bisher schützte nur die zufällige Lauf-ID.
+
+## [0.34.0] - 2026-12-08
+
+### Hinzugefügt
+
+- Anmeldung mit Firmenkonten: **LDAP / Active Directory** über das normale Anmeldeformular und **Single Sign-on per OpenID Connect** (Entra ID, Google, Keycloak, Authentik …) mit eigenem Knopf. Konten entstehen beim ersten Anmelden, die Rolle kommt aus den Gruppen im Verzeichnis bzw. beim Anbieter (bei jeder Anmeldung neu bestimmt, ohne passende Gruppe wahlweise „Zugang verweigern“), lokale Konten werden nie übernommen. Einzurichten unter Einstellungen → Benutzer & Rollen; Bind-Passwort und Client-Secret liegen verschlüsselt. SSO-Konten können auf die Roster-2FA verzichten, wenn der Anbieter MFA erzwingt.
+
+- **Sicherung und Wiederherstellung von Roster selbst**: tägliche automatische Sicherung mit Aufbewahrung, Sicherung auf Knopfdruck und direkter Download unter Einstellungen → Allgemein; `roster-server backup` / `restore` auf der Kommandozeile. Das Format ist datenbankneutral – eine SQLite-Sicherung lässt sich in PostgreSQL einspielen (Umzugsweg, `restore -to`). Gesichert wird bei laufendem Dienst; die Wiederherstellung prüft, ob der Schlüssel passt.
+
+- **Lebenszyklus & Garantie je Gerät**: Inventarnummer, Kaufdatum, Garantieende, Lieferant und Bestellnummer pflegen (Gerät → Inventar → Lebenszyklus & Felder) oder per CSV-Import mit Vorschau übernehmen (Zuordnung über Seriennummer oder Hostname). Der Server meldet nahendes und abgelaufenes Garantieende über die Alarmkanäle; dazu Kachel auf der Übersicht, Filter und Spalten in der Geräteliste, Suche nach Inventarnummer.
+
+- **Prometheus-Endpunkt** `/api/v1/metrics` für Grafana & Co.: Gerätestatus, letzter Kontakt, fehlschlagende Checks/Tasks, ausstehende (Sicherheits-)Updates, Neustart nötig, Schwachstellen, Vorfälle, Compliance, Support-Ende und Garantie je Gerät; Zugang per API-Token mit dessen Daten-Scope – Tokens lassen sich jetzt auch in der Weboberfläche anlegen und widerrufen (Einstellungen → Sicherheit & Protokoll).
+
+- **Proxmox: ZFS-Pull-Replikation als Backup-Nachweis** (Miyagi / `bashclub-zsync`): Gäste mit der ZFS-Eigenschaft `bashclub:zsync` und frischem zsync-Snapshot gelten im Proxmox-Tab, in der Taskleisten-App und im Check „Proxmox-Backups“ als gesichert („ZFS-repliziert“) statt „kein Backup“ (#19, danke @Berrybon).
+
+- **Lizenzübersicht**: gekaufte Software-Lizenzen gegen die tatsächlichen Installationen (Patches → Lizenzen) – Suchmuster mit Ausschlüssen und Live-Vorschau, Zählung je Gerät im eigenen Daten-Scope, Geräteliste je Lizenz, Alarm bei Über-Lizenzierung und Ablauf, Kennzahlen im Prometheus-Endpunkt.
+
+### Geändert
+
+- PostgreSQL: Das Erweitern der Zahlen- und Zeitspalten beim Start schreibt jede Tabelle nur noch einmal statt einmal pro Spalte neu – merklich schneller bei großen Datenbanken.
+
+### Behoben
+
+- Einstellungen: Checkboxen mit Beschriftung (z. B. „TLS prüfen“ bei Proxmox) standen über ihrem Text statt daneben.
+
 ### Sicherheit
 
 - Frontend: react-router auf 7.18.7 aktualisiert (Dependabot-Meldungen #2, #3, #18, #19). Davon betraf Roster nur der ReDoS beim Routen-Abgleich – ein präparierter Link konnte den Browser-Tab einfrieren; die Open-Redirect- und SSR-Meldungen betreffen Funktionen, die Roster nicht nutzt (`redirect()`, Data-Router, serverseitiges Rendern).
@@ -583,7 +641,10 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 - Proxmox-Gäste über den Agent auf dem PVE-Host (Start/Stop, Backup-Status).
 - Temperatursensoren mit Verlauf und Check `temperature`.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.33.2...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.36.0...HEAD
+[0.36.0]: https://github.com/boonkerz/roster/compare/v0.35.0...v0.36.0
+[0.35.0]: https://github.com/boonkerz/roster/compare/v0.34.0...v0.35.0
+[0.34.0]: https://github.com/boonkerz/roster/compare/v0.33.2...v0.34.0
 [0.33.2]: https://github.com/boonkerz/roster/compare/v0.33.1...v0.33.2
 [0.33.1]: https://github.com/boonkerz/roster/compare/v0.33.0...v0.33.1
 [0.33.0]: https://github.com/boonkerz/roster/compare/v0.32.0...v0.33.0

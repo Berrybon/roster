@@ -189,13 +189,18 @@ func labelOf(n shared.FlowNode) string {
 }
 
 func (r *runner) exec(ctx context.Context, n shared.FlowNode) (shared.NodeResult, *step) {
-	cfg := r.config(n)
+	cfg, genErr := r.config(n)
 	if cond, ok := n.Config["only_if"]; ok {
 		if run, why := onlyIf(r.expand(fmt.Sprint(cond))); !run {
 			return shared.NodeResult{Status: "skipped", Output: "übersprungen (" + why + ")"}, &step{}
 		}
 	}
+	if genErr != nil {
+		return shared.NodeResult{Status: "fail", Output: "Generator: " + genErr.Error()}, &step{}
+	}
 	switch n.Type {
+	case "env":
+		return r.envFile(cfg, n.Config)
 	case "find_files":
 		return r.findFiles(ctx, cfg)
 	case "replace":
@@ -310,17 +315,24 @@ func (c config) bool(k string) bool {
 	return false
 }
 
-// config setzt Platzhalter in alle String-Werte des Knotens ein.
-func (r *runner) config(n shared.FlowNode) config {
+// config setzt Platzhalter in alle String-Werte des Knotens ein, danach die
+// Generatoren ({{random:32}}, {{bcrypt:…}} … – siehe gen.go). Ein fehlerhafter
+// Generator landet in genErr und lässt den Baustein scheitern.
+func (r *runner) config(n shared.FlowNode) (config, error) {
 	out := config{}
+	var genErr error
 	for k, v := range n.Config {
 		if s, ok := v.(string); ok {
-			out[k] = r.expand(s)
+			e, err := expandGenerators(r.expand(s))
+			if err != nil && genErr == nil {
+				genErr = err
+			}
+			out[k] = e
 		} else {
 			out[k] = v
 		}
 	}
-	return out
+	return out, genErr
 }
 
 var varRe = regexp.MustCompile(`\{\{\s*(param|steps)\.([A-Za-z0-9_.\-]+)\s*\}\}`)

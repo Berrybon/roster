@@ -6,6 +6,64 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-10
+
+### Added
+
+- **Docker: detect image updates**: the agent checks daily whether the registry has a newer build for the containers' images (Docker Hub, ghcr.io, quay.io, own registries; credentials from `docker login`). The Docker tab shows "Update available" on image and container, the tab count turns orange; new Docker check mode *No image updates in the registry* (warning). Thanks to Mega2945 (#20).
+
+- **Create a package from the software list**: "📦 As package" in a device's software list creates a distributable package – on Windows the agent looks up the winget or Chocolatey ID, on Linux/macOS the package name is used. Thanks to Mega2945 (#20).
+
+- **To-dos on devices**: on a device's summary you can note tasks with a note and optional due date, tick them off and reopen them; the list is shared by the team and shows who created or completed what. The new "To-dos" dashboard tile lists open entries (overdue in red), and the device list has a "To-dos" column.
+
+### Fixed
+
+- **Software distribution silently upgraded existing packages**: "Install" let winget (and apt) bring an already installed package to the latest version – with the Proxmox driver package this removed the network driver. Install now leaves existing packages unchanged; updating is its own **Update** action (with a note on driver packages). winget and Chocolatey are found even outside the service's PATH, and pacman/apk IDs now reach the agent. Thanks to Mega2945 (#20).
+
+- **False "administrator accounts changed" incident on German Windows servers**: the agent read `net localgroup` in the OEM code page, so groups with umlauts (e.g. "Domänen-Admins") showed up as removed and re-added after the baseline was saved. The output is now decoded properly, and old baselines don't cause another false alarm. Thanks to Mega2945 (#20).
+
+- **Vulnerabilities on Debian/Ubuntu servers over-counted**: servers were matched against "Debian"/"Ubuntu" without a release – a package counted as vulnerable as soon as any release was affected, and "fixed in" came from another release (e.g. `~deb12` on Debian 13). Now matched per release (`Debian:13`, `Ubuntu:24.04`) as already done for container images; counts correct themselves with the next scan. Thanks to Mega2945 (#20).
+
+## [0.35.0] - 2026-12-10
+
+### Added
+
+- **Assigned policies on the device**: the device overview shows under "Site" which policies apply and where from (direct, via site or client), linking to the policy; the device list has a matching "Policies" column.
+
+- **Flows: ".env file" block and generators**: create a `.env` or set individual keys, only-if-missing (for secrets that stay the same on later runs) or remove them – comments and order stay, values are quoted compose-safe, new files `0600`, backup/diff/rollback. New placeholders in every block: `{{random:32}}`, `{{random_hex:64}}`, `{{random_base64:32}}`, `{{uuid}}`, `{{sha256:…}}`, `{{sha1:…}}`, `{{md5:…}}`, `{{base64:…}}`, `{{bcrypt:…}}`, `{{htpasswd:user:password}}`; secrets appear as `••••` in the preview.
+
+- **Keep third-party applications up to date (Windows)**: the agent reports outdated applications via winget and Chocolatey (Chrome, Firefox, 7-Zip …). New view Patches → Applications with update per device or everywhere, a list on the device under Patches, and a daily automation with an allow list and exclusions (`*` wildcard).
+
+- **Commands expire and can be retried**: commands that are not picked up become "not delivered" after a deadline and never run (reboot/control 1 h, queries 15 min, scripts/updates/installs 72 h); without a result after delivery they become "no response". Previously such commands stayed "waiting"/"running" forever, and a reboot could fire days later. Scripts, updates, installs, reboot and scans can be queued again with "Run again" in the command list.
+
+### Security
+
+- Flow runs (view, test, rollout, cancel, resume, delete) and backup runs now check the user's data scope; rollout devices outside the user's scope are hidden. Previously only the random run ID protected them.
+
+## [0.34.0] - 2026-12-08
+
+### Added
+
+- Sign-in with company accounts: **LDAP / Active Directory** in the normal sign-in form and **single sign-on via OpenID Connect** (Entra ID, Google, Keycloak, Authentik …) with its own button. Accounts are created at first sign-in, roles come from directory/provider groups (re-evaluated at every sign-in, optionally "deny access" without a matching group), local accounts are never taken over. Configured under Settings → Users & roles; bind password and client secret are stored encrypted. SSO accounts can optionally skip Roster's own 2FA when the provider enforces MFA.
+
+- **Backup & restore of Roster itself**: daily automatic backup with retention, on-demand backup and direct download under Settings → General; `roster-server backup` / `restore` on the command line. The format is database-neutral, so a SQLite backup can be restored into PostgreSQL (migration path, `restore -to`). Backups run while the service keeps working; restore checks that the secret key matches.
+
+- **Device lifecycle & warranty**: maintain asset tag, purchase date, warranty end, supplier and order number (device → Inventory → Lifecycle & fields) or take them from a CSV import with preview (matched by serial number or hostname). The server alerts on an approaching and an expired warranty through the alert channels; plus a dashboard tile, a device-list filter and columns, and search by asset tag.
+
+- **Prometheus endpoint** `/api/v1/metrics` for Grafana & co.: device status, last contact, failing checks/tasks, pending (security) updates, reboot required, vulnerabilities, incidents, compliance, OS end of life and warranty per device; accessed with an API token and its data scope – tokens can now also be created and revoked in the web UI (Settings → Security & audit).
+
+- **Proxmox: ZFS pull replication counts as backup** (Miyagi / `bashclub-zsync`): guests with the ZFS property `bashclub:zsync` and a fresh zsync snapshot count as backed up (“ZFS-replicated”) instead of “no backup” in the Proxmox tab, the taskbar app and the “Proxmox backups” check (#19, thanks @Berrybon).
+
+- **License overview**: purchased software licenses against actual installations (Patches → Licenses) – search patterns with exclusions and live preview, per-device counting within the user's data scope, device list per license, alerts on over-licensing and expiry, metrics in the Prometheus endpoint.
+
+### Changed
+
+- PostgreSQL: widening the number and time columns at startup now rewrites each table once instead of once per column – noticeably faster on large databases.
+
+### Fixed
+
+- Settings: checkboxes with a label (e.g. "Verify TLS" for Proxmox) were shown above their text instead of next to it.
+
 ### Security
 
 - Frontend: react-router updated to 7.18.7 (Dependabot alerts #2, #3, #18, #19). Of these, only the ReDoS in route matching was relevant to Roster – a crafted link could freeze the browser tab; the open-redirect and SSR advisories concern features Roster does not use (`redirect()`, data router, server-side rendering).
@@ -583,7 +641,10 @@ All notable changes to Roster are documented here. The format follows
 - Proxmox guests via the agent on the PVE host (start/stop, backup status).
 - Temperature sensors with history and `temperature` check.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.33.2...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.36.0...HEAD
+[0.36.0]: https://github.com/boonkerz/roster/compare/v0.35.0...v0.36.0
+[0.35.0]: https://github.com/boonkerz/roster/compare/v0.34.0...v0.35.0
+[0.34.0]: https://github.com/boonkerz/roster/compare/v0.33.2...v0.34.0
 [0.33.2]: https://github.com/boonkerz/roster/compare/v0.33.1...v0.33.2
 [0.33.1]: https://github.com/boonkerz/roster/compare/v0.33.0...v0.33.1
 [0.33.0]: https://github.com/boonkerz/roster/compare/v0.32.0...v0.33.0

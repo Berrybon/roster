@@ -191,7 +191,7 @@ func (a *app) actProxmox(d device, g pveGuest, action string) {
 			case <-time.After(time.Second):
 			}
 			st, err := cli.command(ctx, cmdID)
-			if err != nil || st.Status != "done" {
+			if err != nil || (st.Status != "done" && st.Status != "expired" && st.Status != "timeout") {
 				continue
 			}
 			if st.ExitCode != 0 {

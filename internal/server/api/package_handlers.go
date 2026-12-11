@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 
@@ -82,6 +83,16 @@ func (s *Server) handleBulkInstallPackage(w http.ResponseWriter, r *http.Request
 		"winget": pkg.Winget, "choco": pkg.Choco, "apt": pkg.Apt, "dnf": pkg.Dnf, "brew": pkg.Brew, "pacman": pkg.Pacman, "apk": pkg.Apk,
 	}
 	label := "Installieren: " + pkg.Name
+	switch req.PackageMode {
+	case "", "install":
+		payload["mode"] = "install"
+	case "update":
+		payload["mode"] = "update"
+		label = "Aktualisieren: " + pkg.Name
+	default:
+		s.writeErr(w, http.StatusBadRequest, "package_mode: install oder update")
+		return
+	}
 	queued := 0
 	for _, dev := range ids {
 		if _, err := s.queueCommand(r.Context(), dev, "install_package", label, payload); err == nil {
@@ -89,4 +100,33 @@ func (s *Server) handleBulkInstallPackage(w http.ResponseWriter, r *http.Request
 		}
 	}
 	s.writeJSON(w, http.StatusCreated, map[string]int{"queued": queued})
+}
+
+// handlePackageLookup sucht auf einem Gerät die Paketkennungen zu einem Programm aus
+// seiner Softwareliste (Windows: winget/Chocolatey) – für „Als Paket übernehmen“.
+// POST /devices/{id}/package-lookup {"name": "…"} → {"command_id": "…"}; das Ergebnis
+// (JSON-Liste der Treffer) steht in der Ausgabe des Befehls.
+func (s *Server) handlePackageLookup(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Name string `json:"name"`
+	}
+	if !s.decodeJSON(w, r, &req) {
+		return
+	}
+	req.Name = strings.TrimSpace(req.Name)
+	if req.Name == "" || len(req.Name) > 200 {
+		s.writeErr(w, http.StatusBadRequest, "Programmname fehlt")
+		return
+	}
+	id := chi.URLParam(r, "id")
+	if _, err := s.store.GetDevice(r.Context(), id); err != nil {
+		s.mapStoreErr(w, err)
+		return
+	}
+	cid, err := s.queueCommand(r.Context(), id, "package_lookup", "Paketkennung suchen: "+req.Name, map[string]any{"name": req.Name})
+	if err != nil {
+		s.mapStoreErr(w, err)
+		return
+	}
+	s.writeJSON(w, http.StatusAccepted, map[string]string{"command_id": cid})
 }

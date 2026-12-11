@@ -121,6 +121,7 @@
             "wait",
             "read_value",
             "yaml",
+            "env",
             "fs",
             "container_exec",
             "db_backup",
@@ -639,6 +640,49 @@
                   "continue_if_unchanged": {
                     "type": "boolean",
                     "description": "Weitermachen, auch wenn nichts geändert wurde"
+                  },
+                  "only_if": {
+                    "type": "string",
+                    "description": "Nur ausführen, wenn dieser Wert nicht leer ist (z. B. {{param.X}}); mit ! davor nur, wenn leer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "env"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "Datei; relativ (Standard .env) = neben den Dateien des vorigen Bausteins, je Compose-Projekt"
+                  },
+                  "set": {
+                    "type": "string",
+                    "description": "KEY=WERT je Zeile, wird immer geschrieben"
+                  },
+                  "defaults": {
+                    "type": "string",
+                    "description": "KEY=WERT je Zeile, nur wenn der Schlüssel fehlt oder leer ist (z. B. erzeugte Geheimnisse)"
+                  },
+                  "remove": {
+                    "type": "string",
+                    "description": "Zu entfernende Schlüssel, je Zeile oder kommagetrennt"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "description": "Rechte einer neu angelegten Datei als Oktalzahl (Standard 0600)"
                   },
                   "only_if": {
                     "type": "string",

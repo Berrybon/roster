@@ -144,6 +144,9 @@ label input, label select { color: var(--text); }
 .login-wrap { display: grid; place-items: center; height: 100vh; }
 .login-card { background: var(--surface); border: 1px solid var(--border); padding: 32px; border-radius: 14px; width: 340px; display: flex; flex-direction: column; gap: 16px; box-shadow: var(--shadow); position: relative; }
 .login-brand { justify-content: center; font-size: 18px; margin-bottom: 6px; }
+.login-or { display: flex; align-items: center; gap: 10px; margin: -4px 0; }
+.login-or::before, .login-or::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
+a.btn { text-align: center; text-decoration: none; font-size: 13.333px; display: inline-block; } /* wie <button> */
 
 /* ---- Theme-Umschalter ---- */
 .theme-toggle {
@@ -344,6 +347,7 @@ label input, label select { color: var(--text); }
 .tab-badge { display: inline-flex; transform: scale(0.9); }
 .tab-count { color: var(--muted); font-size: 11px; background: var(--surface-2); border-radius: 9px; padding: 1px 6px; }
 .tab-count-bad { color: var(--red); background: color-mix(in srgb, var(--red) 14%, transparent); }
+.tab-count-warn { color: var(--amber); background: color-mix(in srgb, var(--amber) 16%, transparent); }
 .panel-body { padding: 18px; }
 .panel-body .card:last-child { margin-bottom: 0; }
 .tree-row { display: flex; align-items: center; gap: 4px; border: none; background: none; color: var(--text); width: 100%; text-align: left; padding: 0; border-radius: 7px; font-size: 13.5px; }
@@ -455,7 +459,7 @@ label input, label select { color: var(--text); }
 .rule-editor select, .rule-editor input { min-width: 90px; }
 
 /* Inline-Checkbox mit Label (nicht als Formular-Input stylen) */
-.check-inline { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; }
+.check-inline { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; }
 .check-inline input[type="checkbox"] { width: 16px; height: 16px; min-width: 0; margin: 0; padding: 0; flex: none; accent-color: var(--accent, #6366f1); }
 
 /* Aktiver Zustands-Filter (Chip) in der Geräteliste */
@@ -618,3 +622,23 @@ label input, label select { color: var(--text); }
 @media (max-width: 1000px) { .yaml-play-cols { grid-template-columns: 1fr; } }
 
 .btn.armed { background: var(--red); border-color: var(--red); color: #fff; }
+
+/* ---- Externe Anmeldung (Einstellungen) ---- */
+.auth-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px 16px; margin: 12px 0 8px; }
+.auth-attrs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; grid-column: 1 / -1; }
+.auth-attrs textarea { width: 100%; font-family: inherit; resize: vertical; }
+.auth-checks { display: flex; gap: 18px; flex-wrap: wrap; margin: 6px 0 4px; }
+.auth-roles { margin-top: 12px; }
+.auth-roles h4 { margin: 0 0 2px; }
+@media (max-width: 720px) { .auth-attrs { grid-template-columns: 1fr; } }
+
+/* Geräte-To-dos */
+.todo-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.todo-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--border); }
+.todo-item:first-child { border-top: none; }
+.todo-item > input[type="checkbox"] { margin-top: 3px; }
+.todo-main { flex: 1; min-width: 0; }
+.todo-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+.todo-done .todo-note { text-decoration: line-through; color: var(--muted); }
+.todo-actions { display: flex; gap: 4px; }
+.todo-editor { width: 100%; }

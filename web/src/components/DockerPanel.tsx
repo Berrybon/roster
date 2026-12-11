@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useI18n } from "../i18n";
 import { api } from "../api";
-import type { Device, DockerDatabase } from "../types";
+import type { Device, DockerDatabase, DockerImage } from "../types";
+import { cmdFinished } from "../pollCmd";
 
 // engineLabel benennt die Datenbank-Engine lesbar.
 const ENGINE: Record<string, string> = { mongo: "MongoDB", mysql: "MySQL/MariaDB", postgres: "PostgreSQL" };
@@ -25,6 +26,12 @@ export function DockerPanel({ device, canOperate }: { device: Device; canOperate
   const qc = useQueryClient();
   const containers = device.docker_containers ?? [];
   const images = device.docker_images ?? [];
+  // imageOf ordnet die Image-Angabe eines Containers einem lokalen Image zu (nginx = nginx:latest).
+  const imageOf = (ref: string) => images.find((im) => {
+    const full = `${im.repository}:${im.tag}`;
+    return ref === full || (im.tag === "latest" && ref === im.repository);
+  });
+  const updates = images.filter((im) => im.update === "available").length;
   const scans = new Map((device.docker_image_scans ?? []).map((s) => [s.image_id, s]));
   const dbGroups = groupDBs(device.docker_dbs ?? []);
   const scanImages = useMutation({
@@ -38,7 +45,7 @@ export function DockerPanel({ device, canOperate }: { device: Device; canOperate
       for (let i = 0; i < 40 && command_id; i++) {
         await new Promise((r) => setTimeout(r, 500));
         const cmd = await api.get<{ status: string }>(`/commands/${command_id}`);
-        if (cmd.status === "done") break;
+        if (cmdFinished(cmd)) break;
       }
     },
     onSuccess: () => {
@@ -81,7 +88,7 @@ export function DockerPanel({ device, canOperate }: { device: Device; canOperate
                       {c.health === "healthy" && <span className="muted small" style={{ marginLeft: 4 }} title="Healthcheck">healthy</span>}
                       {c.health === "starting" && <span className="muted small" style={{ marginLeft: 4 }}>starting</span>}</td>
                     <td className="link-strong">{c.name || "—"}</td>
-                    <td className="mono small">{c.image}</td>
+                    <td className="mono small">{c.image}{imageOf(c.image)?.update === "available" && <> <UpdateBadge im={imageOf(c.image)!} /></>}</td>
                     <td className="muted small">{c.compose || "—"}</td>
                     <td className="mono small">{c.ports || "—"}</td>
                     <td className="muted small" title={c.created}>{c.status}</td>
@@ -112,12 +119,14 @@ export function DockerPanel({ device, canOperate }: { device: Device; canOperate
       {images.length > 0 && (
         <section className="card" style={{ marginTop: 12 }}>
           <div className="inline-form" style={{ justifyContent: "space-between", alignItems: "center" }}>
-            <h3 className="muted small" style={{ margin: 0 }}>{t("Images")} <span className="muted small">({images.length})</span></h3>
+            <h3 className="muted small" style={{ margin: 0 }}>{t("Images")} <span className="muted small">({images.length})</span>
+              {updates > 0 && <span className="badge badge-warn" style={{ marginLeft: 6 }}>{t("{n} mit Update", { n: updates })}</span>}</h3>
             {canOperate && <button className="btn ghost sm" disabled={scanImages.isPending} onClick={() => scanImages.mutate()}
               title={t("Der Agent liest die Paketlisten aller Images laufender Container neu; der OSV-Abgleich folgt nach dem nächsten Checkin.")}>
               {scanImages.isSuccess ? t("Scan angestoßen") : t("Images neu scannen")}</button>}
           </div>
           <p className="muted small" style={{ margin: "4px 0 0" }}>{t("Pakete der Images laufender Container werden täglich gelesen und gegen OSV.dev abgeglichen (Alpine, Debian, Ubuntu, Rocky/Alma). Images ohne Shell (distroless) sind nicht prüfbar.")}</p>
+          <p className="muted small" style={{ margin: "4px 0 0" }}>{t("Ob die Registry für den Tag einen neueren Stand hat, prüft der Agent täglich für die Images aller Container (Docker Hub, ghcr.io, quay.io, eigene Registries; Anmeldung aus docker login).")}</p>
           <div className="scroll-list">
             <table className="table">
               <thead><tr><th>Repository</th><th>Tag</th><th>{t("Basis-OS")}</th><th>{t("Pakete")}</th><th>{t("Schwachstellen")}</th><th>{t("Dienste")}</th><th>{t("Größe")}</th><th>{t("Erstellt")}</th><th>ID</th></tr></thead>
@@ -131,7 +140,7 @@ export function DockerPanel({ device, canOperate }: { device: Device; canOperate
                   return (
                     <tr key={idx}>
                       <td className="mono small">{im.repository}</td>
-                      <td className="mono small">{im.tag}</td>
+                      <td className="mono small">{im.tag} <UpdateBadge im={im} /></td>
                       <td className="small" title={sc?.os_name}>{sc?.error ? <span className="muted" title={sc.error}>⚠ {t("nicht prüfbar")}</span> : sc ? (sc.os_name || sc.os || sc.pkg || "—") : <span className="muted">—</span>}</td>
                       <td className="muted small">{sc && !sc.error ? sc.package_count : "—"}</td>
                       <td>{sc && !sc.error ? (sc.vuln_scanned_at ? (sc.vulns === 0 ? <span className="badge badge-online">0</span> : <>
@@ -177,4 +186,14 @@ export function DockerPanel({ device, canOperate }: { device: Device; canOperate
       )}
     </>
   );
+}
+
+// UpdateBadge zeigt den Registry-Abgleich eines Images.
+function UpdateBadge({ im }: { im: DockerImage }) {
+  const { t } = useI18n();
+  const when = im.update_checked ? ` · ${t("geprüft")} ${new Date(im.update_checked).toLocaleString()}` : "";
+  if (im.update === "available") return <span className="badge badge-warn" title={t("In der Registry liegt für diesen Tag ein neuerer Stand – docker compose pull && up -d") + when}>{t("Update verfügbar")}</span>;
+  if (im.update === "current") return <span className="muted small" title={t("Entspricht dem Stand in der Registry") + when}>✓</span>;
+  if (im.update === "unknown") return <span className="muted small" title={(im.update_error || t("nicht prüfbar")) + when}>?</span>;
+  return null;
 }

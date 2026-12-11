@@ -8,6 +8,8 @@ import type { CheckEvent, DashChart, DashRange, DashWidget, DashWidth, StatSourc
 import { BarChart, DonutChart, LineChart, seriesColor, type Datum, type Series } from "../charts";
 import { CheckStatusBadge, relTime } from "./StatusBadge";
 import { countryFlag, countryName } from "./Country";
+import { TodoList } from "./DeviceTodos";
+import { useAuth } from "../auth";
 
 const RANGE_MS: Record<DashRange, number> = { "24h": 86_400_000, "7d": 7 * 86_400_000, "30d": 30 * 86_400_000, "90d": 90 * 86_400_000, "365d": 365 * 86_400_000 };
 const RANGE_LABEL: Record<DashRange, string> = { "24h": "24 Stunden", "7d": "7 Tage", "30d": "30 Tage", "90d": "90 Tage", "365d": "1 Jahr" };
@@ -37,6 +39,7 @@ const newID = () => Math.random().toString(36).slice(2, 10);
 // sourceName liefert den Anzeigenamen einer Quelle (für Kacheltitel und Auswahl).
 function sourceName(w: Pick<DashWidget, "source" | "key">, src: StatSources | undefined, t: (s: string) => string): string {
   if (w.source === "events") return t("Letzte Status-Wechsel");
+  if (w.source === "todos") return t("Offene To-dos");
   if (w.source === "summary") return t(SUMMARY_LABEL[w.key] ?? w.key);
   const list = w.source === "check" ? src?.checks : src?.fields;
   return list?.find((s) => s.id === w.key)?.name ?? w.key;
@@ -86,6 +89,8 @@ function EventsList({ events }: { events: CheckEvent[] }) {
 
 function Widget({ w, sources, events, onEdit, onRemove }: { w: DashWidget; sources?: StatSources; events: CheckEvent[]; onEdit: () => void; onRemove: () => void }) {
   const { t } = useI18n();
+  const { hasPerm } = useAuth();
+  const canOperate = hasPerm("devices.operate");
   const isLine = w.chart === "line";
   const since = isLine ? Date.now() - RANGE_MS[w.range] : 0;
   const { data, isLoading, isError } = useQuery({
@@ -93,7 +98,7 @@ function Widget({ w, sources, events, onEdit, onRemove }: { w: DashWidget; sourc
     queryFn: () => api.get<StatsResponse>(`/dashboard/stats?source=${encodeURIComponent(w.source)}&key=${encodeURIComponent(w.key)}${isLine ? `&since=${since}` : ""}`),
     refetchInterval: 60_000,
     retry: false,
-    enabled: w.source !== "events",
+    enabled: w.source !== "events" && w.source !== "todos",
   });
   const statusColored = w.source === "check" || (w.source === "summary" && w.key === "device_status");
   const title = w.title.trim() || sourceName(w, sources, t);
@@ -147,6 +152,7 @@ function Widget({ w, sources, events, onEdit, onRemove }: { w: DashWidget; sourc
       </header>
       <div className="dash-widget-body">
       {w.source === "events" ? <EventsList events={events} />
+        : w.source === "todos" ? <TodoList canOperate={canOperate} />
         : isLoading ? <p className="muted small viz-empty">{t("Lädt…")}</p>
         : isError ? <p className="muted small viz-empty">{t("Daten konnten nicht geladen werden.")}</p>
         : w.chart === "bar" ? <BarChart data={current} empty={t("Noch keine Werte.")} />
@@ -165,11 +171,12 @@ function WidgetDialog({ initial, isNew, sources, onSave, onClose }: { initial: D
     : w.source === "check" ? (sources?.checks ?? []) : (sources?.fields ?? []);
   const setSource = (source: StatSourceKind) => {
     if (source === "events") { setW({ ...w, source, key: "recent", chart: "list" }); return; }
+    if (source === "todos") { setW({ ...w, source, key: "open", chart: "list" }); return; }
     const first = source === "summary" ? (sources?.summary[0] ?? "device_status") : source === "check" ? (sources?.checks[0]?.id ?? "") : (sources?.fields[0]?.id ?? "");
     setW({ ...w, source, key: first, chart: w.chart === "list" ? "donut" : w.chart });
   };
-  const isEvents = w.source === "events";
-  const srcLabel: Record<StatSourceKind, string> = { summary: "Kennzahl", check: "Check", field: "Feld", events: "Status-Wechsel" };
+  const isEvents = w.source === "events" || w.source === "todos";
+  const srcLabel: Record<StatSourceKind, string> = { summary: "Kennzahl", check: "Check", field: "Feld", events: "Status-Wechsel", todos: "To-dos" };
   const chartHint: Partial<Record<DashChart, string>> = {
     bar: "Aktuelle Verteilung als Balken – gut für viele Werte, z. B. Versionen.",
     donut: "Aktuelle Anteile als Ring – gut für wenige Kategorien, z. B. Check-Status.",
@@ -185,7 +192,7 @@ function WidgetDialog({ initial, isNew, sources, onSave, onClose }: { initial: D
         <div className="form-grid" style={{ marginTop: 10 }}>
           <div>{t("Quelle")}
             <div className="chip-row" style={{ marginTop: 6 }}>
-              {(["summary", "check", "field", "events"] as StatSourceKind[]).map((s) => (
+              {(["summary", "check", "field", "events", "todos"] as StatSourceKind[]).map((s) => (
                 <label key={s} className={`chip${w.source === s ? " chip-on" : ""}`}>
                   <input type="radio" name="src" checked={w.source === s} onChange={() => setSource(s)} />
                   {t(srcLabel[s])}

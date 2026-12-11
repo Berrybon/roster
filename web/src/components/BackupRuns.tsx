@@ -4,6 +4,7 @@ import { api } from "../api";
 import { useI18n } from "../i18n";
 import { relTime } from "./StatusBadge";
 import type { BackupRun, Command, Device, Policy, PolicyBackup } from "../types";
+import { cmdFinished } from "../pollCmd";
 
 // Lauf-Historie der Backups eines Geräts, plus „Jetzt starten" für die Einträge, die
 // auf dieses Gerät zutreffen. Läuft ein Backup gerade, zeigt die Zeile den Zwischenstand
@@ -65,7 +66,7 @@ export function BackupRuns({ device, canOperate }: { device: Device; canOperate?
     onError: (e: Error) => setMsg(e.message),
   });
   useEffect(() => {
-    if (!prune || pruneCmd?.status === "done") return;
+    if (!prune || (pruneCmd && cmdFinished(pruneCmd))) return;
     const tick = async () => {
       try {
         const c = await api.get<Command>(`/commands/${prune.id}`);
@@ -107,7 +108,7 @@ export function BackupRuns({ device, canOperate }: { device: Device; canOperate?
       )}
       {prune && (
         <div className="small" style={{ marginTop: 6 }}>
-          {!pruneCmd || pruneCmd.status !== "done"
+          {!pruneCmd || !cmdFinished(pruneCmd)
             ? <span className="muted">{t("Aufräumen läuft …")}{pruneCmd?.output ? ` ${pruneCmd.output}` : ""}</span>
             : <>
               <span className={pruneCmd.exit_code === 0 ? "form-ok" : "form-err"}>{(pruneCmd.output ?? "").split("\n")[0]}</span>

@@ -22,6 +22,7 @@ export function BulkActions() {
   const [phased, setPhased] = useState(false);
   const [scriptId, setScriptId] = useState("");
   const [packageId, setPackageId] = useState("");
+  const [packageMode, setPackageMode] = useState<"install" | "update">("install");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const targets =
@@ -33,7 +34,7 @@ export function BulkActions() {
   const run = useMutation({
     mutationFn: () => {
       const body = {
-        target_type: tType, target_id: tType === "all" ? "" : target, script_id: scriptId, package_id: packageId,
+        target_type: tType, target_id: tType === "all" ? "" : target, script_id: scriptId, package_id: packageId, package_mode: packageMode,
         approved: installMode === "approved", security_only: installMode === "security", apt_mode: aptMode, phased,
       };
       const url = action === "script" ? "/bulk/run-script"
@@ -85,7 +86,7 @@ export function BulkActions() {
               <option value="script">{t("Skript ausführen")}</option>
               <option value="scan">{t("Updates prüfen")}</option>
               <option value="install">{t("Updates durchführen")}</option>
-              <option value="package">{t("Software installieren")}</option>
+              <option value="package">{t("Software installieren / aktualisieren")}</option>
             </select>
           </label>
           {action === "script" && (
@@ -123,6 +124,13 @@ export function BulkActions() {
                 {(packages ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
               {(packages ?? []).length === 0 && <span className="muted small">{t("Erst unter Einstellungen → Software-Pakete anlegen.")}</span>}
+              <div className="chip-row" style={{ marginTop: 6 }}>
+                <label className={`chip${packageMode === "install" ? " chip-on" : ""}`}><input type="radio" name="pkgmode" checked={packageMode === "install"} onChange={() => setPackageMode("install")} /> {t("Installieren")}</label>
+                <label className={`chip${packageMode === "update" ? " chip-on" : ""}`}><input type="radio" name="pkgmode" checked={packageMode === "update"} onChange={() => setPackageMode("update")} /> {t("Aktualisieren")}</label>
+              </div>
+              <span className="muted small">{packageMode === "install"
+                ? t("Nur Geräte ohne das Paket bekommen es; vorhandene Installationen bleiben unverändert.")
+                : t("Aktualisiert vorhandene Installationen. Vorsicht bei Treiberpaketen (z. B. virtio-win): Das Installationsprogramm kann den Netzwerktreiber entfernen, bevor der neue läuft – erst an einem Gerät testen.")}</span>
             </label>
           )}
           {msg && <p className={msg.ok ? "form-ok" : "form-err"}>{msg.text}</p>}

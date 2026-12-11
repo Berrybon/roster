@@ -4,6 +4,7 @@ import (
 	"context"
 	"os/exec"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -44,35 +45,46 @@ func zfsAvailable() bool {
 	return err == nil
 }
 
-// proxmoxZFSReplication liefert je VMID den jüngsten Replikations-Snapshot, dessen
-// Dataset per zsync-Property markiert ist. Kein ZFS auf dem Host oder keine Markierung: nil.
+// proxmoxZFSReplication liefert je VMID den Replikationsstand der per zsync-Property
+// markierten Gast-Platten. Kein ZFS auf dem Host oder keine Markierung: nil.
 func proxmoxZFSReplication(ctx context.Context) map[int]*zfsReplicationState {
 	if !zfsAvailable() {
 		return nil
 	}
-	marked := zfsMarkedDatasets(ctx)
-	if len(marked) == 0 {
+	disks := map[string]int{} // markiertes Dataset → VMID
+	for dataset := range zfsMarkedDatasets(ctx) {
+		if vmid, ok := vmidFromDataset(dataset); ok {
+			disks[dataset] = vmid
+		}
+	}
+	if len(disks) == 0 {
 		return nil
 	}
-	snapshots := zfsSnapshotTimes(ctx)
-	if len(snapshots) == 0 {
-		return nil
-	}
+	return mergeZFSReplication(disks, zfsSnapshotTimes(ctx, disks))
+}
 
+// mergeZFSReplication fasst die Platten je Gast zusammen. Ein Gast gilt nur so aktuell
+// wie seine älteste markierte Platte; hat eine markierte Platte noch gar keinen
+// Replikations-Snapshot, gilt der Gast als nicht repliziert. Sonst sähe ein Gast grün
+// aus, von dem nur eine Platte gesichert wird.
+func mergeZFSReplication(disks map[string]int, snapshots map[string]zfsReplicationState) map[int]*zfsReplicationState {
 	out := map[int]*zfsReplicationState{}
-	for dataset := range marked {
+	missing := map[int]bool{}
+	for dataset, vmid := range disks {
 		st, ok := snapshots[dataset]
 		if !ok {
+			missing[vmid] = true
 			continue
 		}
-		vmid, ok := vmidFromDataset(dataset)
-		if !ok {
-			continue
-		}
-		cur := out[vmid]
-		if cur == nil || st.at.After(cur.at) {
+		if cur := out[vmid]; cur == nil || st.at.Before(cur.at) {
 			out[vmid] = &st
 		}
+	}
+	for vmid := range missing {
+		delete(out, vmid)
+	}
+	if len(out) == 0 {
+		return nil
 	}
 	return out
 }
@@ -111,16 +123,33 @@ func parseZFSGetOutput(out string) map[string]bool {
 }
 
 // zfsSnapshotTimes liefert je Dataset den jüngsten zsync-Replikations-Snapshot
-// (erkannt per reZFSSyncSnapshot). -p liefert die Erstellzeit als Unix-Zeitstempel statt
-// im lokalisierten Kurzformat von `zfs list`.
-func zfsSnapshotTimes(ctx context.Context) map[string]zfsReplicationState {
-	cctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-	defer cancel()
-	out, err := exec.CommandContext(cctx, "zfs", "list", "-t", "snapshot", "-H", "-p", "-o", "name,creation", "-s", "creation").Output()
-	if err != nil {
-		return nil
+// (erkannt per reZFSSyncSnapshot). Abgefragt werden nur die Snapshots der übergebenen
+// Datasets (-d 1), nicht alle des Hosts – mit zfs-auto-snapshot können das zehntausende
+// sein. -p liefert die Erstellzeit als Unix-Zeitstempel statt lokalisiert.
+func zfsSnapshotTimes(ctx context.Context, disks map[string]int) map[string]zfsReplicationState {
+	names := make([]string, 0, len(disks))
+	for d := range disks {
+		names = append(names, d)
 	}
-	return parseZFSSnapshotList(string(out))
+	sort.Strings(names)
+	res := map[string]zfsReplicationState{}
+	const batch = 100
+	for i := 0; i < len(names); i += batch {
+		end := min(i+batch, len(names))
+		cctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+		args := append([]string{"list", "-t", "snapshot", "-H", "-p", "-o", "name,creation", "-s", "creation", "-d", "1"}, names[i:end]...)
+		out, err := exec.CommandContext(cctx, "zfs", args...).Output()
+		cancel()
+		if err != nil {
+			// Ein Dataset kann zwischen get und list verschwunden sein; dann fehlt nur
+			// dieser Block, die übrigen Gäste bleiben bewertbar.
+			continue
+		}
+		for k, v := range parseZFSSnapshotList(string(out)) {
+			res[k] = v
+		}
+	}
+	return res
 }
 
 // parseZFSSnapshotList wertet `zfs list -t snapshot -H -p -o name,creation -s creation`

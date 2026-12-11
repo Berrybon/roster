@@ -17,6 +17,7 @@ schlägt Datei, Datei schlägt Defaults). Die wichtigsten Einstellungen:
 | `ROSTER_TRUSTED_PROXIES` | Proxy-Adressen (CIDR/IP), deren `X-Forwarded-*`-Header geglaubt werden (Standard: Loopback + private Netze) |
 | `ROSTER_INTERNAL_TARGETS` | Interne Netze, die Nicht-Admins als Ziel von Alarmkanälen nutzen und die der Außen-Test erreichen darf |
 | `ROSTER_UPDATE_CHECK` | Neuestes Release bei GitHub abfragen (höchstens alle 6 h) und in der Oberfläche neben der Version „Update“ anzeigen (Standard `true`) |
+| `ROSTER_BACKUP_DIR` | Ordner für die automatischen Sicherungen von Roster (Standard: `backups` neben der SQLite-Datei; bei PostgreSQL ohne Angabe nur Download) |
 | `ROSTER_SECRET_KEY_FILE` / `ROSTER_SECRET_KEY` | Schlüssel für gespeicherte Geheimnisse (Standard: `secret.key` neben der SQLite-Datei, beim ersten Start erzeugt) – **mit sichern** |
 
 !!! info "Alte Env-Namen"
@@ -28,6 +29,38 @@ schlägt Datei, Datei schlägt Defaults). Die wichtigsten Einstellungen:
 
 Standardmäßig SQLite – kein Setup, eine Datei. Für größere Flotten oder HA zeigst du mit
 `ROSTER_DB` auf **PostgreSQL**; Schema und Migrationen sind für beide portabel.
+
+## Sicherung & Wiederherstellung
+
+Unter **Einstellungen → Allgemein → Sicherung von Roster** sicherst du die komplette
+Datenbank – täglich automatisch (mit Aufbewahrung der letzten *n* Sicherungen), auf Knopfdruck
+oder als direkten Download. Der Dienst läuft dabei weiter. Vor jeder Sicherung prüft Roster den
+freien Platz im Ablageordner.
+
+Auf der Kommandozeile:
+
+```bash
+roster-server backup /pfad/roster.roster.gz          # Dienst darf laufen
+roster-server restore /pfad/roster.roster.gz         # Dienst vorher stoppen
+roster-server restore -replace /pfad/roster.roster.gz  # vorhandene Daten ersetzen
+```
+
+Das Format ist datenbankneutral: Eine Sicherung aus SQLite lässt sich in PostgreSQL
+einspielen und umgekehrt. So ziehst du von SQLite nach PostgreSQL um:
+
+```bash
+roster-server backup umzug.roster.gz
+roster-server restore -to "postgres://roster:pw@db/roster" umzug.roster.gz
+# danach ROSTER_DB auf PostgreSQL umstellen und secret_key_file auf die bisherige secret.key
+```
+
+Eine Sicherung aus einer älteren Roster-Version wird auf ihrem Schema eingespielt und danach
+migriert. Eine Sicherung aus einer neueren Version lehnt der Server ab – erst aktualisieren.
+
+!!! warning "Schlüssel getrennt aufbewahren"
+    Die Sicherung enthält 2FA-, BitLocker- und Zugangsgeheimnisse nur verschlüsselt. Ohne die
+    `secret.key` (bzw. `ROSTER_SECRET_KEY`) der gesicherten Installation sind sie nach einer
+    Wiederherstellung unlesbar. `restore` prüft am Ende, ob der Schlüssel passt.
 
 ## Hinter einem Reverse-Proxy
 

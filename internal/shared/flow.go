@@ -74,7 +74,7 @@ type FlowNotification struct {
 var FlowNodeTypes = map[string]bool{
 	"find_files": true, "replace": true, "compose": true, "command": true,
 	"http": true, "check": true, "rollback": true, "wait": true,
-	"read_value": true, "yaml": true,
+	"read_value": true, "yaml": true, "env": true,
 	"fs": true, "container_exec": true, "db_backup": true, "docker_prune": true, "notify": true,
 }
 

@@ -29,13 +29,35 @@ type Vuln struct {
 	Package, Version, ID, Severity, Summary, Fixed, URL string
 }
 
-// Ecosystem leitet die OSV-Ökosystem-Kennung aus os/os_version ab (leer = übergreifend).
+// Ecosystem leitet die OSV-Ökosystem-Kennung eines Hosts aus os/os_version ab (leer =
+// übergreifend). Debian und Ubuntu mit Release (Debian:13, Ubuntu:24.04): Ohne Release
+// vergleicht OSV die Version mit allen Releases – ein Paket galt dann als verwundbar,
+// sobald irgendein Release (z. B. ein altes ohne Korrektur) betroffen war, und „behoben in“
+// stammte aus einem fremden Release.
 func Ecosystem(os, osVersion string) string {
 	s := strings.ToLower(os + " " + osVersion)
+	ver := strings.TrimSpace(osVersion)
+	numeric := func(v string) bool {
+		if v == "" {
+			return false
+		}
+		for _, r := range v {
+			if (r < '0' || r > '9') && r != '.' {
+				return false
+			}
+		}
+		return true
+	}
 	switch {
-	case strings.Contains(s, "debian"):
+	case strings.Contains(s, "debian"), strings.Contains(s, "proxmox"):
+		if major, _, _ := strings.Cut(ver, "."); numeric(major) {
+			return "Debian:" + major
+		}
 		return "Debian"
 	case strings.Contains(s, "ubuntu"):
+		if parts := strings.SplitN(ver, ".", 3); len(parts) >= 2 && numeric(parts[0]) && numeric(parts[1]) {
+			return "Ubuntu:" + parts[0] + "." + parts[1]
+		}
 		return "Ubuntu"
 	case strings.Contains(s, "alpine"):
 		return "Alpine"
@@ -43,6 +65,12 @@ func Ecosystem(os, osVersion string) string {
 		return "Rocky Linux"
 	}
 	return ""
+}
+
+// ecoMatch: Ökosystem eines OSV-Eintrags passt zur Abfrage – gleich oder genauer
+// (Abfrage „Ubuntu:24.04“ trifft Einträge „Ubuntu:24.04:LTS“).
+func ecoMatch(entry, query string) bool {
+	return query != "" && (strings.EqualFold(entry, query) || strings.HasPrefix(strings.ToLower(entry), strings.ToLower(query)+":"))
 }
 
 // ImageEcosystem leitet die OSV-Ökosystem-Kennung eines Container-Images aus os-release
@@ -330,7 +358,7 @@ func (d *osvDetail) fixedFor(pkg, ecosystem string) string {
 		if a.Package.Name != "" && !strings.EqualFold(a.Package.Name, pkg) {
 			continue
 		}
-		match := ecosystem != "" && strings.EqualFold(a.Package.Ecosystem, ecosystem)
+		match := ecoMatch(a.Package.Ecosystem, ecosystem)
 		if match {
 			sawEco = true
 		}
@@ -364,7 +392,7 @@ func (d *osvDetail) urgencyFor(pkg, ecosystem string) string {
 		if a.Package.Name != "" && !strings.EqualFold(a.Package.Name, pkg) {
 			continue
 		}
-		if !strings.EqualFold(a.Package.Ecosystem, ecosystem) {
+		if !ecoMatch(a.Package.Ecosystem, ecosystem) {
 			continue
 		}
 		u := a.EcosystemSpecific.Urgency

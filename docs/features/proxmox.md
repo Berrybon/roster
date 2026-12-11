@@ -69,6 +69,25 @@ offenders in its output (the agent reports in German), e.g.
 From there it feeds alerting, the device health badge and the red badge in the taskbar
 app like any other check.
 
+## ZFS replication (Miyagi / bashclub-zsync)
+
+Guests that are backed up by **ZFS pull replication** instead of vzdump (e.g.
+[miyagi-backup](https://github.com/bashclub/miyagi-backup) with `bashclub-zsync`) never show
+up in Proxmox's backup system. The agent therefore also detects them through ZFS:
+
+- **Marker:** datasets whose `bashclub:zsync` property is `all` or `subvols` (inherited counts
+  too). The VMID comes from the disk name (`vm-<vmid>-disk-*`, `subvol-<vmid>-disk-*`).
+- **Freshness:** the newest snapshot named `<label>-YYYY-MM-DD-hhmm`, which zsync creates
+  itself. `zfs-auto-snapshot` snapshots (`…_frequent-…`) do not count, even if the label
+  shares their prefix.
+- **Several disks:** a guest is only as current as its oldest marked disk; if a marked disk
+  has no replication snapshot yet, the guest counts as not replicated.
+
+The Proxmox tab then shows **“ZFS-replicated”** instead of “no backup”, and the
+**Proxmox backups** check treats it like a backup (a missing backup job is no longer flagged).
+With pull replication the backup server creates the snapshot — a fresh snapshot shows that
+replication ran, not that the target is readable.
+
 ## In the taskbar app
 
 Proxmox hosts get a **“5 guests”** pill in the taskbar app — red with the number of guests

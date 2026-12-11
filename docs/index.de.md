@@ -54,7 +54,9 @@ chmod +x roster-server-linux-amd64 && ./roster-server-linux-amd64 run
 ### Inventar, das Fragen beantwortet
 Hardware, Betriebssystem, Netzwerk, Datenträger, Software, Drucker, Temperaturen,
 Docker-Container: automatisch erfasst und bei jedem Checkin aktualisiert. Eigene Felder
-anlegen, Spalten wählen und auf alles filtern, gespeichert je Benutzer.
+anlegen, Spalten wählen und auf alles filtern, gespeichert je Benutzer. Inventarnummer,
+Garantieende mit Erinnerung und eine Lizenzübersicht gegen die installierte Software.
+To-dos je Gerät mit Notiz und Fälligkeit merken, damit nichts liegen bleibt.
 [Inventar](features/inventory.md){ .rs-more }
 </div>
 </section>
@@ -95,7 +97,8 @@ Keine VNC-Software von Dritten, nichts am Gerät nach außen offen.
 ### Eine Übersicht, die du selbst zusammenstellst
 Ringe, Balken und Verlaufslinien über jede Kennzahl, jeden Check-Status oder Feldwert.
 Kacheln per Drag-and-drop anordnen, Breite wählen, und aus stündlichen Snapshots wächst
-ein Jahr Historie. Helles und dunkles Design inklusive.
+ein Jahr Historie. Offene To-dos aller Geräte als eigene Kachel. Helles und dunkles Design inklusive, und ein Prometheus-Endpunkt für
+Grafana.
 [Übersicht](features/dashboard.md){ .rs-more }
 </div>
 </section>
@@ -107,8 +110,8 @@ ein Jahr Historie. Helles und dunkles Design inklusive.
 <div class="rs-feature-text" markdown>
 ### Rollen und Datenbereich
 Eigene Rollen aus einzelnen Berechtigungen zusammenstellen und Benutzer auf bestimmte
-Firmen oder Standorte beschränken. Zwei-Faktor-Authentifizierung, API-Tokens für die
-iOS-App und ein Audit-Log sind eingebaut.
+Firmen oder Standorte beschränken. Anmeldung per LDAP/Active Directory oder Single Sign-on
+(OIDC), Zwei-Faktor-Authentifizierung, API-Tokens und ein Audit-Log sind eingebaut.
 [Rollen & Berechtigungen](features/permissions.md){ .rs-more }
 </div>
 </section>
@@ -124,6 +127,9 @@ Checks, Tasks und Backups an Firmen, Standorte oder einzelne Geräte zuweisen. D
 freigeben und installieren, den Patch-Verlauf verfolgen, Paketversionen und Repositories
 vergleichen und sehen, welchen Betriebssystemen das Support-Ende bevorsteht. Von Ubuntu
 zurückgestellte Phased Updates sind markiert und lassen sich auf Wunsch sofort mitinstallieren.
+Unter Windows hält Roster auch Chrome, Firefox & Co. über winget und Chocolatey aktuell –
+täglich automatisch, mit Freigabeliste und Ausnahmen. Pakete legst du direkt aus der
+Softwareliste eines Geräts an.
 [Patches & Software](features/patching.md){ .rs-more }
 </div>
 </section>
@@ -177,6 +183,7 @@ Distributions-Release gegen OSV.dev ab – ohne Docker Scout, Trivy oder Registr
 Gleiche Images auf vielen Hosts erscheinen als eine Zeile, Dienste wie sshd im Image sind
 markiert. MongoDB-, MySQL- und PostgreSQL-Container melden ihren Datenbank-Bestand: Neue,
 gelöschte oder geleerte Datenbanken werden zum Vorfall – das Muster der Datenbank-Erpressung.
+Täglich prüft der Agent außerdem, ob die Registry für ein Image einen neueren Stand hat.
 [Container-Sicherheit](features/security-monitoring.md#container-sicherheit){ .rs-more }
 </div>
 </section>
@@ -190,6 +197,7 @@ gelöschte oder geleerte Datenbanken werden zum Vorfall – das Muster der Daten
 Ein Image in fünfzig Compose-Dateien tauschen, einen Port umstellen, eine Version aus einer API
 eintragen oder Dienste nur dann anheben, wenn ihre Version älter ist: Bausteine ziehen, per Linie
 verbinden, fertig. Compose-Dateien werden gezielt geändert, Kommentare und Formatierung bleiben,
+eine `.env` mit frisch erzeugten Passwörtern und Hashes entsteht einmal und bleibt danach stabil,
 und Abläufe lassen sich als JSON zwischen Servern austauschen. Der Assistent zeigt zuerst auf einem
 Server die Vorschau mit Diff, führt dann dort einen Testlauf aus und rollt danach auf die übrigen
 Geräte aus. Jede geänderte Datei bekommt ein Backup, und ein Fehler rollt automatisch zurück.
@@ -204,7 +212,7 @@ Geräte aus. Jede geänderte Datei bekommt ein Backup, und ein Fehler rollt auto
 <div class="rs-feature-text" markdown>
 ### Netzwerk-Erkennung und mehr
 CIDR-Bereiche scannen, Druckerdetails per SNMP lesen, unverwaltete Hosts übernehmen.
-Proxmox-VE-Hosts melden Gäste und Backup-Zustand, geplante Backups laufen mit
+Proxmox-VE-Hosts melden Gäste und Backup-Zustand (auch per ZFS-Replikation), geplante Backups laufen mit
 Startbedingung und Folgeaktion, und eine Taskleisten-App hält die Flotte einen Klick
 entfernt.
 [Netzwerk & Erkennung](features/network.md){ .rs-more } · [Proxmox VE](features/proxmox.md){ .rs-more } · [Taskleisten-App](features/tray-app.md){ .rs-more }

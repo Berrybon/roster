@@ -78,6 +78,7 @@ const DOCKER_MODES: Record<string, string> = {
   unhealthy: "Keine unhealthy Container",
   databases: "Datenbanken im Container (Erwartungsliste)",
   image_age: "Kein Image älter als N Tage",
+  image_updates: "Keine Image-Updates in der Registry",
 };
 
 // Häufigkeits-Presets für Checks und Tasks.

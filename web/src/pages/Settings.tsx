@@ -1,10 +1,14 @@
 import { FormEvent, useEffect, useState } from "react";
+import { ApiTokens } from "../components/ApiTokens";
+import { LifecycleImport, WarrantySettings } from "../components/LifecycleEditor";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../api";
 import { useI18n } from "../i18n";
 import { TRIGGER_LABEL } from "../components/SecuritySection";
 import { BlockDurationSelect } from "../components/IncidentActions";
 import { useAuth } from "../auth";
+import { ExternalAuthSettings } from "../components/ExternalAuthSettings";
+import { SelfBackupSettings } from "../components/SelfBackupSettings";
 import type { AlertChannel, AlertProvider, AlertsResponse, AuditEntry, ChannelScope, ClientTree, CustomField, CustomFieldType, CustomRole, DeployPackage, Device, EnrollmentToken, GeneralSettings, MaintenanceWindow, ProxmoxGuest, ProxmoxHost, ReportSchedule, User, SecuritySettings, IncidentKindInfo, ThreatStatus } from "../types";
 
 // SettingsArea sind die Bereiche der (nach Themen gegliederten) Einstellungen.
@@ -13,21 +17,24 @@ export type SettingsArea = "general" | "users" | "notify" | "devices" | "downloa
 // settingsAreas definiert Reihenfolge, Label, Sichtbarkeit und Inhalt je Bereich.
 function useSettingsAreas() {
   const { t } = useI18n();
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+  const canOperate = isAdmin || user?.role === "technician";
   return [
     { key: "general" as const, label: t("Allgemein"), adminOnly: false,
-      render: () => <Timezone /> },
+      render: () => <><Timezone />{isAdmin && <SelfBackupSettings />}</> },
     { key: "users" as const, label: t("Benutzer & Rollen"), adminOnly: true,
-      render: () => <><Users /><Roles /><Tokens /></> },
+      render: () => <><Users /><ExternalAuthSettings /><Roles /><Tokens /></> },
     { key: "notify" as const, label: t("Benachrichtigungen"), adminOnly: false,
-      render: () => <><Alerts /><EolSettings /><Reports /></> },
+      render: () => <><Alerts /><EolSettings /><WarrantySettings /><Reports /></> },
     { key: "devices" as const, label: t("Geräte-Verwaltung"), adminOnly: false,
-      render: () => <><Maintenance /><CustomFields /><SoftwarePackages /><Proxmox /></> },
+      render: () => <><Maintenance /><CustomFields />{canOperate && <LifecycleImport />}<SoftwarePackages /><Proxmox /></> },
     { key: "downloads" as const, label: t("Downloads"), adminOnly: false,
       render: () => <Downloads /> },
     { key: "secmon" as const, label: t("Sicherheitsüberwachung"), adminOnly: true,
       render: () => <SecurityMonitoring /> },
     { key: "security" as const, label: t("Sicherheit & Protokoll"), adminOnly: false,
-      render: () => <><TwoFactor /><AuditLog /></> },
+      render: () => <><TwoFactor /><ApiTokens /><AuditLog /></> },
   ];
 }
 
@@ -551,7 +558,7 @@ function SoftwarePackages() {
   return (
     <section className="card">
       <h2>{t("Software-Pakete")}</h2>
-      <p className="muted small">{t("Verteilbare Pakete – je Paketmanager eine Kennung. Ausrollen über „Sammelaktion → Software installieren“. Der Agent nutzt den auf dem Gerät verfügbaren Manager.")}</p>
+      <p className="muted small">{t("Verteilbare Pakete – je Paketmanager eine Kennung. Ausrollen über „Sammelaktion → Software installieren / aktualisieren“. Der Agent nutzt den auf dem Gerät verfügbaren Manager. Schneller: in der Softwareliste eines Geräts „📦 Als Paket“.")}</p>
       {(data ?? []).length > 0 && (
         <table className="table">
           <thead><tr><th>{t("Name")}</th><th>winget</th><th>choco</th><th>apt</th><th>dnf</th><th>brew</th><th>pacman</th><th>apk</th><th></th></tr></thead>
@@ -1302,15 +1309,13 @@ function Users() {
               <td>{u.username}</td>
               <td className="muted">{u.email || "—"}</td>
               <td>
-                {u.auth_source === "local"
-                  ? <select value={encode(u)} onChange={(e) => setUserRole.mutate({ id: u.id, sel: e.target.value })}>{roleOptions}</select>
-                  : u.role}
+                <select value={encode(u)} onChange={(e) => setUserRole.mutate({ id: u.id, sel: e.target.value })}>{roleOptions}</select>
               </td>
               <td>{u.totp_enabled ? <span className="badge badge-online">{t("aktiv")}</span> : <span className="muted small">—</span>}</td>
-              <td className="muted">{u.auth_source}</td>
+              <td className="muted">{u.auth_source === "ldap" ? t("Verzeichnis") : u.auth_source === "oidc" ? "SSO" : t("lokal")}</td>
               <td className="muted">{u.last_login ? new Date(u.last_login).toLocaleString() : "—"}</td>
               <td>
-                {u.auth_source === "local" && u.role !== "admin" && (
+                {u.role !== "admin" && (
                   <button className="btn ghost sm" onClick={() => setScopeUser(u)}>{t("Bereich")}</button>
                 )}
                 {u.totp_enabled && (

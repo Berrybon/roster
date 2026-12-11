@@ -248,7 +248,15 @@ Geräte und Treffer) sowie der Datenbank-Bestand aller DB-Container.
 - **Docker-Checks.** Der Check-Typ *Docker* kennt zusätzlich *Datenbanken im Container*
   (Erwartungsliste je Container, failing bei fremder oder fehlender Datenbank) und *Kein Image
   älter als N Tage* (laufende Container mit altem Image – ein zwei Jahre altes SFTP-Image fällt
-  so auf).
+  so auf) und *Keine Image-Updates in der Registry* (Warnung, siehe unten).
+- **Image-Updates.** Für die Images aller Container fragt der Agent einmal täglich die Registry,
+  ob sie für denselben Tag einen neueren Stand hat (Vergleich des Manifest-Digests; Docker Hub,
+  ghcr.io, quay.io und eigene Registries, Zugangsdaten aus `docker login` in
+  `/root/.docker/config.json`; Credential-Helper werden nicht ausgewertet). Im Docker-Tab steht
+  dann **Update verfügbar** am Image und am Container, der Reiter zählt orange. Lokal gebaute oder
+  private Images ohne Zugang erscheinen als „?“ mit Grund. Images mit festem Digest
+  (`image@sha256:…`) haben kein Update. Aktualisiert wird wie gewohnt mit
+  `docker compose pull && docker compose up -d` – etwa über einen [Ablauf](flows.md).
 
 ## MITRE ATT&CK und Schweregrad je Art
 

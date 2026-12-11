@@ -3,7 +3,8 @@
 Richtlinien bündeln **Checks** (Monitoring), **Tasks** (geplante Automatisierung),
 [Backups](backups.md) und [Benachrichtigungs-Einstellungen](alerting.md#software-anderungsalarme)
 und werden einer Firma, einem Standort oder einem Gerät zugewiesen – mit Vererbung
-(Gerät → Standort → Firma).
+(Gerät → Standort → Firma). Welche Richtlinien auf ein Gerät wirken und woher, steht in der
+Geräteübersicht unter *Standort*; die Geräteliste hat dafür die Spalte *Richtlinien*.
 
 ![Richtlinien](../screenshots/policy-detail.png){ .shadow }
 
@@ -100,3 +101,25 @@ Skript-Checks, Tasks, Selbstheilung und Ad-hoc-Aktionen „Skript ausführen" an
     Alles, was Skripte auf Endgeräten ausführt, ist mächtig. Vergib die Berechtigungen `Skripte` und
     `Geräte bedienen` bewusst – siehe
     **[Rollen & Berechtigungen](permissions.md)**.
+
+## Befehle an Geräte: Ablauf und Wiederholung
+
+Ad-hoc-Aktionen („Skript ausführen“, Updates installieren, Neustart, Datei-Browser …) gehen
+als Befehl an den Agenten. Damit nichts endlos „wartet“ oder Tage später unerwartet ausgeführt
+wird, gelten Fristen:
+
+| Befehl | Zustellung spätestens | Ergebnis spätestens |
+| ------ | --------------------- | ------------------- |
+| Skripte, Updates, Software-Installation, Abläufe, Scans, Sicherheitsreaktionen | 72 Stunden | 6 h (Skripte) bzw. 24 h |
+| Neustart, Dienste, Prozesse, Docker-/Proxmox-Steuerung, Wake-on-LAN | 1 Stunde | 1 Stunde |
+| Abfragen aus der Oberfläche (Dateien, Dienste, Live-Werte …) | 15 Minuten | 1 Stunde |
+
+Wird ein Befehl nicht rechtzeitig abgeholt, steht er auf **„nicht zugestellt“** und wird nie
+mehr ausgeführt – ein Neustart für ein Notebook, das eine Woche offline war, läuft also nicht
+plötzlich beim nächsten Einschalten. Kommt nach der Zustellung kein Ergebnis, steht er auf
+**„keine Rückmeldung“**; trifft das Ergebnis doch noch ein, ersetzt es diesen Status.
+Ablauf-Läufe und IP-Sperren werten beides als Fehlschlag.
+
+Skripte, Update-Scan und -Installation, Software-Installation, Neustart und die
+Sicherheits-Scans lassen sich in der Befehlsliste des Geräts mit **„Erneut ausführen“**
+noch einmal einreihen (Berechtigung „Geräte bedienen“).

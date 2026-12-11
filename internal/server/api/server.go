@@ -10,12 +10,14 @@ import (
 	"net/netip"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
 	"github.com/boonkerz/roster/internal/server/config"
+	"github.com/boonkerz/roster/internal/server/extauth"
 	"github.com/boonkerz/roster/internal/server/model"
 	"github.com/boonkerz/roster/internal/server/netguard"
 	"github.com/boonkerz/roster/internal/server/store"
@@ -55,11 +57,16 @@ type Server struct {
 	userLimiter *attemptLimiter // kontoweite Fehlversuche über alle IPs (höhere Grenze)
 	totpSteps   *totpStepGuard  // verhindert die Wiederverwendung von TOTP-Codes
 	releases    *releaseChecker // neuestes GitHub-Release für die Versionsanzeige
+
+	authCfg atomic.Pointer[model.AuthConfig] // Konfiguration der externen Anmeldung (Cache)
+	oidc    *extauth.OIDC                    // OIDC-Anbieter (Discovery-Cache)
+
+	selfBackupMu sync.Mutex // höchstens eine Sicherung von Roster gleichzeitig
 }
 
 // New erstellt den Server und registriert alle Routen.
 func New(st *store.Store, cfg config.Config, log *slog.Logger, webFS fs.FS, version string) *Server {
-	s := &Server{store: st, cfg: cfg, log: log, webFS: webFS, version: version, term: newTermHub(), files: newFileHub(spoolDirFor(cfg.DatabaseURL)), filePool: newFilePool(), limiter: newAttemptLimiter(10, 15*time.Minute, 15*time.Minute), userLimiter: newAttemptLimiter(50, 15*time.Minute, 15*time.Minute), totpSteps: &totpStepGuard{}, releases: newReleaseChecker(), pwSem: make(chan struct{}, 4), fileCaps: newFileCapHub(), responses: make(chan responseJob, 4096), imageVulnKick: make(chan struct{}, 1)}
+	s := &Server{store: st, cfg: cfg, log: log, webFS: webFS, version: version, term: newTermHub(), files: newFileHub(spoolDirFor(cfg.DatabaseURL)), filePool: newFilePool(), limiter: newAttemptLimiter(10, 15*time.Minute, 15*time.Minute), userLimiter: newAttemptLimiter(50, 15*time.Minute, 15*time.Minute), totpSteps: &totpStepGuard{}, releases: newReleaseChecker(), pwSem: make(chan struct{}, 4), fileCaps: newFileCapHub(), responses: make(chan responseJob, 4096), imageVulnKick: make(chan struct{}, 1), oidc: extauth.NewOIDC()}
 	s.router = s.routes()
 	go s.responseWorker()
 	return s
@@ -88,6 +95,14 @@ func (s *Server) routes() http.Handler {
 				r.Get("/devices/{id}/terminal", s.handleDeviceTerminal)
 				r.Post("/devices/{id}/remote/start", s.handleRemoteStart)
 				r.Get("/devices/{id}/remote/ws", s.handleDeviceVNC)
+			})
+			// Sicherungen von Roster herunterladen: können groß sein, daher ohne Timeout.
+			r.Group(func(r chi.Router) {
+				r.Use(s.requireUser)
+				r.Use(s.requireEnrolled)
+				r.Use(s.requireAdmin)
+				r.Get("/system/backups/{name}", s.handleDownloadSelfBackup)
+				r.Get("/system/backup-download", s.handleStreamSelfBackup)
 			})
 			// Nativer Viewer (roster-viewer): keine Cookie-Session, Auth über das
 			// pro-Sitzung erzeugte Viewer-Token (nur ein Admin kann es via
@@ -132,6 +147,9 @@ func (s *Server) routes() http.Handler {
 			r.Post("/auth/login", s.handleLogin)
 			r.Post("/auth/login/totp", s.handleLoginTOTP)
 			r.Post("/auth/logout", s.handleLogout)
+			r.Get("/auth/providers", s.handleAuthProviders)
+			r.Get("/auth/oidc/start", s.handleOIDCStart)
+			r.Get("/auth/oidc/callback", s.handleOIDCCallback)
 
 			// --- Web-API (Session-Cookie) ---
 			r.Group(func(r chi.Router) {
@@ -173,6 +191,15 @@ func (s *Server) routes() http.Handler {
 					r.Group(func(r chi.Router) {
 						r.Use(s.requirePerm(model.PermDevices))
 						r.Get("/devices", s.handleListDevices)
+						r.Get("/metrics", s.handlePrometheus) // Prometheus (Bearer-API-Token)
+						r.Get("/licenses", s.handleListLicenses)
+						r.Get("/app-updates", s.handleListAppUpdates)
+						r.Get("/app-updates/devices", s.handleAppUpdateDevices)
+						r.Get("/devices/{id}/app-updates", s.handleDeviceAppUpdates)
+						r.Get("/todos", s.handleListTodos)
+						r.Get("/devices/{id}/todos", s.handleDeviceTodos)
+						r.Get("/licenses/preview", s.handleLicensePreview)
+						r.Get("/licenses/{id}/devices", s.handleLicenseDevices)
 						r.Get("/devices/{id}", s.handleGetDevice)
 						r.Get("/devices/{id}/history", s.handleDeviceHistory)
 						r.Get("/devices/{id}/events", s.handleDeviceEvents)
@@ -193,6 +220,7 @@ func (s *Server) routes() http.Handler {
 						r.Get("/repos", s.handleReposFleet)
 						r.Get("/eol", s.handleEOLFleet)
 						r.Get("/devices/{id}/eol", s.handleDeviceEOL)
+						r.Get("/devices/{id}/lifecycle", s.handleGetDeviceLifecycle)
 						r.Get("/devices/{id}/fim", s.handleDeviceFIM)
 						r.Get("/security/fim", s.handleFIMFleet)
 						r.Get("/security/incidents", s.handleIncidents)
@@ -268,6 +296,13 @@ func (s *Server) routes() http.Handler {
 					r.Group(func(r chi.Router) {
 						r.Use(s.requirePerm(model.PermDevicesOperate))
 						r.Put("/devices/{id}/notes", s.handleSetDeviceNotes)
+						r.Post("/devices/{id}/todos", s.handleCreateTodo)
+						r.Patch("/todos/{id}", s.handleUpdateTodo)
+						r.Delete("/todos/{id}", s.handleDeleteTodo)
+						r.Post("/commands/{id}/retry", s.handleRetryCommand)
+						r.Post("/app-updates/install", s.handleInstallAppUpdates)
+						r.Put("/devices/{id}/lifecycle", s.handleSetDeviceLifecycle)
+						r.Post("/lifecycle/import", s.handleImportLifecycle)
 						r.Put("/devices/{id}/software-alerts", s.handleSetDeviceSoftwareAlerts)
 						r.Post("/devices/{id}/run", s.handleRunScript)
 						r.Post("/devices/{id}/checks/{checkID}/run", s.handleRunCheck)
@@ -419,6 +454,11 @@ func (s *Server) routes() http.Handler {
 						r.Put("/sites/{id}", s.handleRenameSite)
 						r.Delete("/sites/{id}", s.handleDeleteSite)
 						r.Put("/settings/alerts", s.handleSetAlertsEnabled)
+						r.Post("/licenses", s.handleCreateLicense)
+						r.Get("/settings/app-updates", s.handleGetAppUpdateSettings)
+						r.Put("/settings/app-updates", s.handleSetAppUpdateSettings)
+						r.Put("/licenses/{id}", s.handleUpdateLicense)
+						r.Delete("/licenses/{id}", s.handleDeleteLicense)
 						r.Post("/custom-fields", s.handleCreateCustomField)
 						r.Put("/custom-fields/{id}", s.handleUpdateCustomField)
 						r.Delete("/custom-fields/{id}", s.handleDeleteCustomField)
@@ -433,6 +473,7 @@ func (s *Server) routes() http.Handler {
 						r.Post("/proxmox/hosts/{id}/reboot", s.handleRebootProxmoxGuest)
 						r.Put("/remote-consent", s.handleSetRemoteConsent)
 						r.Post("/software-packages", s.handleCreatePackage)
+						r.Post("/devices/{id}/package-lookup", s.handlePackageLookup)
 						r.Put("/software-packages/{id}", s.handleUpdatePackage)
 						r.Delete("/software-packages/{id}", s.handleDeletePackage)
 					})
@@ -450,6 +491,13 @@ func (s *Server) routes() http.Handler {
 						r.Get("/users/{id}/scope", s.handleGetUserScope)
 						r.Put("/users/{id}/scope", s.handleSetUserScope)
 						r.Post("/users/{id}/reset-2fa", s.handleAdminReset2FA)
+						r.Get("/settings/auth", s.handleGetAuthConfig)
+						r.Put("/settings/auth", s.handleSetAuthConfig)
+						r.Post("/settings/auth/ldap-test", s.handleTestLDAP)
+						r.Get("/system/backups", s.handleGetSelfBackups)
+						r.Put("/system/backups/settings", s.handleSetSelfBackupSettings)
+						r.Post("/system/backups", s.handleRunSelfBackup)
+						r.Delete("/system/backups/{name}", s.handleDeleteSelfBackup)
 						r.Get("/roles", s.handleListRoles)
 						r.Post("/roles", s.handleCreateRole)
 						r.Put("/roles/{id}", s.handleUpdateRole)

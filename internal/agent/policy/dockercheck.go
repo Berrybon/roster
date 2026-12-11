@@ -20,6 +20,7 @@ import (
 //	databases – Datenbanken in DB-Containern entsprechen der Erwartungsliste ("expect",
 //	            optional "container"-Teilstring); ohne Liste nur Abfragbarkeit
 //	image_age – kein laufender Container nutzt ein Image älter als "max_days" (Standard 365)
+//	image_updates – kein Container-Image hat in der Registry einen neueren Stand (Warnung)
 func dockerCheck(ctx context.Context, c shared.CheckSpec) shared.CheckResult {
 	if !collect.DockerAvailable() {
 		return shared.CheckResult{CheckID: c.ID, Status: "unknown", Output: "Docker nicht verfügbar"}
@@ -30,6 +31,9 @@ func dockerCheck(ctx context.Context, c shared.CheckSpec) shared.CheckResult {
 		return evalDatabases(c, collect.DockerDatabases(ctx, containers))
 	case "image_age":
 		return evalImageAge(c, containers, collect.DockerImages(ctx), time.Now())
+	case "image_updates":
+		avail, checked := collect.ImageUpdatesAvailable()
+		return evalImageUpdates(c, avail, checked)
 	}
 	return evalDockerMode(c, containers)
 }
@@ -243,4 +247,15 @@ func namesByNotState(cs []shared.DockerContainer, state string) []string {
 
 func dockerRes(c shared.CheckSpec, status string, val float64, out string) shared.CheckResult {
 	return shared.CheckResult{CheckID: c.ID, Status: status, Value: val, Output: out}
+}
+
+// evalImageUpdates: Warnung, wenn für Container-Images ein neuerer Stand in der Registry liegt.
+func evalImageUpdates(c shared.CheckSpec, avail []string, checked int) shared.CheckResult {
+	if checked == 0 {
+		return shared.CheckResult{CheckID: c.ID, Status: "unknown", Output: "Registry-Abgleich noch nicht gelaufen (bis zu 1 h nach Agent-Start)"}
+	}
+	if len(avail) > 0 {
+		return dockerRes(c, "warning", float64(len(avail)), fmt.Sprintf("%d Image(s) mit Update: %s", len(avail), strings.Join(avail, ", ")))
+	}
+	return dockerRes(c, "passing", 0, fmt.Sprintf("%d Image(s) aktuell", checked))
 }

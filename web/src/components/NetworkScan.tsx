@@ -4,6 +4,7 @@ import { api } from "../api";
 import { useI18n } from "../i18n";
 import type { Device, ClientTree, Command, NetworkAsset, PrinterInfo } from "../types";
 import { PrinterDetails } from "./PrinterDetails";
+import { cmdFinished } from "../pollCmd";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -80,7 +81,7 @@ export function NetworkScan() {
         for (let i = 0; i < 90; i++) {
           await sleep(2500);
           const cmd = await api.get<Command>(`/commands/${resp.command_id}`);
-          if (cmd.status === "done") {
+          if (cmdFinished(cmd)) {
             setMsg(cmd.exit_code === 0 ? t("Scan fertig – Funde importiert.") : t("Scan fehlgeschlagen: {o}", { o: cmd.output || "" }));
             qc.invalidateQueries({ queryKey: ["site-assets", siteId] });
             break;
@@ -101,7 +102,7 @@ export function NetworkScan() {
       for (let i = 0; i < 20; i++) {
         await sleep(2000);
         const cmd = await api.get<Command>(`/commands/${resp.command_id}`);
-        if (cmd.status === "done") {
+        if (cmdFinished(cmd)) {
           if (cmd.exit_code === 0) setPrinter(JSON.parse(cmd.output || "{}") as PrinterInfo);
           else setMsg(t("SNMP fehlgeschlagen (Community/Firewall?)."));
           break;

@@ -17,6 +17,7 @@ Click **+ Chart** and pick a source, a chart type and (for history) a time range
 | **Check** | one policy check across all devices: how many are passing, warning, failing |
 | **Field** | one custom device field: how many devices carry each value — e.g. the Docker image versions a collector task writes, see [Inventory → Custom fields](inventory.md#custom-fields). List fields count every entry |
 | **Status changes** | the list of the latest check status transitions (no chart type to pick) |
+| **To-dos** | the open [device to-dos](inventory.md#to-dos-on-devices), due first, overdue in red; tick them off right in the tile |
 
 Chart types:
 
@@ -43,3 +44,40 @@ filters, so they follow you to any browser.
 
 Users with a restricted data scope (see [Roles & permissions](permissions.md)) see counts
 for their sites only — snapshots are taken per site and summed within the user's scope.
+
+## Prometheus & Grafana
+
+At `/api/v1/metrics` Roster exposes the fleet state in Prometheus format: devices per
+status, online state and last contact per device, failing checks and tasks, pending
+(security) updates, required reboots, vulnerabilities, open incidents and file changes,
+compliance score, and OS end of life and warranty.
+
+Access is via an **API token** (Settings → Security & audit → API tokens, valid for at
+most one year – renew in time). The
+endpoint sees only what the token's user may see – for the whole fleet use a token of an
+admin or of a user without a site restriction; only the "Devices" permission is needed.
+
+```yaml
+scrape_configs:
+  - job_name: roster
+    scheme: https
+    metrics_path: /api/v1/metrics
+    scrape_interval: 60s
+    authorization:
+      credentials: "<API token>"
+    static_configs:
+      - targets: ["roster.example.com"]
+```
+
+Per-device metrics carry only `device_id` and `hostname`; client, site, OS, serial number
+and asset tag are in `roster_device_info` and can be joined in:
+
+```promql
+# Offline devices per site
+sum by (site) ((1 - roster_device_up) * on(device_id) group_left(site) roster_device_info)
+
+# Devices with security updates
+roster_device_updates_pending{kind="security"} > 0
+```
+
+A 60-second scrape interval is enough – values change with the agents' reports.

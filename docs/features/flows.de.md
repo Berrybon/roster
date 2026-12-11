@@ -31,6 +31,7 @@ und stellt **automatisch** alle bis dahin geänderten Dateien wieder her.
 | **Text ersetzen** | Literal oder regulärer Ausdruck (`$1` …), optional nur in Zeilen mit einem Text (z. B. `image:`). Je Datei wird vorher ein Backup `<datei>.roster-bak-<lauf>` angelegt. Ohne Treffer endet der Ablauf hier ohne Fehler (Gerät schon umgestellt), außer mit „Weitermachen, auch wenn nichts ersetzt wurde“. | zeigt den Diff, ändert nichts |
 | **Wert lesen** | Liest einen Wert aus YAML/JSON (Pfad wie `services.php-fpm.image`, `"a.b"` für Punkte im Namen, Zahl = Listenindex) oder einen Schlüssel aus einer `.env`. *Teil* schneidet aus einer Image-Angabe das Tag (`…:2.4.0` → `2.4.0`, ohne Tag `latest`) oder das Repository. Ergebnis: `{{steps.ID.value}}`. | läuft |
 | **YAML ändern** | Ändert YAML gezielt, Kommentare, Anführungszeichen und Einrückung bleiben: `set pfad = wert`, `append pfad = eintrag` (nur wenn neu), `ensure pfad = wert` (nur wenn fehlt), `delete pfad [= listeneintrag]`. Fehlende Teile werden angelegt. `{a,b,c}` im Pfad gilt für mehrere Einträge, `{{value.repo}}`/`{{value.tag}}`/`{{value.suffix}}`/`{{value}}` im Wert stehen für den aktuellen Wert (`suffix` = Anhängsel wie `_tp` aus `2.4.0_tp`). Backup und Diff wie bei *Text ersetzen*; ohne Änderung endet der Ablauf. | zeigt den Diff |
+| **.env-Datei** | Legt eine `.env` an oder pflegt Schlüssel darin; Kommentare, Reihenfolge und andere Schlüssel bleiben. *Setzen* schreibt immer, *Nur wenn fehlt* nur bei fehlendem/leerem Schlüssel – für erzeugte Geheimnisse, die beim nächsten Lauf gleich bleiben sollen –, *Entfernen* löscht Schlüssel. Ein relativer Pfad (Standard `.env`) liegt neben den Dateien des vorigen Bausteins, also je Compose-Projekt; danach geht es mit denselben Projekten weiter. Werte mit `$`, Leerzeichen o. Ä. werden so gequotet, dass compose sie unverändert liest. Neue Dateien bekommen `0600`. Backup, Diff und Zurückrollen wie bei *Text ersetzen*. | zeigt den Diff, Geheimnisse als `••••` |
 | **Docker Compose** | `pull`, `up -d`, `restart`, `down` – für die gefundenen Projekte (nur betroffene Dienste) oder ein Verzeichnis; `docker compose` mit Rückfall auf `docker-compose`. | zeigt die Befehle |
 | **Befehl / Skript** | Eigener Befehl oder ein Skript aus der Bibliothek; Exit ≠ 0 = Fehler. | wird nicht ausgeführt |
 | **API abfragen** | HTTP-Anfrage mit Headern/Body; JSON-Pfad liefert einen Wert (`{{steps.api.value}}`). | nur GET/HEAD |
@@ -54,6 +55,15 @@ nichts wird gespeichert oder ausgeführt.
 **Platzhalter:** `{{param.NAME}}`, `{{steps.ID.value}}`, `{{steps.ID.out}}` (Befehlsausgabe),
 `{{steps.ID.json.pfad.0.feld}}`, `{{steps.ID.files}}` und die Gerätefelder `{{agent.feld}}`,
 `{{client.feld}}`, `{{site.feld}}`.
+
+**Generatoren:** In jedem Baustein erzeugen `{{random}}`/`{{random:24}}` (Buchstaben und Ziffern,
+Standard 32), `{{random_hex:64}}`, `{{random_base64:32}}` (N Zufallsbytes, z. B. Laravel
+`APP_KEY=base64:{{random_base64:32}}`) und `{{uuid}}` Zufallswerte; `{{sha256:text}}`,
+`{{sha1:text}}`, `{{md5:text}}` und `{{base64:text}}` rechnen um, `{{bcrypt:passwort}}` und
+`{{htpasswd:benutzer:passwort}}` (Basic-Auth für Traefik/nginx) hashen. Platzhalter lassen sich
+einsetzen: `{{bcrypt:{{param.ADMIN_PASSWORT}}}}`. Erzeugte Werte stehen nicht im Ergebnis; in der
+`.env`-Vorschau sind sie – wie alle Schlüssel mit PASSWORD, SECRET, KEY, TOKEN … – als `••••`
+ausgeblendet. In anderen Bausteinen (z. B. *Text ersetzen*) zeigt der Diff den Wert.
 
 ## Ausführen: Vorschau → Testserver → Rollout
 

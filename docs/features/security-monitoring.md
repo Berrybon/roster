@@ -238,7 +238,16 @@ the devices and findings) plus the database inventory of all database containers
   Docker tab says so and no comparison takes place.
 - **Docker checks.** The *Docker* check type additionally offers *Databases in container* (expected
   list per container, failing on a foreign or missing database) and *No image older than N days*
-  (running containers with an old image – a two-year-old SFTP image stands out this way).
+  (running containers with an old image – a two-year-old SFTP image stands out this way) and *No
+  image updates in the registry* (warning, see below).
+- **Image updates.** For the images of all containers the agent asks the registry once a day
+  whether it has a newer build for the same tag (comparing the manifest digest; Docker Hub,
+  ghcr.io, quay.io and own registries, credentials from `docker login` in
+  `/root/.docker/config.json`; credential helpers are not used). The Docker tab then shows
+  **Update available** on the image and the container, and the tab count turns orange. Locally
+  built or private images without access show as "?" with the reason. Images pinned by digest
+  (`image@sha256:…`) have no updates. Update as usual with
+  `docker compose pull && docker compose up -d` – for example via a [flow](flows.md).
 
 ## MITRE ATT&CK and severity per kind
 

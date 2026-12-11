@@ -1,16 +1,19 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import type { Device, Group, ClientTree, Script, CheckEvent, CheckResult, TaskResult, SoftwareEvent, DeviceSoftwareAlerts, PatchEvent } from "../types";
 import { PatchHistoryTable } from "./PatchHistoryTable";
 import { DeviceFim } from "./DeviceFim";
 import { DeviceAuth, DeviceIncidents } from "./DeviceAuth";
 import { DeviceCompliance } from "./Compliance";
-import { StatusBadge, UpdatesBadge, HealthBadge, TaskHealthBadge, CheckStatusBadge, SeverityBadge, AutoUpdatesBadge, KernelBadge, EolBadge, relTime } from "./StatusBadge";
+import { StatusBadge, UpdatesBadge, HealthBadge, TaskHealthBadge, CheckStatusBadge, SeverityBadge, AutoUpdatesBadge, KernelBadge, EolBadge, WarrantyBadge, relTime } from "./StatusBadge";
 import { DeviceTerminal } from "./DeviceTerminal";
 import { DeviceRemote } from "./DeviceRemote";
 import { CustomFieldsEditor } from "./CustomFieldsEditor";
+import { LifecycleEditor } from "./LifecycleEditor";
+import { DeviceTodos } from "./DeviceTodos";
+import { PackageFromSoftware } from "./PackageFromSoftware";
 import { TreeSizePanel } from "./TreeSizePanel";
 import { ServicesProcesses } from "./ServicesProcesses";
 import { FileBrowser } from "./FileBrowser";
@@ -29,6 +32,7 @@ import { Vulnerabilities } from "./Vulnerabilities";
 import { UnmanagedDevicePanel } from "./UnmanagedDevicePanel";
 import { useAuth } from "../auth";
 import { useI18n } from "../i18n";
+import { DeviceAppUpdates } from "./AppUpdates";
 
 type Tab = "summary" | "live" | "checks" | "tasks" | "backups" | "history" | "storage" | "system" | "security" | "vulns" | "fim" | "incidents" | "authlog" | "compliance" | "events" | "files" | "software" | "updates" | "network" | "docker" | "proxmox" | "run" | "terminal" | "remote" | "fields";
 
@@ -46,7 +50,9 @@ function fmtSize(n: number): string {
 export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?: string; focusKey?: number }) {
   const qc = useQueryClient();
   const nav = useNavigate();
-  const { user } = useAuth();
+  const { user, hasPerm } = useAuth();
+  const canPackages = hasPerm("page.settings");
+  const [pkgFrom, setPkgFrom] = useState<{ name: string; version?: string } | null>(null);
   const { t } = useI18n();
   const isAdmin = user?.role === "admin";
   const canOperate = user?.role === "admin" || user?.role === "technician";
@@ -97,6 +103,7 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
   const installUpdates = useMutation({ mutationFn: (v: { approved: boolean; security_only?: boolean; apt_mode?: string; phased?: boolean }) => api.post(`/devices/${id}/install-updates`, { ...v, phased }), onSuccess: invalidate });
   const approvePatch = useMutation({ mutationFn: (v: { name: string; approved: boolean }) => api.put(`/devices/${id}/patches/approve`, v), onSuccess: invalidate });
   const reboot = useMutation({ mutationFn: () => api.post(`/devices/${id}/reboot`), onSuccess: invalidate });
+  const retryCmd = useMutation({ mutationFn: (cmdId: string) => api.post(`/commands/${cmdId}/retry`), onSuccess: invalidate });
   // Nach dem Anstoßen läuft der Check/Task erst beim (sofort geweckten) Checkin –
   // deshalb verzögert nachladen, damit das frische Ergebnis erscheint.
   const invalidateSoon = () => { invalidate(); setTimeout(invalidate, 4000); };
@@ -169,7 +176,7 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
     docker: { label: "Docker", icon: "🐳" },
     proxmox: { label: "Proxmox", icon: "🗄" },
     backups: { label: "Backups", icon: "💾" },
-    fields: { label: "Felder", icon: "🏷" },
+    fields: { label: "Lebenszyklus & Felder", icon: "🏷" },
     files: { label: "Dateien", icon: "📁" },
     run: { label: "Ausführen", icon: "▶" },
     terminal: { label: "Terminal", icon: "❯_" },
@@ -180,7 +187,7 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
   // Proxmox-Tab nur für Geräte, deren Agent auf einem PVE-Host läuft.
   const hasProxmox = !!device.proxmox_version;
   const pveGuests = (device.proxmox_guests ?? []).filter((g) => !g.template);
-  const pveBad = pveGuests.filter((g) => backupState(g) !== "ok").length;
+  const pveBad = pveGuests.filter((g) => !["ok", "replicated"].includes(backupState(g))).length;
   const tabGroups: { name: string; icon: string; tabs: Tab[] }[] = [
     { name: "Übersicht", icon: "🖥", tabs: ["summary", "live"] },
     { name: "Zustand", icon: "✓", tabs: ["checks", "tasks", "backups", "history"] },
@@ -196,12 +203,14 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
       {k === "checks" && (device.checks_total ?? 0) > 0 && <span className="tab-badge"><HealthBadge total={device.checks_total} failing={device.checks_failing} /></span>}
       {k === "tasks" && (device.tasks_total ?? 0) > 0 && <span className="tab-badge"><TaskHealthBadge total={device.tasks_total} failing={device.tasks_failing} /></span>}
       {k === "updates" && <span className="tab-badge"><UpdatesBadge count={device.updates_count} security={device.security_updates_count} /></span>}
+      {k === "summary" && (device.todos_open ?? 0) > 0 && <span className="tab-count" title={t("Offene To-dos")}>{device.todos_open}</span>}
       {k === "software" && <span className="tab-count">{(device.software ?? []).length}</span>}
       {k === "fim" && (device.fim_open ?? 0) > 0 && <span className="tab-count tab-count-bad">{device.fim_open}</span>}
       {k === "incidents" && (device.incidents_open ?? 0) > 0 && <span className="tab-count tab-count-bad">{device.incidents_open}</span>}
       {k === "compliance" && device.compliance_score !== undefined && device.compliance_score !== null && <span className={`tab-count ${device.compliance_score < 80 ? "tab-count-bad" : ""}`}>{device.compliance_score}%</span>}
       {k === "vulns" && (device.vuln_count ?? 0) > 0 && <span className="tab-count tab-count-bad">{device.vuln_count}</span>}
-      {k === "docker" && <span className="tab-count">{(device.docker_containers ?? []).length}</span>}
+      {k === "docker" && <span className={(device.docker_images ?? []).some((im) => im.update === "available") ? "tab-count tab-count-warn" : "tab-count"}
+        title={(device.docker_images ?? []).some((im) => im.update === "available") ? t("{n} Image(s) mit Update", { n: (device.docker_images ?? []).filter((im) => im.update === "available").length }) : undefined}>{(device.docker_containers ?? []).length}</span>}
       {k === "proxmox" && (
         <span className={pveBad > 0 ? "tab-count tab-count-bad" : "tab-count"}
           title={pveBad > 0 ? t("{n} ohne aktuelles Backup", { n: pveBad }) : undefined}>{pveGuests.length}</span>
@@ -268,6 +277,7 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
 
       <div className="panel-body">
         {tab === "summary" && (<>
+          <DeviceTodos deviceId={device.id} canOperate={canOperate} />
           <div className="grid-2">
             <section className="card">
               <h2>{t("Hardware")}</h2>
@@ -275,6 +285,8 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
                 <dt>{t("Hersteller")}</dt><dd>{device.vendor || "—"}</dd>
                 <dt>{t("Modell")}</dt><dd>{device.model || "—"}</dd>
                 <dt>{t("Seriennummer")}</dt><dd className="mono">{device.serial || "—"}</dd>
+                {device.asset_tag && <><dt>{t("Inventarnummer")}</dt><dd className="mono">{device.asset_tag}</dd></>}
+                {device.warranty_status && <><dt>{t("Garantie")}</dt><dd><WarrantyBadge status={device.warranty_status} date={device.warranty_end} /></dd></>}
                 <dt>{t("Betriebssystem")}</dt>
                 <dd>
                   {device.os} {device.os_version}{device.os_edition ? ` ${device.os_edition}` : ""}
@@ -319,6 +331,17 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
                   </label>
                 ))}
               </div>
+              <h2 style={{ marginTop: 18 }}>{t("Richtlinien")}</h2>
+              {(device.policies ?? []).length === 0
+                ? <p className="muted">{t("Keine Richtlinie zugewiesen.")}</p>
+                : <div className="chips">
+                    {device.policies!.map((p) => {
+                      const via = p.via === "device" ? t("direkt") : p.via === "site" ? t("über Standort {name}", { name: device.site_name ?? "" }) : t("über Kunde {name}", { name: device.client_name ?? "" });
+                      return hasPerm("page.policies")
+                        ? <Link key={p.id} to={`/policies?id=${p.id}`} className="chip" title={via}>{p.name} <span className="muted small">· {via}</span></Link>
+                        : <span key={p.id} className="chip" title={via}>{p.name} <span className="muted small">· {via}</span></span>;
+                    })}
+                  </div>}
               {(device.printers ?? []).length > 0 && (
                 <>
                   <h2 style={{ marginTop: 18 }}>{t("Drucker")}</h2>
@@ -609,6 +632,7 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
           <EventLog deviceId={id} os={device.os} />
         )}
 
+        {pkgFrom && <PackageFromSoftware device={device} software={pkgFrom} onClose={() => setPkgFrom(null)} />}
         {tab === "software" && (
           <section className="card">
             <div className="page-head" style={{ marginBottom: 12 }}>
@@ -622,10 +646,12 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
             ) : (
               <div className="scroll-list">
                 <table className="table">
-                  <thead><tr><th>{t("Name")}</th><th>{t("Version")}</th><th>{t("Herausgeber")}</th></tr></thead>
+                  <thead><tr><th>{t("Name")}</th><th>{t("Version")}</th><th>{t("Herausgeber")}</th>{canPackages && <th></th>}</tr></thead>
                   <tbody>
                     {device.software!.filter((s) => s.name.toLowerCase().includes(swFilter.toLowerCase())).map((s, i) => (
-                      <tr key={i}><td>{s.name}</td><td className="muted mono">{s.version || "—"}</td><td className="muted">{s.publisher || "—"}</td></tr>
+                      <tr key={i}><td>{s.name}</td><td className="muted mono">{s.version || "—"}</td><td className="muted">{s.publisher || "—"}</td>
+                        {canPackages && <td style={{ whiteSpace: "nowrap", textAlign: "right" }}><button className="btn ghost sm" title={t("Als verteilbares Paket anlegen")} onClick={() => setPkgFrom(s)}>📦 {t("Als Paket")}</button></td>}
+                      </tr>
                     ))}
                   </tbody>
                 </table>
@@ -734,6 +760,7 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
                 </div>
               </details>
             )}
+            <DeviceAppUpdates deviceId={id} canOperate={canOperate} />
             <h3 className="muted small" style={{ marginTop: 18 }}>{t("Verlauf (90 Tage)")} <span className="tab-count">{(patchHistory ?? []).length}</span></h3>
             {patchHistory === undefined ? <p className="muted small">{t("Lädt…")}</p>
               : (patchHistory ?? []).length === 0
@@ -823,9 +850,17 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
                     {device.commands!.map((c) => (
                       <tr key={c.id}>
                         <td>{c.label}</td>
-                        <td>{c.status === "done"
-                          ? <span className={`badge ${c.exit_code === 0 ? "badge-online" : "badge-offline"}`}>{t("fertig")}</span>
-                          : <span className="badge badge-unknown">{c.status === "sent" ? t("läuft") : t("wartet")}</span>}</td>
+                        <td style={{ whiteSpace: "nowrap" }}>
+                          {c.status === "done"
+                            ? <span className={`badge ${c.exit_code === 0 ? "badge-online" : "badge-offline"}`}>{t("fertig")}</span>
+                            : c.status === "expired" ? <span className="badge badge-warn" title={c.output}>{t("nicht zugestellt")}</span>
+                            : c.status === "timeout" ? <span className="badge badge-warn" title={c.output}>{t("keine Rückmeldung")}</span>
+                            : <span className="badge badge-unknown">{c.status === "sent" ? t("läuft") : t("wartet")}</span>}
+                          {c.retryable && canOperate && (
+                            <button className="btn ghost sm" style={{ marginLeft: 6 }} disabled={retryCmd.isPending}
+                              onClick={() => retryCmd.mutate(c.id)}>{t("Erneut ausführen")}</button>
+                          )}
+                        </td>
                         <td>{c.status === "done" ? c.exit_code : "—"}</td>
                         <td className="muted">{relTime(c.ran_at || c.created_at)}</td>
                         <td className="mono small">{(c.output || "").slice(0, 160)}</td>
@@ -850,6 +885,7 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
 
         {tab === "fields" && (
           <section className="card">
+            <LifecycleEditor id={id} canEdit={canOperate} />
             <CustomFieldsEditor model="device" entityId={id} />
           </section>
         )}

@@ -459,6 +459,10 @@ type DockerImage struct {
 	Size       string `json:"size,omitempty"`       // menschlich (z. B. "123MB")
 	Created    string `json:"created,omitempty"`    // Alter (z. B. "2 weeks ago")
 	CreatedAt  string `json:"created_at,omitempty"` // Erstellzeitpunkt (docker-Rohformat, z. B. "2024-11-01 10:00:00 +0000 UTC")
+	// Abgleich mit der Registry (Agent, täglich): current | available | unknown; leer = nie geprüft.
+	Update        string `json:"update,omitempty"`
+	UpdateError   string `json:"update_error,omitempty"`
+	UpdateChecked string `json:"update_checked,omitempty"` // RFC 3339
 }
 
 // DockerDatabase ist eine Datenbank in einem Datenbank-Container (MongoDB, MySQL/MariaDB,
@@ -515,6 +519,20 @@ type OSUpdateInfo struct {
 	SecurityCount int          `json:"security_count,omitempty"`
 	CheckedAt     time.Time    `json:"checked_at"`
 	Items         []UpdateItem `json:"items,omitempty"`
+	// Apps: veraltete Programme anderer Hersteller (Windows: winget/Chocolatey). Unter
+	// Linux kommen sie über den Paketmanager in Items. AppsChecked unterscheidet „keine“
+	// von „nicht geprüft“ (älterer Agent, kein winget/choco).
+	Apps        []AppUpdate `json:"apps,omitempty"`
+	AppsChecked bool        `json:"apps_checked,omitempty"`
+}
+
+// AppUpdate ist ein Programm mit verfügbarer neuerer Version.
+type AppUpdate struct {
+	Manager   string `json:"manager"` // winget | choco
+	ID        string `json:"id"`      // Paket-ID beim Manager, z. B. Google.Chrome
+	Name      string `json:"name"`
+	Version   string `json:"version"`   // installiert
+	Available string `json:"available"` // verfügbar
 }
 
 // UpdateItem ist ein einzelner verfügbarer Patch/Update.

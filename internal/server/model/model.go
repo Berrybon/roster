@@ -26,6 +26,7 @@ type AuthSource string
 const (
 	AuthLocal AuthSource = "local"
 	AuthLDAP  AuthSource = "ldap"
+	AuthOIDC  AuthSource = "oidc"
 )
 
 // User ist ein Web-/Admin-Benutzer (lokal oder via LDAP).
@@ -126,6 +127,11 @@ type Device struct {
 	// Support-Ende des Betriebssystems (aus device_eol, kind=os): Status ok|soon|eol|unknown.
 	EOLStatus string     `json:"eol_status,omitempty"`
 	EOLDate   *time.Time `json:"eol_date,omitempty"`
+	// Lebenszyklus (device_lifecycle): Inventarnummer und Garantieende; WarrantyStatus
+	// berechnet die API (ok | soon | expired, leer = kein Datum).
+	AssetTag       string     `json:"asset_tag,omitempty"`
+	WarrantyEnd    *time.Time `json:"warranty_end,omitempty"`
+	WarrantyStatus string     `json:"warranty_status,omitempty"`
 	// FIMOpen zählt unbestätigte Datei-Änderungen (Datei-Integrität).
 	FIMOpen int `json:"fim_open"`
 	// IncidentsOpen zählt offene Sicherheitsvorfälle.
@@ -153,6 +159,11 @@ type Device struct {
 	// Anzahl wirksamer Checks/Tasks laut zugewiesener Policy (für die Statusmeldung).
 	AssignedChecks int `json:"assigned_checks"`
 	AssignedTasks  int `json:"assigned_tasks"`
+
+	// Zugewiesene Richtlinien (direkt, über Standort oder Kunde).
+	Policies []DevicePolicy `json:"policies,omitempty"`
+	// Offene Einträge der Geräte-Merkliste (To-dos).
+	TodosOpen int `json:"todos_open,omitempty"`
 
 	CheckResults []CheckResult `json:"check_results,omitempty"`
 	TaskResults  []TaskResult  `json:"task_results,omitempty"`
@@ -261,6 +272,10 @@ type DockerImage struct {
 	Size       string `json:"size,omitempty"`
 	Created    string `json:"created,omitempty"`
 	CreatedAt  string `json:"created_at,omitempty"`
+	// Registry-Abgleich: current | available | unknown; leer = nie geprüft.
+	Update        string `json:"update,omitempty"`
+	UpdateError   string `json:"update_error,omitempty"`
+	UpdateChecked string `json:"update_checked,omitempty"`
 }
 
 // DockerImageScan ist die gescannte Paketliste eines Container-Images inkl. OSV-Trefferzahlen.
@@ -965,7 +980,8 @@ type Command struct {
 	DeviceID  string     `json:"device_id"`
 	Type      string     `json:"type"`
 	Label     string     `json:"label"`
-	Status    string     `json:"status"`               // pending | sent | done
+	Status    string     `json:"status"`               // pending | sent | done | expired | timeout
+	Retryable bool       `json:"retryable,omitempty"`  // „Erneut ausführen“ möglich (expired/timeout)
 	CreatedBy string     `json:"created_by,omitempty"` // Nutzer, der den Befehl ausgelöst hat ("" = System)
 	CreatedAt time.Time  `json:"created_at"`
 	ExitCode  int        `json:"exit_code"`
@@ -1077,9 +1093,11 @@ type DashboardSummary struct {
 	PendingPatches             int          `json:"pending_patches"`
 	DevicesWithSecurityPatches int          `json:"devices_with_security_patches"`
 	SecurityPatches            int          `json:"security_patches"`
-	DevicesEOL                 int          `json:"devices_eol"`      // Support-Ende erreicht
-	DevicesEOLSoon             int          `json:"devices_eol_soon"` // Support-Ende innerhalb der Vorwarnzeit
-	OpenIncidents              int          `json:"open_incidents"`   // offene Sicherheitsvorfälle
+	DevicesEOL                 int          `json:"devices_eol"`              // Support-Ende erreicht
+	DevicesEOLSoon             int          `json:"devices_eol_soon"`         // Support-Ende innerhalb der Vorwarnzeit
+	DevicesWarrantyExpired     int          `json:"devices_warranty_expired"` // Garantie abgelaufen
+	DevicesWarrantySoon        int          `json:"devices_warranty_soon"`    // Garantie endet innerhalb der Vorwarnzeit
+	OpenIncidents              int          `json:"open_incidents"`           // offene Sicherheitsvorfälle
 	FailedLogins24h            int          `json:"failed_logins_24h"`
 	ComplianceAvg              int          `json:"compliance_avg"`         // Ø-Score geprüfter Geräte
 	DevicesLowCompliance       int          `json:"devices_low_compliance"` // Score < 80
@@ -1233,4 +1251,24 @@ type FlowRunSummary struct {
 	OK        int       `json:"ok"`
 	Failed    int       `json:"failed"`
 	Pending   int       `json:"pending"`
+}
+
+// DevicePolicy ist eine auf ein Gerät wirkende Richtlinie samt Herkunft der Zuweisung.
+type DevicePolicy struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Via  string `json:"via"` // device | site | client
+}
+
+// DeviceTodo ist ein Eintrag der Geräte-Merkliste.
+type DeviceTodo struct {
+	ID        string     `json:"id"`
+	DeviceID  string     `json:"device_id"`
+	Hostname  string     `json:"hostname,omitempty"`
+	Note      string     `json:"note"`
+	DueDate   string     `json:"due_date,omitempty"`
+	CreatedBy string     `json:"created_by,omitempty"`
+	CreatedAt time.Time  `json:"created_at"`
+	DoneAt    *time.Time `json:"done_at,omitempty"`
+	DoneBy    string     `json:"done_by,omitempty"`
 }

@@ -9,7 +9,7 @@ export interface User {
   role: Role;
   custom_role_id?: string;
   permissions?: string[];
-  auth_source: "local" | "ldap";
+  auth_source: "local" | "ldap" | "oidc";
   theme: "light" | "dark" | "";
   created_at: string;
   last_login?: string;
@@ -68,6 +68,9 @@ export interface DockerImage {
   size?: string;
   created?: string;
   created_at?: string;
+  update?: "current" | "available" | "unknown"; // Registry-Abgleich des Agents, leer = nie geprüft
+  update_error?: string;
+  update_checked?: string;
 }
 
 // DockerImageScan ist die gescannte Paketliste eines Images inkl. OSV-Trefferzahlen.
@@ -372,7 +375,8 @@ export interface Command {
   device_id: string;
   type: string;
   label: string;
-  status: "pending" | "sent" | "done";
+  status: "pending" | "sent" | "done" | "expired" | "timeout";
+  retryable?: boolean; // „Erneut ausführen“ möglich
   created_at: string;
   exit_code: number;
   output?: string;
@@ -866,12 +870,17 @@ export interface Device {
   repos?: PackageRepo[];
   eol_status?: "ok" | "soon" | "eol" | "unknown";
   eol_date?: string;
+  asset_tag?: string;
+  warranty_end?: string;
+  warranty_status?: "ok" | "soon" | "expired";
   fim_open?: number;
   incidents_open?: number;
   compliance_score?: number | null;
   compliance_checked_at?: string;
   assigned_checks?: number;
   assigned_tasks?: number;
+  policies?: DevicePolicy[];
+  todos_open?: number;
   check_results?: CheckResult[];
   task_results?: TaskResult[];
   commands?: Command[];
@@ -962,6 +971,8 @@ export interface DashboardSummary {
   security_patches: number;
   devices_eol?: number;
   devices_eol_soon?: number;
+  devices_warranty_expired?: number;
+  devices_warranty_soon?: number;
   open_incidents?: number;
   failed_logins_24h?: number;
   compliance_avg?: number;
@@ -1050,6 +1061,21 @@ export interface GeneralSettings {
   effective?: string;   // tatsächlich verwendete Zone
   eol_warn_days?: number; // Vorwarnzeit Support-Ende (Tage)
   eol_alerts?: boolean;   // Alarme bei nahendem/erreichtem Support-Ende
+  warranty_warn_days?: number; // Vorwarnzeit Garantie (Tage)
+  warranty_alerts?: boolean;   // Alarme bei nahendem/abgelaufenem Garantieende
+}
+
+// DeviceLifecycle sind Inventarnummer, Kauf- und Garantiedaten eines Geräts (Daten JJJJ-MM-TT).
+export interface DeviceLifecycle {
+  device_id: string;
+  asset_tag: string;
+  purchase_date: string;
+  warranty_end: string;
+  supplier: string;
+  order_ref: string;
+  notes: string;
+  warranty_status?: "ok" | "soon" | "expired";
+  updated_at?: string;
 }
 
 // DeviceEOL ist die Lebenszyklus-Bewertung eines Geräts (OS bzw. Proxmox VE).
@@ -1071,7 +1097,7 @@ export interface DeviceEOL {
 }
 
 // --- Dashboard-Diagramme (konfigurierbar, im Benutzerkonto gespeichert) ---
-export type StatSourceKind = "summary" | "check" | "field" | "events";
+export type StatSourceKind = "summary" | "check" | "field" | "events" | "todos";
 export interface StatSource { id: string; name: string; type?: string }
 export interface StatSources { summary: string[]; checks: StatSource[]; fields: StatSource[] }
 export interface StatPoint { ts: number; label: string; value: number }
@@ -1090,7 +1116,7 @@ export interface DashWidget {
 export type DashWidth = 1 | 2 | 3 | 4;
 
 // --- Abläufe (Flow-Designer) ---
-export type FlowNodeType = "find_files" | "replace" | "compose" | "command" | "http" | "check" | "rollback" | "wait" | "read_value" | "yaml" | "fs" | "container_exec" | "db_backup" | "docker_prune" | "notify";
+export type FlowNodeType = "find_files" | "replace" | "compose" | "command" | "http" | "check" | "rollback" | "wait" | "read_value" | "yaml" | "env" | "fs" | "container_exec" | "db_backup" | "docker_prune" | "notify";
 export interface FlowNodeDef {
   id: string;
   type: FlowNodeType;
@@ -1156,3 +1182,21 @@ export interface FlowRunSummary { id: string; flow_name: string; started_by?: st
 
 /** Laufende Server-Version und neuestes GitHub-Release (GET /version). */
 export interface VersionInfo { version: string; latest?: string; latest_url?: string; outdated?: boolean; }
+
+export interface DevicePolicy {
+  id: string;
+  name: string;
+  via: "device" | "site" | "client";
+}
+
+export interface DeviceTodo {
+  id: string;
+  device_id: string;
+  hostname?: string;
+  note: string;
+  due_date?: string;
+  created_by?: string;
+  created_at: string;
+  done_at?: string;
+  done_by?: string;
+}

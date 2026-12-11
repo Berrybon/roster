@@ -34,6 +34,29 @@ Geräte.
     `APT::Get::Always-Include-Phased-Updates=true` und nimmt sie mit. Sicherheits-Updates aus
     `-security` sind nie phasiert.
 
+## Programme anderer Hersteller (Windows)
+
+Chrome, Firefox, 7-Zip, Acrobat Reader & Co. kommen unter Windows nicht über Windows Update.
+Der Agent fragt deshalb bei jeder Update-Suche zusätzlich **winget** und – falls installiert –
+**Chocolatey** nach veralteten Programmen. Unter Linux erledigt das der Paketmanager; solche
+Updates stehen dort unter „Ausstehend“.
+
+- **Patches → Programme** zeigt jedes veraltete Programm mit Paket-ID, neuer Version und
+  Geräteanzahl (im eigenen Daten-Scope). Aufklappen listet die Geräte; **Update installieren** gilt für
+  ein Gerät, **Überall aktualisieren** für alle Geräte im eigenen Bereich.
+- Im Gerät steht unter **Patches** die Liste **Programme** mit „Update installieren“ je Programm und
+  „Alle aktualisieren“.
+- **Automatisch aktualisieren** (Recht „Einstellungen“): einmal täglich zur gewählten Uhrzeit
+  reiht der Server die Updates ein. **Nur diese Programme** (leer = alle) und **Ausnahmen**
+  nehmen Paket-IDs oder Namen, `*` als Platzhalter (z. B. `Mozilla.Firefox*`, `*Java*`);
+  Ausnahmen gehen vor. Ist die Uhrzeit beim Einschalten heute schon vorbei, startet die
+  Automatik erst morgen. Offline-Geräte holen die Updates innerhalb von 72 Stunden nach.
+
+Der Agent ruft dafür `winget upgrade --id … --exact --silent` bzw. `choco upgrade … -y` auf; das
+Ergebnis steht in der Befehlsliste des Geräts. Einschränkungen: Der Agent läuft als SYSTEM und
+sieht deshalb nur **systemweit** installierte Programme, keine pro Benutzer installierten.
+Gepinnte Chocolatey-Pakete und Programme, die winget nur gezielt aktualisiert, werden ausgelassen.
+
 ## Patch-Verlauf
 
 ![Patch-Verlauf über die Flotte](../screenshots/patches-history.png){ .shadow }
@@ -77,10 +100,42 @@ Alarm. Vorwarnzeit, Alarm-Schalter und „Jetzt neu bewerten“ stehen unter Ein
 Benachrichtigungen. Hinweis: Das ist neben OSV.dev der einzige ausgehende Abruf; beide lassen sich
 an der Firewall unterbinden, wenn unerwünscht.
 
+## Lizenzen
+
+Unter **Patches → Lizenzen** stehen gekaufte Software-Lizenzen den tatsächlichen
+Installationen gegenüber. Je Lizenz gibt man ein Suchmuster für den Software-Namen an
+(ohne Groß-/Kleinschreibung, `*` als Platzhalter, ohne `*` = „enthält“, mehrere Muster
+mit Komma) und optional Ausschlüsse – etwa `Microsoft 365*, Microsoft Office Professional*`
+außer `Viewer, Proofing, Language Pack`. Beim Eingeben zeigt eine Vorschau, welche
+Programme auf wie vielen Geräten getroffen werden.
+
+Gezählt wird **je Gerät** mit mindestens einem passenden Programm. Die Übersicht zeigt
+„installiert / gekauft“ mit Auslastungsbalken, Ablaufdatum, Lieferant und – aufgeklappt –
+die Geräte mit Version und letztem Kontakt. Benutzer mit Standort-Einschränkung sehen nur
+ihre Geräte; anlegen und ändern dürfen Rollen mit dem Recht „Einstellungen“.
+
+Der Server prüft die Lizenzen täglich und meldet **Über-Lizenzierung** (mehr Geräte als
+Lizenzen) und **Ablauf** (innerhalb der Vorwarnzeit der Garantie bzw. abgelaufen) einmal an
+die globalen Alarmkanäle (Kanäle ohne Zuordnung). `roster_license_seats` und
+`roster_license_installed` stehen auch im [Prometheus-Endpunkt](dashboard.md#prometheus-grafana).
+
 ## Softwareverteilung
 
-Pflege einen Katalog verteilbarer Pakete (winget / choco / apt / dnf / brew) und rolle eines davon
-in einer Aktion auf ein **Gerät, eine Firma, einen Standort oder ein Tag** aus.
+Pflege einen Katalog verteilbarer Pakete (winget / choco / apt / dnf / pacman / apk / brew) und
+rolle eines davon in einer Aktion auf ein **Gerät, eine Firma, einen Standort oder ein Tag** aus
+(*Sammelaktion → Software installieren / aktualisieren*):
+
+- **Installieren** bringt das Paket nur auf Geräte, die es noch nicht haben. Ein vorhandenes
+  Paket bleibt unverändert – auch wenn es eine neuere Version gibt.
+- **Aktualisieren** hebt vorhandene Installationen auf die neueste Version. Vorsicht bei
+  Treiberpaketen wie den Proxmox-Gasttreibern (virtio-win): Deren Installationsprogramm kann
+  den Netzwerktreiber entfernen, bevor der neue läuft. Erst an einem Gerät testen.
+
+**Paket aus der Softwareliste übernehmen:** Im Gerät unter *Software* legt **📦 Als Paket** aus
+einem installierten Programm direkt ein Katalogpaket an. Unter Windows sucht der Agent dazu die
+winget-Kennung (unter den installierten Paketen, sonst im winget-Katalog) und passende
+Chocolatey-Pakete; du wählst den Treffer und speicherst. Unter Linux/macOS ist der Name in der
+Softwareliste schon die Paketkennung und wird für den Paketmanager der Distribution eingetragen.
 
 ## Sammelaktionen
 

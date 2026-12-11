@@ -136,6 +136,12 @@ func (s *Store) UpdateInventory(ctx context.Context, deviceID string, inv shared
 		}
 	}
 
+	if inv.OSUpdates != nil && inv.OSUpdates.AppsChecked {
+		if err := s.replaceAppUpdates(ctx, tx, deviceID, inv.OSUpdates); err != nil {
+			return err
+		}
+	}
+
 	// Inventar-Snapshot (Historie) höchstens ~1×/Tag pro Gerät anlegen – sonst würde
 	// die Tabelle bei häufigem Check-in unbegrenzt wachsen. Die Live-Gerätedaten oben
 	// werden bei JEDEM Check-in aktualisiert; hier geht es nur um die Verlaufskopie.
@@ -185,7 +191,9 @@ const deviceCols = `d.id, d.hostname, d.os, d.os_version, d.vendor, d.model, d.s
 	(SELECT e.eol_date FROM device_eol e WHERE e.device_id=d.id AND e.kind='os'),
 	(SELECT COUNT(*) FROM fim_events f WHERE f.device_id=d.id AND f.acknowledged=FALSE),
 	(SELECT COUNT(*) FROM security_incidents i WHERE i.device_id=d.id AND i.status='open'),
-	d.compliance_score, d.compliance_checked_at`
+	d.compliance_score, d.compliance_checked_at,
+	(SELECT l.asset_tag FROM device_lifecycle l WHERE l.device_id=d.id),
+	(SELECT l.warranty_end FROM device_lifecycle l WHERE l.device_id=d.id)`
 
 const deviceFrom = ` FROM devices d
 	LEFT JOIN sites s ON s.id = d.site_id
@@ -226,6 +234,12 @@ func (s *Store) ListDevices(ctx context.Context, allowed map[string]bool) ([]mod
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
+	if err := s.attachPolicies(ctx, out); err != nil {
+		return nil, err
+	}
+	if err := s.attachTodoCounts(ctx, out); err != nil {
+		return nil, err
+	}
 	for i := range out {
 		ifaces, err := s.interfacesFor(ctx, out[i].ID)
 		if err != nil {
@@ -253,7 +267,8 @@ const searchWhere = ` WHERE lower(d.hostname) LIKE ? OR lower(d.os) LIKE ? OR lo
 	OR lower(d.public_ip) LIKE ? OR lower(d.logged_in_users) LIKE ? OR lower(d.notes) LIKE ?
 	OR EXISTS (SELECT 1 FROM software sw WHERE sw.device_id=d.id AND (lower(sw.name) LIKE ? OR lower(sw.publisher) LIKE ?))
 	OR EXISTS (SELECT 1 FROM interfaces i WHERE i.device_id=d.id AND (lower(i.ipv4) LIKE ? OR lower(i.mac) LIKE ?))
-	OR EXISTS (SELECT 1 FROM custom_field_values cv WHERE cv.entity_id=d.id AND lower(cv.value) LIKE ?)`
+	OR EXISTS (SELECT 1 FROM custom_field_values cv WHERE cv.entity_id=d.id AND lower(cv.value) LIKE ?)
+	OR EXISTS (SELECT 1 FROM device_lifecycle l WHERE l.device_id=d.id AND (lower(l.asset_tag) LIKE ? OR lower(l.supplier) LIKE ? OR lower(l.order_ref) LIKE ?))`
 
 // SearchDevices liefert Geräte, die den Suchbegriff irgendwo treffen (Hostname,
 // OS, Hersteller/Modell/Seriennr., IP/MAC, installierte Software, Custom Fields).
@@ -277,6 +292,12 @@ func (s *Store) SearchDevices(ctx context.Context, q string) ([]model.Device, er
 		out = append(out, *d)
 	}
 	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if err := s.attachPolicies(ctx, out); err != nil {
+		return nil, err
+	}
+	if err := s.attachTodoCounts(ctx, out); err != nil {
 		return nil, err
 	}
 	for i := range out {
@@ -368,6 +389,16 @@ func (s *Store) GetDevice(ctx context.Context, id string) (*model.Device, error)
 		}
 	}
 	// Anzahl wirksamer Checks/Tasks (für die Statusmeldung "zugewiesen vs. ausgewertet").
+	{
+		one := []model.Device{*d}
+		if err := s.attachPolicies(ctx, one); err != nil {
+			return nil, err
+		}
+		if err := s.attachTodoCounts(ctx, one); err != nil {
+			return nil, err
+		}
+		d.Policies, d.TodosOpen = one[0].Policies, one[0].TodosOpen
+	}
 	if bundle, err := s.EffectivePolicy(ctx, id); err == nil && bundle != nil {
 		d.AssignedChecks = len(bundle.Checks)
 		d.AssignedTasks = len(bundle.Tasks)
@@ -1091,9 +1122,9 @@ func (s *Store) ReplaceDockerImages(ctx context.Context, deviceID string, images
 	now := time.Now().UTC()
 	for _, im := range images {
 		if _, err := tx.ExecContext(ctx, s.rebind(`
-			INSERT INTO docker_images (device_id, repository, tag, image_id, size, created, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?)`),
-			deviceID, im.Repository, im.Tag, im.ImageID, im.Size, im.Created, im.CreatedAt, now); err != nil {
+			INSERT INTO docker_images (device_id, repository, tag, image_id, size, created, created_at, updated_at, update_status, update_error, update_checked)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+			deviceID, im.Repository, im.Tag, im.ImageID, im.Size, im.Created, im.CreatedAt, now, im.Update, im.UpdateError, im.UpdateChecked); err != nil {
 			return err
 		}
 	}
@@ -1103,7 +1134,7 @@ func (s *Store) ReplaceDockerImages(ctx context.Context, deviceID string, images
 // DockerImagesFor liefert die lokalen Images eines Geräts.
 func (s *Store) DockerImagesFor(ctx context.Context, deviceID string) ([]model.DockerImage, error) {
 	rows, err := s.db.QueryContext(ctx, s.rebind(`
-		SELECT repository, tag, image_id, size, created, created_at
+		SELECT repository, tag, image_id, size, created, created_at, update_status, update_error, update_checked
 		FROM docker_images WHERE device_id=? ORDER BY repository, tag`), deviceID)
 	if err != nil {
 		return nil, err
@@ -1112,7 +1143,7 @@ func (s *Store) DockerImagesFor(ctx context.Context, deviceID string) ([]model.D
 	var out []model.DockerImage
 	for rows.Next() {
 		var im model.DockerImage
-		if err := rows.Scan(&im.Repository, &im.Tag, &im.ImageID, &im.Size, &im.Created, &im.CreatedAt); err != nil {
+		if err := rows.Scan(&im.Repository, &im.Tag, &im.ImageID, &im.Size, &im.Created, &im.CreatedAt, &im.Update, &im.UpdateError, &im.UpdateChecked); err != nil {
 			return nil, err
 		}
 		out = append(out, im)
@@ -1154,8 +1185,9 @@ func scanDevice(row scanner) (*model.Device, error) {
 	var users string
 	var updatesCount, securityCount sql.NullInt64
 	var siteID, siteName, clientID, clientName, eolStatus sql.NullString
-	var eolDate, compAt sql.NullTime
+	var eolDate, compAt, warrantyEnd sql.NullTime
 	var compScore sql.NullInt64
+	var assetTag sql.NullString
 	var proxmoxStorages string
 	err := row.Scan(&d.ID, &d.Hostname, &d.OS, &d.OSVersion, &d.Vendor, &d.Model, &d.Serial,
 		&d.CPUModel, &d.CPUCores, &d.CPUSockets, &d.CPUThreads, &d.PublicIP,
@@ -1164,9 +1196,14 @@ func scanDevice(row scanner) (*model.Device, error) {
 		&d.ChecksTotal, &d.ChecksFailing, &d.TasksTotal, &d.TasksFailing, &d.VulnCount, &d.Managed, &d.SoftwareAlerts,
 		&d.ProxmoxVersion, &proxmoxStorages, &securityCount,
 		&d.AutoUpdates, &d.KernelRunning, &d.KernelInstalled, &d.OSBuild, &d.OSCodename, &d.OSEdition,
-		&eolStatus, &eolDate, &d.FIMOpen, &d.IncidentsOpen, &compScore, &compAt)
+		&eolStatus, &eolDate, &d.FIMOpen, &d.IncidentsOpen, &compScore, &compAt, &assetTag, &warrantyEnd)
 	if err != nil {
 		return nil, err
+	}
+	d.AssetTag = assetTag.String
+	if warrantyEnd.Valid {
+		t := warrantyEnd.Time.UTC()
+		d.WarrantyEnd = &t
 	}
 	if compScore.Valid {
 		n := int(compScore.Int64)

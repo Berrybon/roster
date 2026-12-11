@@ -75,26 +75,25 @@ func TestParseZFSSnapshotList(t *testing.T) {
 	}
 }
 
-func TestProxmoxZFSReplicationMerge(t *testing.T) {
-	marked := parseZFSGetOutput("rpool/data/vm-101-disk-0\tall\nrpool/data/vm-102-disk-0\texclude\n")
-	snaps := parseZFSSnapshotList("rpool/data/vm-101-disk-0@zfs-auto-snap-2026-12-08-0031\t1765157460\n")
-
-	out := map[int]*zfsReplicationState{}
-	for dataset := range marked {
-		st, ok := snaps[dataset]
-		if !ok {
-			continue
-		}
-		vmid, ok := vmidFromDataset(dataset)
-		if !ok {
-			continue
-		}
-		out[vmid] = &st
+func TestMergeZFSReplication(t *testing.T) {
+	disks := map[string]int{
+		"rpool/data/vm-101-disk-0": 101,
+		"rpool/data/vm-101-disk-1": 101,
+		"rpool/data/vm-102-disk-0": 102,
+		"rpool/data/vm-102-disk-1": 102,
 	}
-	if len(out) != 1 || out[101] == nil {
-		t.Fatalf("erwarte genau VMID 101 (markiert + Snapshot vorhanden), got %v", out)
+	snaps := parseZFSSnapshotList(
+		"rpool/data/vm-101-disk-0@zsync-2026-12-08-0100\t1765155600\n" +
+			"rpool/data/vm-101-disk-1@zsync-2026-12-08-0300\t1765162800\n" +
+			"rpool/data/vm-102-disk-0@zsync-2026-12-08-0300\t1765162800\n")
+	out := mergeZFSReplication(disks, snaps)
+	if out[101] == nil || !out[101].at.Equal(time.Unix(1765155600, 0).UTC()) {
+		t.Errorf("VMID 101 muss den Stand der älteren Platte tragen: %+v", out[101])
 	}
 	if _, ok := out[102]; ok {
-		t.Error("VMID 102 ist exclude und sollte nicht auftauchen")
+		t.Error("VMID 102: eine markierte Platte ohne Snapshot – darf nicht als repliziert gelten")
+	}
+	if mergeZFSReplication(map[string]int{"rpool/data/vm-103-disk-0": 103}, nil) != nil {
+		t.Error("ohne Snapshots muss nil herauskommen")
 	}
 }

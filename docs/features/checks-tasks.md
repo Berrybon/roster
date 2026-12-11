@@ -2,7 +2,8 @@
 
 Policies bundle **checks** (monitoring), **tasks** (scheduled automation),
 [backups](backups.md) and [notification settings](alerting.md#software-change-alerts) and are
-assigned to a company, site or device with inheritance (device → site → company).
+assigned to a company, site or device with inheritance (device → site → company). Which policies apply to a device and where from is shown in the
+device overview under *Site*; the device list has a matching *Policies* column.
 
 ![Policies](../screenshots/policy-detail.png){ .shadow }
 
@@ -98,3 +99,22 @@ checks, tasks, self-healing and ad-hoc "run script" actions.
     Anything that runs scripts on endpoints is powerful. Grant the `Scripts` and
     `Operate devices` permissions deliberately — see
     **[Roles & permissions](permissions.md)**.
+
+## Commands to devices: expiry and retry
+
+Ad-hoc actions ("run script", install updates, reboot, file browser …) are sent to the agent
+as commands. So nothing "waits" forever or runs unexpectedly days later, deadlines apply:
+
+| Command | Delivered within | Result within |
+| ------- | ---------------- | ------------- |
+| Scripts, updates, software installs, flows, scans, security responses | 72 hours | 6 h (scripts) or 24 h |
+| Reboot, services, processes, Docker/Proxmox control, Wake-on-LAN | 1 hour | 1 hour |
+| Queries from the UI (files, services, live values …) | 15 minutes | 1 hour |
+
+A command that is not picked up in time becomes **"not delivered"** and never runs — a reboot
+for a laptop that was offline for a week will not suddenly fire the next time it starts. If no
+result arrives after delivery, it becomes **"no response"**; a result that still comes in later
+replaces that status. Flow runs and IP blocks treat both as a failure.
+
+Scripts, update scan and install, software installs, reboot and the security scans can be
+queued again from the device's command list with **"Run again"** (permission "Operate devices").

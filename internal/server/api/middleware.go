@@ -70,7 +70,7 @@ func (s *Server) requireUser(next http.Handler) http.Handler {
 func (s *Server) requireEnrolled(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		u := userFrom(r.Context())
-		if s.cfg.Require2FA && (u == nil || !u.TOTPEnabled) {
+		if u == nil || (!u.TOTPEnabled && s.needs2FA(r.Context(), u)) {
 			s.writeErr(w, http.StatusForbidden, "zwei-faktor-einrichtung erforderlich")
 			return
 		}

@@ -229,6 +229,7 @@ func (p *program) run(ctx context.Context) {
 	go p.rootcheckLoop(ctx)
 	p.imageScanNow = make(chan struct{}, 1)
 	go p.imageScanLoop(ctx)
+	go imageUpdateLoop(ctx)
 	// OPNsense/FreeBSD: Installation upgrade-fest machen (Plugin-Registrierung, rc.conf.d).
 	go persist.Ensure(ctx, p.log, version)
 	p.complianceNow = make(chan struct{}, 1)
@@ -522,13 +523,40 @@ func (p *program) runPolicy(ctx context.Context) {
 			continue
 		case "install_package":
 			ids := map[string]string{}
-			for _, k := range []string{"winget", "choco", "apt", "dnf", "brew"} {
+			for _, k := range []string{"winget", "choco", "apt", "dnf", "brew", "pacman", "apk"} {
 				if v, ok := cmd.Payload[k].(string); ok {
 					ids[k] = v
 				}
 			}
-			go p.installPackage(ctx, cmd.ID, ids)
+			mode, _ := cmd.Payload["mode"].(string)
+			go p.installPackage(ctx, cmd.ID, ids, mode)
 			p.log.Info("software-installation gestartet", "command", cmd.ID)
+			continue
+		case "package_lookup":
+			name, _ := cmd.Payload["name"].(string)
+			go func(id, name string) {
+				res := collect.LookupPackages(ctx, name)
+				if res == nil {
+					res = []collect.PackageCandidate{}
+				}
+				b, _ := json.Marshal(res)
+				p.finishCommand(id, 0, string(b))
+			}(cmd.ID, name)
+			continue
+		case "update_apps":
+			var apps []shared.AppUpdate
+			if list, ok := cmd.Payload["apps"].([]any); ok {
+				for _, v := range list {
+					m, _ := v.(map[string]any)
+					mgr, _ := m["manager"].(string)
+					id, _ := m["id"].(string)
+					if mgr != "" && id != "" {
+						apps = append(apps, shared.AppUpdate{Manager: mgr, ID: id})
+					}
+				}
+			}
+			go p.updateApps(ctx, cmd.ID, apps)
+			p.log.Info("programm-updates gestartet", "command", cmd.ID, "anzahl", len(apps))
 			continue
 		case "network_scan":
 			cidr, _ := cmd.Payload["cidr"].(string)
@@ -1003,8 +1031,8 @@ func (p *program) snmpQuery(ctx context.Context, cmdID, ip, community string) {
 }
 
 // installPackage installiert ein Paket über den Paketmanager und meldet das Ergebnis.
-func (p *program) installPackage(ctx context.Context, cmdID string, ids map[string]string) {
-	exit, output := collect.InstallPackage(ctx, ids)
+func (p *program) installPackage(ctx context.Context, cmdID string, ids map[string]string, mode string) {
+	exit, output := collect.InstallPackage(ctx, ids, mode)
 	p.mu.Lock()
 	p.pendingCmdResults = append(p.pendingCmdResults, shared.CommandResult{
 		CommandID: cmdID, ExitCode: exit, Output: output, RanAt: time.Now().UTC(),
@@ -1131,6 +1159,24 @@ func (p *program) installUpdates(ctx context.Context, cmdID string, names []stri
 	})
 	p.mu.Unlock()
 	p.log.Info("update-installation abgeschlossen", "command", cmdID, "exit", exit)
+	p.requestCheckin()
+}
+
+// updateApps aktualisiert Programme (winget/choco) und meldet danach die frische Liste.
+func (p *program) updateApps(ctx context.Context, cmdID string, apps []shared.AppUpdate) {
+	exit, output := collect.UpgradeApps(ctx, apps)
+	fresh, checked := collect.AppUpdates(ctx)
+	p.mu.Lock()
+	if p.updates != nil && checked {
+		u := *p.updates
+		u.Apps, u.AppsChecked = fresh, true
+		p.updates = &u
+	}
+	p.pendingCmdResults = append(p.pendingCmdResults, shared.CommandResult{
+		CommandID: cmdID, ExitCode: exit, Output: output, RanAt: time.Now().UTC(),
+	})
+	p.mu.Unlock()
+	p.log.Info("programm-updates abgeschlossen", "command", cmdID, "exit", exit)
 	p.requestCheckin()
 }
 
@@ -1570,6 +1616,27 @@ func (p *program) responseExpireLoop(ctx context.Context) {
 		case <-t.C:
 			response.Expire(ctx)
 		}
+	}
+}
+
+// imageUpdateLoop gleicht die Images der Container mit ihrer Registry ab: erster Lauf einige
+// Minuten nach dem Start, danach stündlich für Images, deren Prüfung älter als 24 h ist (neue
+// Container werden so spätestens nach einer Stunde geprüft). Das Ergebnis geht mit dem
+// nächsten Inventar an den Server.
+func imageUpdateLoop(ctx context.Context) {
+	if !collect.DockerAvailable() {
+		return
+	}
+	t := time.NewTimer(3 * time.Minute)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+		collect.CheckImageUpdates(ctx, 24*time.Hour)
+		t.Reset(time.Hour)
 	}
 }
 

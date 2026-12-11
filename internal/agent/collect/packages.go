@@ -8,37 +8,74 @@ import (
 	"strings"
 )
 
-// InstallPackage installiert ein Paket über den auf dem System verfügbaren
-// Paketmanager. ids enthält die Paket-Kennung je Manager (winget/choco/apt/dnf/brew).
-// Rückgabe: Exit-Code + kombinierte Ausgabe.
-func InstallPackage(ctx context.Context, ids map[string]string) (int, string) {
-	type mgr struct {
-		key, bin string
-		args     []string // "{id}" wird durch die Paket-ID ersetzt
-		env      []string
-	}
-	var mgrs []mgr
+// Paketaktionen der Software-Verteilung.
+const (
+	PackageInstall = "install" // nur installieren – ein vorhandenes Paket bleibt unverändert
+	PackageUpdate  = "update"  // vorhandenes Paket aktualisieren
+)
+
+type pkgMgr struct {
+	key, bin  string
+	install   []string // "{id}" wird durch die Paket-ID ersetzt
+	update    []string
+	installed []string // Prüfbefehl: Exit 0 (und Ausgabe enthält die ID) = schon installiert; leer = Manager prüft selbst
+	env       []string
+}
+
+func pkgManagers() []pkgMgr {
 	switch runtime.GOOS {
 	case "windows":
-		mgrs = []mgr{
-			{"winget", "winget", []string{"install", "--id", "{id}", "-e", "--silent",
-				"--accept-package-agreements", "--accept-source-agreements"}, nil},
-			{"choco", "choco", []string{"install", "{id}", "-y"}, nil},
+		return []pkgMgr{
+			{key: "winget", bin: "winget",
+				// --no-upgrade zusätzlich zur Prüfung: winget list kürzt lange IDs in der Tabelle.
+				install:   []string{"install", "--id", "{id}", "-e", "--silent", "--no-upgrade", "--accept-package-agreements", "--accept-source-agreements"},
+				update:    []string{"upgrade", "--id", "{id}", "-e", "--silent", "--accept-package-agreements", "--accept-source-agreements"},
+				installed: []string{"list", "--id", "{id}", "-e", "--accept-source-agreements"}},
+			// choco install lässt ein installiertes Paket ohne --force unverändert.
+			{key: "choco", bin: "choco", install: []string{"install", "{id}", "-y"}, update: []string{"upgrade", "{id}", "-y"}},
 		}
 	case "linux":
-		mgrs = []mgr{
-			{"apt", "apt-get", []string{"install", "-y", "{id}"}, []string{"DEBIAN_FRONTEND=noninteractive"}},
-			{"dnf", "dnf", []string{"install", "-y", "{id}"}, nil},
-			{"pacman", "pacman", []string{"-S", "--noconfirm", "{id}"}, nil},
-			{"apk", "apk", []string{"add", "{id}"}, nil},
+		return []pkgMgr{
+			{key: "apt", bin: "apt-get", install: []string{"install", "-y", "--no-upgrade", "{id}"},
+				update: []string{"install", "-y", "--only-upgrade", "{id}"}, env: []string{"DEBIAN_FRONTEND=noninteractive"}},
+			{key: "dnf", bin: "dnf", install: []string{"install", "-y", "{id}"}, update: []string{"upgrade", "-y", "{id}"},
+				installed: []string{"@rpm", "-q", "{id}"}},
+			{key: "pacman", bin: "pacman", install: []string{"-S", "--noconfirm", "{id}"}, update: []string{"-S", "--noconfirm", "{id}"},
+				installed: []string{"@pacman", "-Q", "{id}"}},
+			{key: "apk", bin: "apk", install: []string{"add", "{id}"}, update: []string{"add", "-u", "{id}"},
+				installed: []string{"@apk", "info", "-e", "{id}"}},
 		}
 	case "darwin":
-		mgrs = []mgr{
-			{"brew", "brew", []string{"install", "{id}"}, nil},
+		return []pkgMgr{
+			{key: "brew", bin: "brew", install: []string{"install", "{id}"}, update: []string{"upgrade", "{id}"},
+				env: []string{"HOMEBREW_NO_INSTALL_UPGRADE=1"}},
 		}
 	}
+	return nil
+}
 
-	for _, m := range mgrs {
+func withID(args []string, id string) []string {
+	out := make([]string, len(args))
+	for i, a := range args {
+		if a == "{id}" {
+			out[i] = id
+		} else {
+			out[i] = a
+		}
+	}
+	return out
+}
+
+// InstallPackage installiert (mode install) bzw. aktualisiert (mode update) ein Paket über
+// den verfügbaren Paketmanager. ids enthält die Paket-Kennung je Manager. Beim Installieren
+// bleibt ein schon vorhandenes Paket unangetastet – ein ungewolltes Upgrade kann Treiber
+// entfernen, bevor die neue Version geladen ist (z. B. Netzwerktreiber in virtio-win).
+// Rückgabe: Exit-Code + kombinierte Ausgabe.
+func InstallPackage(ctx context.Context, ids map[string]string, mode string) (int, string) {
+	if mode != PackageUpdate {
+		mode = PackageInstall
+	}
+	for _, m := range pkgManagers() {
 		id := ids[m.key]
 		if id == "" {
 			continue
@@ -46,23 +83,48 @@ func InstallPackage(ctx context.Context, ids map[string]string) (int, string) {
 		if !ValidPackageName(id) {
 			return 2, "ungültige Paket-ID für " + m.key + ": " + id
 		}
-		bin, err := exec.LookPath(m.bin)
-		if err != nil {
+		bin := pkgExe(m.bin)
+		if bin == "" {
 			continue
 		}
-		args := make([]string, len(m.args))
-		for i, a := range m.args {
-			if a == "{id}" {
-				args[i] = id
-			} else {
-				args[i] = a
+		env := os.Environ()
+		if m.env != nil {
+			env = append(env, m.env...)
+		}
+		if mode == PackageInstall && len(m.installed) > 0 {
+			cbin, cargs := bin, withID(m.installed, id)
+			if strings.HasPrefix(cargs[0], "@") {
+				if cbin = pkgExe(cargs[0][1:]); cbin == "" {
+					cbin = bin
+				}
+				cargs = cargs[1:]
+			}
+			c := exec.CommandContext(ctx, cbin, cargs...)
+			c.Env = env
+			if out, err := c.CombinedOutput(); err == nil && strings.Contains(strings.ToLower(string(out)), strings.ToLower(id)) {
+				return 0, m.key + " " + id + ": bereits installiert – nichts geändert (zum Aktualisieren „Aktualisieren“ wählen)"
 			}
 		}
-		cmd := exec.CommandContext(ctx, bin, args...)
-		if m.env != nil {
-			cmd.Env = append(os.Environ(), m.env...)
+		args := m.install
+		if mode == PackageUpdate {
+			args = m.update
 		}
+		cmd := exec.CommandContext(ctx, bin, withID(args, id)...)
+		cmd.Env = env
 		out, err := cmd.CombinedOutput()
+		if err != nil && m.key == "winget" && strings.Contains(strings.ToLower(string(out)), "no-upgrade") {
+			// Ältere winget-Versionen kennen --no-upgrade nicht: ohne erneut versuchen
+			// (die Prüfung oben hat ein installiertes Paket dann schon abgefangen).
+			var rest []string
+			for _, a := range withID(args, id) {
+				if a != "--no-upgrade" {
+					rest = append(rest, a)
+				}
+			}
+			cmd = exec.CommandContext(ctx, bin, rest...)
+			cmd.Env = env
+			out, err = cmd.CombinedOutput()
+		}
 		exit := 0
 		if err != nil {
 			exit = 1

@@ -54,7 +54,9 @@ chmod +x roster-server-linux-amd64 && ./roster-server-linux-amd64 run
 ### Inventory that answers questions
 Hardware, OS, network, disks, software, printers, temperatures, Docker containers:
 collected automatically and kept current on every check-in. Add your own fields, pick
-the columns you need and build filters on any of them, saved per user.
+the columns you need and build filters on any of them, saved per user. Asset tags,
+warranty end with reminders and a license overview against installed software.
+Keep to-dos per device with a note and due date, so nothing gets forgotten.
 [Inventory](features/inventory.md){ .rs-more }
 </div>
 </section>
@@ -94,7 +96,8 @@ same tunnel. No third-party VNC software, nothing exposed on the device.
 ### A dashboard you configure
 Donuts, bars and history lines over any metric, check status or custom field value.
 Drag tiles into place, pick their width, and watch hourly snapshots build up a year of
-history. Light and dark theme included.
+history. Open to-dos of all devices get their own tile. Light and dark theme included, plus a
+Prometheus endpoint for Grafana.
 [Dashboard](features/dashboard.md){ .rs-more }
 </div>
 </section>
@@ -106,8 +109,8 @@ history. Light and dark theme included.
 <div class="rs-feature-text" markdown>
 ### Roles and data scope
 Build custom roles from individual permissions and limit any user to specific companies
-or sites. Two-factor authentication, API tokens for the iOS app and an audit log are
-built in.
+or sites. Sign-in via LDAP/Active Directory or single sign-on (OIDC), two-factor
+authentication, API tokens and an audit log are built in.
 [Roles & permissions](features/permissions.md){ .rs-more }
 </div>
 </section>
@@ -122,7 +125,9 @@ Assign checks, tasks and backups to companies, sites or single devices. The Patc
 shows every pending update across the fleet, security updates first: approve and install
 in bulk, follow the patch history, compare package versions and repositories, and see
 which operating systems are about to run out of support. Phased updates held back by Ubuntu
-are marked and can be installed right away on request.
+are marked and can be installed right away on request. On Windows, Roster also keeps Chrome,
+Firefox & co. current via winget and Chocolatey – daily and automatic, with an allow list and
+exclusions. Create packages straight from a device's software list.
 [Patching & software](features/patching.md){ .rs-more }
 </div>
 </section>
@@ -174,7 +179,8 @@ The agent reads the packages of every running container image and matches them a
 OSV.dev with the right distro release – no Docker Scout, Trivy or registry login. Identical
 images on many hosts show up as one row, services such as sshd inside an image are flagged.
 MongoDB, MySQL and PostgreSQL containers report their database inventory: new, deleted or
-emptied databases become an incident – the database ransom pattern.
+emptied databases become an incident – the database ransom pattern. The agent also checks
+daily whether the registry has a newer build of an image.
 [Container security](features/security-monitoring.md#container-security){ .rs-more }
 </div>
 </section>
@@ -187,7 +193,8 @@ emptied databases become an incident – the database ransom pattern.
 ### Flows instead of script hacks
 Swap an image in fifty Compose files, change a port, write a version from an API or raise
 services only when their version is older: drag blocks, connect them with lines, done. Compose
-files are edited precisely, comments and formatting stay, and flows can be shared between servers
+files are edited precisely, comments and formatting stay, a `.env` with freshly generated
+passwords and hashes is created once and stays stable, and flows can be shared between servers
 as JSON. The wizard first shows a preview with diffs on one server, then runs
 a test there and finally rolls out to the other devices. Every changed file gets a backup, and a
 failure rolls back automatically.
@@ -202,7 +209,7 @@ failure rolls back automatically.
 <div class="rs-feature-text" markdown>
 ### Network discovery and more
 Scan a CIDR range, read printer details via SNMP, adopt unmanaged hosts. Proxmox VE
-hosts report their guests and backup state, scheduled backups run with start
+hosts report their guests and backup state (ZFS replication included), scheduled backups run with start
 conditions and follow-up actions, and a taskbar app keeps the fleet one click away.
 [Network & discovery](features/network.md){ .rs-more } · [Proxmox VE](features/proxmox.md){ .rs-more } · [Taskbar app](features/tray-app.md){ .rs-more }
 </div>

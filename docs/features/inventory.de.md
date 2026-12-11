@@ -61,10 +61,48 @@ und befülle sie über JSON-Collector-Tasks und Twig-ähnliche Platzhalter (z. B
 
 ![Benutzerdefinierte Felder an einem Gerät](../screenshots/fields.png){ .shadow }
 
+## Lebenszyklus & Garantie
+
+Je Gerät lassen sich unter **Inventar → Lebenszyklus & Felder** Inventarnummer, Kaufdatum,
+Garantieende, Lieferant, Bestell-/Rechnungsnummer und eine Vertragsnotiz pflegen
+(Rollen mit „Geräte bedienen“). Inventarnummer und Garantie erscheinen auch in der
+Hardware-Übersicht, als wählbare Spalten der Geräteliste und in der Suche.
+
+**Garantie-Alarm:** Der Server prüft das Garantieende täglich und meldet über die
+Alarmkanäle, wenn es innerhalb der Vorwarnzeit liegt (Warnung) und wenn es erreicht ist
+(kritisch) – je Status einmal. Wird die Garantie verlängert, beginnt die Überwachung neu.
+Vorwarnzeit (Standard 30 Tage) und Schalter unter **Einstellungen → Benachrichtigungen →
+Garantie**. Auf der Übersicht zeigt die Kachel „Garantie“ betroffene Geräte, sobald es welche gibt.
+
+**CSV-Import:** Unter **Einstellungen → Geräte-Verwaltung → Lebenszyklus importieren**
+lässt sich eine CSV hochladen, etwa aus der Warenwirtschaft oder dem Garantie-Export des
+Herstellers. Die Zuordnung läuft über die Seriennummer, sonst den Hostnamen; erkannt
+werden deutsche und englische Spaltennamen (`Seriennummer`/`Serial`, `Inventarnummer`/
+`Asset Tag`, `Kaufdatum`/`Purchase Date`, `Garantie bis`/`Warranty End`, `Lieferant`/
+`Supplier`, `Bestellnummer`/`Order Number`, `Notiz`/`Notes`), Trennzeichen Komma, Semikolon
+oder Tab und Daten als `2026-12-31`, `31.12.2026` oder `12/31/2026`. Zuerst zeigt eine
+Vorschau, was sich ändert; leere Zellen ändern nichts.
+
+```csv
+Seriennummer;Inventarnummer;Kaufdatum;Garantie bis;Lieferant
+5CG1234XYZ;INV-0816;10.01.2023;31.12.2026;Bechtle
+```
+
+## To-dos an Geräten
+
+Gibt es an einem Gerät noch etwas zu tun, merkst du es dir in der Geräteübersicht ganz oben
+unter **To-dos** mit **+ To-do**: eine Notiz (mehrzeilig, Strg+Enter speichert) und optional
+ein Fälligkeitsdatum. Die Liste ist gemeinsam für alle mit Zugriff auf das Gerät und zeigt,
+wer einen Eintrag angelegt und wer ihn abgehakt hat; erledigte lassen sich einblenden und
+wieder öffnen. Der Reiter *Übersicht* zeigt die Zahl offener Einträge, die Geräteliste hat
+dafür die Spalte **To-dos**, und auf der [Übersicht](dashboard.md) sammelt die Kachel
+**To-dos** (über *+ Diagramm*) alle offenen Einträge – überfällige rot. Anlegen und abhaken
+dürfen Rollen, die Geräte bedienen; reine Leserollen sehen die Liste.
+
 ## Spalten der Liste wählen
 
 Der Button **Spalten** über der Geräteliste öffnet eine Auswahl: Hake die eingebauten Spalten
-an oder ab (Firma, Standort, Hersteller, Modell, Seriennummer, öffentliche IP, MAC, …
+an oder ab (Firma, Standort, Richtlinien, To-dos, Hersteller, Modell, Seriennummer, öffentliche IP, MAC, …
 zusätzlich zu den Standardspalten) und ergänze **je eine Spalte pro benutzerdefiniertem
 Feld** – ein Feld, das ein Check etwa mit einer Docker-Image-Version befüllt, erscheint direkt
 in der Liste und aktualisiert sich mit ihr. Link-Felder werden als Links dargestellt, Listen

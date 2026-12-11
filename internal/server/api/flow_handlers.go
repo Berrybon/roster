@@ -83,6 +83,21 @@ func validateFlowRequest(req flowRequest) error {
 			if str("url") == "" {
 				return fmt.Errorf("%s: URL fehlt", name)
 			}
+		case "env":
+			if str("set") == "" && str("defaults") == "" && str("remove") == "" {
+				return fmt.Errorf("%s: Schlüssel unter „Setzen“, „Nur wenn fehlt“ oder „Entfernen“ angeben", name)
+			}
+			for _, f := range []string{"set", "defaults"} {
+				for i, l := range strings.Split(str(f), "\n") {
+					l = strings.TrimSpace(l)
+					if l == "" || strings.HasPrefix(l, "#") {
+						continue
+					}
+					if k, _, ok := strings.Cut(l, "="); !ok || !envKeyRe.MatchString(strings.TrimSpace(strings.TrimPrefix(k, "export "))) {
+						return fmt.Errorf("%s: Zeile %d: KEY=WERT erwartet", name, i+1)
+					}
+				}
+			}
 		case "read_value":
 			if str("path") == "" {
 				return fmt.Errorf("%s: Pfad fehlt", name)
@@ -249,9 +264,8 @@ func orName(p shared.FlowParam) string {
 
 // handleFlowRunTest führt den Lauf echt auf dem Vorschau-Server aus.
 func (s *Server) handleFlowRunTest(w http.ResponseWriter, r *http.Request) {
-	run, err := s.store.GetFlowRun(r.Context(), chi.URLParam(r, "id"))
-	if err != nil {
-		s.mapStoreErr(w, err)
+	run, ok := s.flowRunInScope(w, r)
+	if !ok {
 		return
 	}
 	if err := s.queueFlow(r.Context(), run, run.TestDeviceID, "test"); err != nil {
@@ -275,9 +289,8 @@ const flowSlotTimeout = 30 * time.Minute
 // handleFlowRunRollout führt den Lauf auf allen Zielen aus (ohne den Testserver) – sofort
 // oder gestuft über den Verteiler.
 func (s *Server) handleFlowRunRollout(w http.ResponseWriter, r *http.Request) {
-	run, err := s.store.GetFlowRun(r.Context(), chi.URLParam(r, "id"))
-	if err != nil {
-		s.mapStoreErr(w, err)
+	run, ok := s.flowRunInScope(w, r)
+	if !ok {
 		return
 	}
 	var req flowRolloutRequest
@@ -317,7 +330,7 @@ func (s *Server) handleFlowRunRollout(w http.ResponseWriter, r *http.Request) {
 		s.mapStoreErr(w, err)
 		return
 	}
-	queued, err = s.dispatchFlowRun(r.Context(), run.ID)
+	queued, err := s.dispatchFlowRun(r.Context(), run.ID)
 	if err != nil {
 		s.mapStoreErr(w, err)
 		return
@@ -327,6 +340,9 @@ func (s *Server) handleFlowRunRollout(w http.ResponseWriter, r *http.Request) {
 
 // handleCancelFlowRun streicht die wartenden Geräte eines gestuften Rollouts.
 func (s *Server) handleCancelFlowRun(w http.ResponseWriter, r *http.Request) {
+	if _, ok := s.flowRunInScope(w, r); !ok {
+		return
+	}
 	n, err := s.store.CancelFlowRun(r.Context(), chi.URLParam(r, "id"))
 	if err != nil {
 		s.mapStoreErr(w, err)
@@ -337,6 +353,9 @@ func (s *Server) handleCancelFlowRun(w http.ResponseWriter, r *http.Request) {
 
 // handleResumeFlowRun setzt einen nach Fehler angehaltenen Rollout fort.
 func (s *Server) handleResumeFlowRun(w http.ResponseWriter, r *http.Request) {
+	if _, ok := s.flowRunInScope(w, r); !ok {
+		return
+	}
 	id := chi.URLParam(r, "id")
 	if err := s.store.ResumeFlowRun(r.Context(), id); err != nil {
 		s.mapStoreErr(w, err)
@@ -419,11 +438,51 @@ func (s *Server) RunFlowDispatchLoop(ctx context.Context) {
 	}
 }
 
-func (s *Server) handleGetFlowRun(w http.ResponseWriter, r *http.Request) {
+// flowRunInScope lädt den Lauf aus {id} und prüft, ob sein Vorschau-/Testgerät im
+// Daten-Scope liegt. Sonst 404 wie bei einem unbekannten Lauf – auch für Testlauf,
+// Rollout, Abbrechen, Fortsetzen und Löschen, die sonst nur die zufällige ID schützt.
+func (s *Server) flowRunInScope(w http.ResponseWriter, r *http.Request) (*model.FlowRun, bool) {
 	run, err := s.store.GetFlowRun(r.Context(), chi.URLParam(r, "id"))
 	if err != nil {
 		s.mapStoreErr(w, err)
+		return nil, false
+	}
+	if !s.deviceAllowed(r.Context(), run.TestDeviceID) {
+		s.writeErr(w, http.StatusNotFound, "nicht gefunden")
+		return nil, false
+	}
+	return run, true
+}
+
+var envKeyRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.\-]*$`)
+
+func (s *Server) handleGetFlowRun(w http.ResponseWriter, r *http.Request) {
+	run, ok := s.flowRunInScope(w, r)
+	if !ok {
 		return
+	}
+	// Rollout-Geräte außerhalb des eigenen Bereichs (von einem Admin mitgestartet) ausblenden.
+	ids := make([]string, 0, len(run.Devices))
+	for _, d := range run.Devices {
+		ids = append(ids, d.DeviceID)
+	}
+	allowed, err := s.filterDevicesInScope(r.Context(), ids)
+	if err != nil {
+		s.mapStoreErr(w, err)
+		return
+	}
+	if len(allowed) != len(ids) {
+		keep := map[string]bool{}
+		for _, id := range allowed {
+			keep[id] = true
+		}
+		devs := run.Devices[:0:0]
+		for _, d := range run.Devices {
+			if keep[d.DeviceID] {
+				devs = append(devs, d)
+			}
+		}
+		run.Devices = devs
 	}
 	s.writeJSON(w, http.StatusOK, run)
 }
@@ -552,6 +611,9 @@ func (s *Server) handleCopyFlow(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleDeleteFlowRun(w http.ResponseWriter, r *http.Request) {
+	if _, ok := s.flowRunInScope(w, r); !ok {
+		return
+	}
 	if err := s.store.DeleteFlowRun(r.Context(), chi.URLParam(r, "id")); err != nil {
 		s.mapStoreErr(w, err)
 		return

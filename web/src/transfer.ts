@@ -1,6 +1,7 @@
 import { api } from "./api";
 import { gt } from "./i18n";
 import type { Command } from "./types";
+import { cmdFinished } from "./pollCmd";
 
 // Datei-Übertragungen (bis 4 GB): Upload mit Fortschritt und ein Warten auf den Agent,
 // das nicht nach fester Zeit aufgibt, solange der Agent Fortschritt meldet.
@@ -65,7 +66,7 @@ export async function pollTransfer(id: string, onProgress?: (text: string) => vo
   for (;;) {
     await sleep(1000);
     const cmd = await api.get<Command>(`/commands/${id}`);
-    if (cmd.status === "done") return cmd;
+    if (cmdFinished(cmd)) return cmd;
     const out = cmd.output || "";
     if (out !== last) { last = out; idleSince = Date.now(); if (out && onProgress) onProgress(out); }
     const limit = cmd.status === "pending" ? 90_000 : 120_000; // pending: Agent hat ihn noch nicht abgeholt
