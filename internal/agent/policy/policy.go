@@ -321,10 +321,18 @@ func validEnvKey(k string) bool {
 	return true
 }
 
+// ScriptTempDir ist das Verzeichnis für ausführbare Shebang-Skript-Temp-Dateien
+// (siehe shebangCommand). Wird vom Agent-Start auf ein geschütztes,
+// nicht-weltschreibbares Verzeichnis außerhalb von /tmp gesetzt, damit der
+// Rootkit-Scan (der /tmp, /var/tmp, /dev/shm durchsucht) die eigene, legitime
+// Skriptausführung nicht als "ausführbare Datei in Temp-Verzeichnis" meldet.
+// Leer (Default, z.B. in Tests) = os.CreateTemp nutzt das System-Tempdir.
+var ScriptTempDir string
+
 // shebangCommand schreibt das Skript in eine ausführbare temporäre Datei und liefert
 // ein Kommando, das sie direkt startet (Shebang wird also respektiert).
 func shebangCommand(ctx context.Context, content string) (*exec.Cmd, func(), error) {
-	f, err := os.CreateTemp("", "roster-script-*")
+	f, err := os.CreateTemp(ScriptTempDir, "roster-script-*")
 	if err != nil {
 		return nil, func() {}, err
 	}
