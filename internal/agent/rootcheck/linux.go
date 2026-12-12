@@ -117,19 +117,43 @@ func knownPaths() []Finding {
 
 // devRegularFiles: reguläre Dateien direkt in /dev (dort gehören nur Geräteknoten hin).
 func devRegularFiles() []Finding {
-	skip := map[string]bool{"core": true, "initctl": true, "log": true, "MAKEDEV": true}
+	skip := map[string]bool{
+		"core": true, "initctl": true, "log": true, "MAKEDEV": true,
+		// Standard-POSIX-Gerätedateien, die in (unprivilegierten) LXC-Containern unter
+		// Proxmox vom Runtime als reguläre Dateien statt als echte Geräteknoten
+		// bereitgestellt werden - kein Hinweis auf Manipulation, nur eine Eigenheit der
+		// Container-Device-Emulation.
+		"null": true, "zero": true, "full": true, "random": true, "urandom": true,
+		"tty": true, "console": true, "ptmx": true, "stdin": true, "stdout": true, "stderr": true,
+		".lxc-boot-id": true,
+	}
 	entries, err := os.ReadDir("/dev")
 	if err != nil {
 		return nil
 	}
 	var out []Finding
 	for _, e := range entries {
-		if !e.Type().IsRegular() || skip[e.Name()] {
+		if !e.Type().IsRegular() || skip[e.Name()] || isNumberedTTY(e.Name()) {
 			continue
 		}
 		out = append(out, Finding{Check: "reguläre Datei in /dev", Item: "/dev/" + e.Name()})
 	}
 	return out
+}
+
+// isNumberedTTY erkennt "tty0".."ttyN" - in LXC-Containern ebenfalls oft reguläre Dateien
+// statt Geräteknoten, Anzahl variiert je nach Konfiguration, daher kein fixer Listeneintrag.
+func isNumberedTTY(name string) bool {
+	suffix, ok := strings.CutPrefix(name, "tty")
+	if !ok || suffix == "" {
+		return false
+	}
+	for _, r := range suffix {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
 }
 
 // tmpExecutables: ausführbare, setuid/setgid- oder ELF-Dateien in temporären Verzeichnissen.
