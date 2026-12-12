@@ -137,7 +137,9 @@ ID and is filled in for the distribution's package manager.
 ## Bulk actions
 
 Run a script, trigger an update scan/install, or install software **across a whole company,
-site or tag** at once.
+site or tag** at once – or on **individual devices** (target *Individual devices* with search and
+multi-select). In the device list, *Script / software …* in the bar of the selected devices opens
+the bulk action with that selection.
 
 ![Bulk action](../screenshots/bulk-action.png){ .shadow }
 

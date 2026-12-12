@@ -140,7 +140,10 @@ Softwareliste schon die Paketkennung und wird für den Paketmanager der Distribu
 ## Sammelaktionen
 
 Ein Skript ausführen, einen Update-Scan/-Install anstoßen oder Software installieren – **über eine
-ganze Firma, einen Standort oder ein Tag** auf einmal.
+ganze Firma, einen Standort oder ein Tag** auf einmal – oder gezielt auf **einzelnen Geräten**
+(Ziel *Einzelne Geräte* mit Suche und Mehrfachauswahl). In der Geräteliste öffnet
+*Skript / Software …* in der Leiste der markierten Geräte die Sammelaktion direkt mit dieser
+Auswahl.
 
 ![Sammelaktion](../screenshots/bulk-action.png){ .shadow }
 

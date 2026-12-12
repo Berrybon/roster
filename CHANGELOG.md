@@ -6,6 +6,10 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Bulk action for individual devices**: the target "Individual devices" offers search and multi-select. In the device list, "Script / software …" opens the bulk action with the selected devices, e.g. to update an application on just two PCs. Thanks to Mega2945 (#20).
+
 ### Fixed
 
 - **Settings: scrolling**: switching the area now jumps back to the top instead of keeping the previous area's position. The mouse wheel next to the settings window no longer scrolls the page behind it. Thanks to Mega2945 (#20).

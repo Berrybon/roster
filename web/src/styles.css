@@ -642,3 +642,10 @@ a.btn { text-align: center; text-decoration: none; font-size: 13.333px; display:
 .todo-done .todo-note { text-decoration: line-through; color: var(--muted); }
 .todo-actions { display: flex; gap: 4px; }
 .todo-editor { width: 100%; }
+
+/* Geräteauswahl in der Sammelaktion */
+.bulk-picker { max-height: 260px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; margin-top: 6px; padding: 4px; overscroll-behavior: contain; }
+.bulk-picker-row { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; cursor: pointer; }
+.bulk-picker-row:hover { background: var(--surface-2); }
+.bulk-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+.bulk-dot.on { background: var(--green); }
