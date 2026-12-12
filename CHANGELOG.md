@@ -6,6 +6,8 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-12
+
 ### Added
 
 - **Docker: apply image updates**: in the Docker tab, "⬆ Update image" updates a container with a reported update, "Update all with updates" all of them. Patching → Docker lists the affected containers across the fleet with selection, "Update all" and a daily automation (allow list and exclusions). The agent recreates Compose containers with `docker compose pull` + `up -d` for the affected services; standalone containers only get the new image. Thanks to Mega2945 (#20).
@@ -663,7 +665,8 @@ All notable changes to Roster are documented here. The format follows
 - Proxmox guests via the agent on the PVE host (start/stop, backup status).
 - Temperature sensors with history and `temperature` check.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.36.1...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.37.0...HEAD
+[0.37.0]: https://github.com/boonkerz/roster/compare/v0.36.1...v0.37.0
 [0.36.1]: https://github.com/boonkerz/roster/compare/v0.36.0...v0.36.1
 [0.36.0]: https://github.com/boonkerz/roster/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/boonkerz/roster/compare/v0.34.0...v0.35.0

@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-12
+
 ### Hinzugefügt
 
 - **Docker: Image-Updates einspielen**: Im Docker-Tab aktualisiert „⬆ Image aktualisieren“ einen Container mit gemeldetem Update, „Alle mit Update aktualisieren“ alle. Unter Patches → Docker stehen die betroffenen Container der ganzen Flotte mit Auswahl, „Alle aktualisieren“ und einer täglichen Automatik (Freigabeliste und Ausnahmen). Compose-Container erstellt der Agent mit `docker compose pull` + `up -d` für die betroffenen Dienste neu, einzeln gestartete bekommen nur das neue Image. Danke an Mega2945 (#20).
@@ -663,7 +665,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 - Proxmox-Gäste über den Agent auf dem PVE-Host (Start/Stop, Backup-Status).
 - Temperatursensoren mit Verlauf und Check `temperature`.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.36.1...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.37.0...HEAD
+[0.37.0]: https://github.com/boonkerz/roster/compare/v0.36.1...v0.37.0
 [0.36.1]: https://github.com/boonkerz/roster/compare/v0.36.0...v0.36.1
 [0.36.0]: https://github.com/boonkerz/roster/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/boonkerz/roster/compare/v0.34.0...v0.35.0
