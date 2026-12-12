@@ -295,6 +295,7 @@ a.btn { text-align: center; text-decoration: none; font-size: 13.333px; display:
 .form-col { display: flex; flex-direction: column; gap: 12px; }
 .form-ok { color: #34c759; font-size: 13px; margin: 0; }
 .form-err { color: var(--red, #ff453a); font-size: 13px; margin: 0; }
+.form-warn { color: var(--amber); font-size: 13px; margin: 0 0 6px; }
 .topuser-btn { background: none; border: 0; cursor: pointer; padding: 2px 4px; border-radius: 6px; color: inherit; font: inherit; }
 .topuser-btn:hover { background: var(--surface-2, rgba(127,127,127,0.1)); }
 .lang-switch { background: none; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; color: var(--muted, #888); font: inherit; font-size: 12px; font-weight: 600; padding: 4px 8px; }

@@ -134,6 +134,12 @@ turns an installed program into a catalog package. On Windows the agent looks up
 pick the match and save. On Linux/macOS the name in the software list already is the package
 ID and is filled in for the distribution's package manager.
 
+!!! note "Windows Server without winget"
+    Windows Server does not ship winget. The dialog then says so and only searches Chocolatey
+    (installed packages, otherwise the community repository). winget can be installed e.g. via
+    PowerShell as administrator:
+    `Install-Module Microsoft.WinGet.Client -Force; Repair-WinGetPackageManager -AllUsers`.
+
 ## Bulk actions
 
 Run a script, trigger an update scan/install, or install software **across a whole company,

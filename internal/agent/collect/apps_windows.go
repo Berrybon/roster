@@ -146,36 +146,44 @@ func pkgExe(name string) string {
 // LookupPackages sucht winget-/Chocolatey-Kennungen zu einem Programmnamen aus der
 // Softwareliste: zuerst unter den installierten Paketen (winget list), sonst im
 // winget-Katalog; dazu passende Chocolatey-Pakete, falls Chocolatey vorhanden ist.
-func LookupPackages(ctx context.Context, name string) []PackageCandidate {
-	var out []PackageCandidate
+func LookupPackages(ctx context.Context, name string) PackageLookup {
+	res := PackageLookup{Candidates: []PackageCandidate{}}
 	if exe := wingetExe(); exe != "" {
+		res.Winget = true
 		cctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
-		res, _ := runWinget(cctx, exe, "list", "--name", name, "--accept-source-agreements")
-		found := parseWingetList(res)
+		out, _ := runWinget(cctx, exe, "list", "--name", name, "--accept-source-agreements")
+		found := parseWingetList(out)
 		if len(found) == 0 {
-			res, _ = runWinget(cctx, exe, "search", "--name", name, "--source", "winget", "--accept-source-agreements")
-			found = parseWingetList(res)
+			out, _ = runWinget(cctx, exe, "search", "--name", name, "--source", "winget", "--accept-source-agreements")
+			found = parseWingetList(out)
 		}
 		cancel()
-		if len(found) > 10 {
-			found = found[:10]
-		}
-		out = append(out, found...)
+		res.Candidates = append(res.Candidates, firstN(found, 10)...)
 	}
 	if exe := chocoExe(); exe != "" {
+		res.Choco = true
 		cctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-		res, _ := exec.CommandContext(cctx, exe, "list", "-r").Output() // installierte (choco ≥ 2)
-		cancel()
+		out, _ := exec.CommandContext(cctx, exe, "list", "-r").Output() // installierte (choco ≥ 2)
+		first := strings.ToLower(strings.Fields(name + " x")[0])        // erstes Wort des Programmnamens
 		var found []PackageCandidate
-		for _, c := range parseChocoList(string(res)) {
-			if strings.Contains(strings.ToLower(name), strings.ToLower(c.ID)) || strings.Contains(strings.ToLower(c.ID), strings.ToLower(strings.Fields(name+" x")[0])) {
+		for _, c := range parseChocoList(string(out)) {
+			if strings.Contains(strings.ToLower(name), strings.ToLower(c.ID)) || strings.Contains(strings.ToLower(c.ID), first) {
 				found = append(found, c)
 			}
 		}
-		if len(found) > 10 {
-			found = found[:10]
+		if len(found) == 0 { // nicht lokal über choco installiert: im Community-Repository suchen
+			out, _ = exec.CommandContext(cctx, exe, "search", first, "-r", "--page-size", "10").Output()
+			found = parseChocoList(string(out))
 		}
-		out = append(out, found...)
+		cancel()
+		res.Candidates = append(res.Candidates, firstN(found, 10)...)
 	}
-	return out
+	return res
+}
+
+func firstN(l []PackageCandidate, n int) []PackageCandidate {
+	if len(l) > n {
+		return l[:n]
+	}
+	return l
 }

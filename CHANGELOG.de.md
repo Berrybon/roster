@@ -12,6 +12,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ### Behoben
 
+- **Paket aus der Softwareliste: fehlendes winget**: Auf Windows Server, das winget nicht mitbringt, meldete die Suche nur „keine Kennung gefunden“. Jetzt sagt der Dialog, dass winget fehlt, zeigt den PowerShell-Befehl zum Nachinstallieren und sucht ersatzweise bei Chocolatey (auch im Community-Repository). Auch die Softwareverteilung nennt fehlendes winget statt „kein passender Paketmanager“. Danke an Mega2945 (#20).
+
 - **Einstellungen: Scrollen**: Beim Wechsel des Bereichs springt die Ansicht wieder an den Anfang, statt an der Stelle des vorigen Bereichs zu bleiben. Das Mausrad neben dem Einstellungsfenster scrollt nicht mehr die Seite dahinter. Danke an Mega2945 (#20).
 
 ## [0.36.1] - 2026-12-12

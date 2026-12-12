@@ -12,6 +12,8 @@ All notable changes to Roster are documented here. The format follows
 
 ### Fixed
 
+- **Package from software list: missing winget**: on Windows Server, which does not ship winget, the lookup only said "no ID found". The dialog now says winget is missing, shows the PowerShell command to install it and falls back to Chocolatey (including the community repository). Software distribution also names the missing winget instead of "no matching package manager". Thanks to Mega2945 (#20).
+
 - **Settings: scrolling**: switching the area now jumps back to the top instead of keeping the previous area's position. The mouse wheel next to the settings window no longer scrolls the page behind it. Thanks to Mega2945 (#20).
 
 ## [0.36.1] - 2026-12-12

@@ -1788,6 +1788,9 @@ export const EN: Record<string, string> = {
   "Gespeicherten Stand als roster-flow-Datei (JSON) herunterladen": "Download the saved state as roster-flow file (JSON)",
   // --- Abläufe: Werte lesen / YAML (0.23.0) ---
   "Wert lesen": "Read value",
+  "winget ist auf diesem Gerät nicht installiert – es wurde nur bei Chocolatey gesucht.": "winget is not installed on this device – only Chocolatey was searched.",
+  "Weder winget noch Chocolatey ist auf diesem Gerät installiert.": "Neither winget nor Chocolatey is installed on this device.",
+  "Windows Server bringt winget nicht mit. Nachinstallieren z. B. per PowerShell als Administrator:": "Windows Server does not ship winget. Install it e.g. via PowerShell as administrator:",
   "Einzelne Geräte": "Individual devices",
   "Bitte mindestens ein Gerät wählen.": "Please select at least one device.",
   "Gerät suchen (Name, Kunde, Standort, OS)": "Search device (name, client, site, OS)",

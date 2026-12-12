@@ -38,6 +38,7 @@ export function PackageFromSoftware({ device, software, onClose }: { device: Dev
   const [candidates, setCandidates] = useState<Candidate[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [searchErr, setSearchErr] = useState("");
+  const [mgrs, setMgrs] = useState<{ winget: boolean; choco: boolean } | null>(null); // null = ältere Agent-Version
 
   const search = async () => {
     setSearching(true); setSearchErr("");
@@ -46,7 +47,11 @@ export function PackageFromSoftware({ device, software, onClose }: { device: Dev
       const cmd = await pollCmd(command_id, 260);
       if (cmd.status !== "done") throw new Error(cmd.output || t("Keine Rückmeldung vom Agent."));
       let list: Candidate[] = [];
-      try { list = JSON.parse(cmd.output || "[]") ?? []; } catch { throw new Error(t("Agent kennt die Suche noch nicht – erst auf die aktuelle Version aktualisieren.")); }
+      try {
+        const parsed = JSON.parse(cmd.output || "[]");
+        if (Array.isArray(parsed)) { list = parsed; setMgrs(null); } // Agent bis 0.36.1
+        else { list = parsed?.candidates ?? []; setMgrs({ winget: !!parsed?.winget, choco: !!parsed?.choco }); }
+      } catch { throw new Error(t("Agent kennt die Suche noch nicht – erst auf die aktuelle Version aktualisieren.")); }
       setCandidates(list);
       const w = list.find((c) => c.manager === "winget");
       const c = list.find((c) => c.manager === "choco");
@@ -85,6 +90,15 @@ export function PackageFromSoftware({ device, software, onClose }: { device: Dev
             <div style={{ margin: "8px 0" }}>
               {searching && <p className="muted small">{t("Suche auf dem Gerät läuft …")}</p>}
               {searchErr && <p className="error small">{searchErr} <button className="btn ghost sm" onClick={() => void search()}>{t("Erneut suchen")}</button></p>}
+              {mgrs && !mgrs.winget && !searching && (
+                <p className="form-warn small">
+                  {mgrs.choco
+                    ? t("winget ist auf diesem Gerät nicht installiert – es wurde nur bei Chocolatey gesucht.")
+                    : t("Weder winget noch Chocolatey ist auf diesem Gerät installiert.")}{" "}
+                  {t("Windows Server bringt winget nicht mit. Nachinstallieren z. B. per PowerShell als Administrator:")}
+                  <code style={{ display: "block", marginTop: 4 }}>Install-Module Microsoft.WinGet.Client -Force; Repair-WinGetPackageManager -AllUsers</code>
+                </p>
+              )}
               {candidates && candidates.length === 0 && !searching && <p className="muted small">{t("Keine Kennung gefunden – trage sie selbst ein (z. B. aus winget search).")}</p>}
               {candidates && candidates.length > 0 && (
                 <table className="table">

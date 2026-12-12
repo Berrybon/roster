@@ -536,11 +536,7 @@ func (p *program) runPolicy(ctx context.Context) {
 		case "package_lookup":
 			name, _ := cmd.Payload["name"].(string)
 			go func(id, name string) {
-				res := collect.LookupPackages(ctx, name)
-				if res == nil {
-					res = []collect.PackageCandidate{}
-				}
-				b, _ := json.Marshal(res)
+				b, _ := json.Marshal(collect.LookupPackages(ctx, name))
 				p.finishCommand(id, 0, string(b))
 			}(cmd.ID, name)
 			continue
