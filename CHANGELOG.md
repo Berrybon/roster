@@ -6,6 +6,10 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Settings: scrolling**: switching the area now jumps back to the top instead of keeping the previous area's position. The mouse wheel next to the settings window no longer scrolls the page behind it. Thanks to Mega2945 (#20).
+
 ## [0.36.1] - 2026-12-12
 
 ### Added

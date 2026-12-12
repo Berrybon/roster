@@ -90,7 +90,7 @@ h2 { font-size: 15px; margin: 0 0 14px; letter-spacing: .02em; }
   border: 1px solid var(--border); border-radius: 14px; position: relative;
   overflow: hidden; box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
 }
-.modal-body { height: 100%; overflow: auto; padding: 22px 28px; }
+.modal-body { height: 100%; overflow: auto; overscroll-behavior: contain; padding: 22px 28px; }
 .modal-body .page { max-width: none; }
 .modal-close {
   position: absolute; top: 12px; right: 14px; z-index: 1;

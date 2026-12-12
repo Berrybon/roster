@@ -6,6 +6,10 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Behoben
+
+- **Einstellungen: Scrollen**: Beim Wechsel des Bereichs springt die Ansicht wieder an den Anfang, statt an der Stelle des vorigen Bereichs zu bleiben. Das Mausrad neben dem Einstellungsfenster scrollt nicht mehr die Seite dahinter. Danke an Mega2945 (#20).
+
 ## [0.36.1] - 2026-12-12
 
 ### Hinzugefügt
