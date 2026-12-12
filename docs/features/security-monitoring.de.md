@@ -257,6 +257,16 @@ Geräte und Treffer) sowie der Datenbank-Bestand aller DB-Container.
   private Images ohne Zugang erscheinen als „?“ mit Grund. Images mit festem Digest
   (`image@sha256:…`) haben kein Update. Aktualisiert wird wie gewohnt mit
   `docker compose pull && docker compose up -d` – etwa über einen [Ablauf](flows.md).
+- **Image-Updates einspielen.** Im Docker-Tab eines Geräts aktualisiert **⬆ Image aktualisieren**
+  einen Container, **Alle mit Update aktualisieren** alle mit Update. Flottenweit stehen die
+  betroffenen Container unter **Patches → Docker** – mit Auswahl, *Alle aktualisieren* und einer
+  täglichen **Automatik** (Uhrzeit, Freigabeliste und Ausnahmen auf Image-Angabe oder
+  Container-Name, z. B. `postgres*` oder `*mailcow*` ausnehmen). Container aus einem
+  Compose-Projekt erstellt der Agent mit `docker compose pull <dienst>` und
+  `up -d --no-deps <dienst>` neu, nur die betroffenen Dienste; die Compose-Dateien müssen dafür am
+  ursprünglichen Ort liegen. Einzeln gestartete Container bekommen nur das neue Image
+  (`docker pull`) – sie neu zu erstellen hieße, ihre Startparameter zu kennen. Aktualisiert wird
+  nur der Stand unter demselben Tag, nie auf eine neue Version.
 
 ## MITRE ATT&CK und Schweregrad je Art
 

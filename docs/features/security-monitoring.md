@@ -248,6 +248,15 @@ the devices and findings) plus the database inventory of all database containers
   built or private images without access show as "?" with the reason. Images pinned by digest
   (`image@sha256:…`) have no updates. Update as usual with
   `docker compose pull && docker compose up -d` – for example via a [flow](flows.md).
+- **Applying image updates.** In a device's Docker tab, **⬆ Update image** updates one container,
+  **Update all with updates** all affected ones. Fleet-wide, the affected containers are listed
+  under **Patching → Docker** – with selection, *Update all* and a daily **automation** (time,
+  allow list and exclusions on image reference or container name, e.g. exclude `postgres*` or
+  `*mailcow*`). Containers from a Compose project are recreated by the agent with
+  `docker compose pull <service>` and `up -d --no-deps <service>`, only the affected services; the
+  Compose files must still be in their original location. Standalone containers only get the new
+  image (`docker pull`) – recreating them would require knowing their start parameters. Only the
+  build under the same tag is updated, never a new version.
 
 ## MITRE ATT&CK and severity per kind
 

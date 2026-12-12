@@ -7,7 +7,7 @@ import { useAuth } from "../auth";
 
 export interface AppUpdateGroup { manager: string; id: string; name: string; devices: number; available: string[] }
 export interface AppUpdateDevice { device_id: string; hostname: string; manager: string; id: string; name: string; version: string; available: string }
-interface AppUpdateSettings { enabled: boolean; time: string; include: string[]; exclude: string[] }
+export interface AppUpdateSettings { enabled: boolean; time: string; include: string[]; exclude: string[] }
 
 const splitList = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
 
@@ -35,7 +35,10 @@ export function AppUpdatesTab() {
   const apps = data?.apps ?? [];
   return (
     <>
-      {data && <AutoSettings initial={data.settings} canEdit={canEdit} />}
+      {data && <AutoSettings initial={data.settings} canEdit={canEdit} endpoint="/settings/app-updates" queryKey="app-updates"
+        intro={t("Einmal täglich reiht der Server für jedes Windows-Gerät die freigegebenen Programm-Updates ein; ist die Uhrzeit heute schon vorbei, ab morgen. Geräte, die gerade offline sind, holen sie innerhalb von 72 Stunden nach.")}
+        includeLabel={t("Nur diese Programme (leer = alle)")} includePh="Google.Chrome, Mozilla.Firefox*, 7zip.7zip" excludePh="Microsoft.Office*, *Java*"
+        hint={t("Paket-ID oder Name, ohne Groß-/Kleinschreibung; * als Platzhalter, ohne * muss es genau passen; mehrere mit Komma trennen. Ausnahmen gehen vor.")} />}
       <section className="card">
         <p className="muted small" style={{ marginTop: 0 }}>
           {t("Programme mit neuerer Version laut winget bzw. Chocolatey auf Windows-Geräten. Unter Linux kommen solche Updates über den Paketmanager und stehen unter „Ausstehend“. winget sieht nur systemweit installierte Programme, keine pro Benutzer installierten.")}
@@ -104,29 +107,33 @@ function AppDevices({ app, canOperate }: { app: AppUpdateGroup; canOperate: bool
   );
 }
 
-function AutoSettings({ initial, canEdit }: { initial: AppUpdateSettings; canEdit: boolean }) {
+// AutoSettings: tägliche Automatik mit Freigabeliste und Ausnahmen (Programme, Docker-Images).
+export function AutoSettings({ initial, canEdit, endpoint, queryKey, intro, includeLabel, includePh, excludePh, hint }: {
+  initial: AppUpdateSettings; canEdit: boolean; endpoint: string; queryKey: string;
+  intro: string; includeLabel: string; includePh: string; excludePh: string; hint: string;
+}) {
   const { t } = useI18n();
   const qc = useQueryClient();
   const [f, setF] = useState({ enabled: initial.enabled, time: initial.time, include: initial.include.join(", "), exclude: initial.exclude.join(", ") });
   const [msg, setMsg] = useState("");
   const save = useMutation({
-    mutationFn: () => api.put("/settings/app-updates", { enabled: f.enabled, time: f.time, include: splitList(f.include), exclude: splitList(f.exclude) }),
-    onSuccess: () => { setMsg(t("Gespeichert.")); qc.invalidateQueries({ queryKey: ["app-updates"] }); },
+    mutationFn: () => api.put(endpoint, { enabled: f.enabled, time: f.time, include: splitList(f.include), exclude: splitList(f.exclude) }),
+    onSuccess: () => { setMsg(t("Gespeichert.")); qc.invalidateQueries({ queryKey: [queryKey] }); },
     onError: (e: Error) => setMsg(e.message),
   });
   return (
     <section className="card" style={{ marginBottom: 14 }}>
       <h3 style={{ marginTop: 0 }}>{t("Automatisch aktualisieren")}</h3>
-      <p className="muted small">{t("Einmal täglich reiht der Server für jedes Windows-Gerät die freigegebenen Programm-Updates ein; ist die Uhrzeit heute schon vorbei, ab morgen. Geräte, die gerade offline sind, holen sie innerhalb von 72 Stunden nach.")}</p>
+      <p className="muted small">{intro}</p>
       <div className="kv-grid">
         <label className="check-inline"><input type="checkbox" disabled={!canEdit} checked={f.enabled} onChange={(e) => setF({ ...f, enabled: e.target.checked })} /> {t("Täglich automatisch aktualisieren")}</label>
         <label>{t("Uhrzeit")}<input type="time" disabled={!canEdit} value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></label>
       </div>
       <div className="kv-grid" style={{ marginTop: 10 }}>
-        <label>{t("Nur diese Programme (leer = alle)")}<input disabled={!canEdit} value={f.include} onChange={(e) => setF({ ...f, include: e.target.value })} placeholder="Google.Chrome, Mozilla.Firefox*, 7zip.7zip" /></label>
-        <label>{t("Ausnahmen")}<input disabled={!canEdit} value={f.exclude} onChange={(e) => setF({ ...f, exclude: e.target.value })} placeholder="Microsoft.Office*, *Java*" /></label>
+        <label>{includeLabel}<input disabled={!canEdit} value={f.include} onChange={(e) => setF({ ...f, include: e.target.value })} placeholder={includePh} /></label>
+        <label>{t("Ausnahmen")}<input disabled={!canEdit} value={f.exclude} onChange={(e) => setF({ ...f, exclude: e.target.value })} placeholder={excludePh} /></label>
       </div>
-      <p className="muted small">{t("Paket-ID oder Name, ohne Groß-/Kleinschreibung; * als Platzhalter, ohne * muss es genau passen; mehrere mit Komma trennen. Ausnahmen gehen vor.")}</p>
+      <p className="muted small">{hint}</p>
       {canEdit && (
         <div className="inline-form" style={{ marginBottom: 0 }}>
           <button className="btn primary" disabled={save.isPending} onClick={() => { setMsg(""); save.mutate(); }}>{t("Speichern")}</button>

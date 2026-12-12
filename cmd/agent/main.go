@@ -555,6 +555,22 @@ func (p *program) runPolicy(ctx context.Context) {
 			go p.updateApps(ctx, cmd.ID, apps)
 			p.log.Info("programm-updates gestartet", "command", cmd.ID, "anzahl", len(apps))
 			continue
+		case "docker_update":
+			// Image-Pull und Neuerstellen kann dauern -> asynchron.
+			var ids []string
+			if list, ok := cmd.Payload["containers"].([]any); ok {
+				for _, v := range list {
+					if s, ok := v.(string); ok && s != "" {
+						ids = append(ids, s)
+					}
+				}
+			}
+			go func(id string, ids []string) {
+				exit, out := collect.DockerUpdate(ctx, ids)
+				p.finishCommand(id, exit, out)
+			}(cmd.ID, ids)
+			p.log.Info("docker-update gestartet", "command", cmd.ID, "container", len(ids))
+			continue
 		case "network_scan":
 			cidr, _ := cmd.Payload["cidr"].(string)
 			go p.networkScan(ctx, cmd.ID, cidr)

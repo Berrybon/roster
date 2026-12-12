@@ -154,6 +154,7 @@ func (p *program) Start(s service.Service) error {
 	go srv.RunWarrantyLoop(context.Background())
 	go srv.RunCommandExpiryLoop(context.Background())
 	go srv.RunAppUpdateLoop(context.Background())
+	go srv.RunDockerUpdateLoop(context.Background())
 	go srv.RunEOLLoop(context.Background())
 	go srv.RunThreatLoop(context.Background())
 	go srv.RunBlockMaintenanceLoop(context.Background())

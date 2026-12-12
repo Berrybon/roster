@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useI18n } from "../i18n";
 import { api } from "../api";
@@ -38,6 +39,26 @@ export function DockerPanel({ device, canOperate }: { device: Device; canOperate
     mutationFn: () => api.post(`/devices/${device.id}/scan-images`, {}),
   });
 
+  // Image-Update einspielen (Compose: pull + up -d, sonst nur pull) und auf das Ergebnis warten.
+  const [updMsg, setUpdMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const update = useMutation({
+    mutationFn: async (ids: string[]) => {
+      const { command_id } = await api.post<{ command_id: string }>(`/devices/${device.id}/docker-update`, { container_ids: ids });
+      for (let i = 0; i < 360; i++) { // bis 6 min im Fenster warten, danach läuft es im Hintergrund weiter
+        await new Promise((r) => setTimeout(r, 1000));
+        const cmd = await api.get<{ status: string; exit_code?: number; output?: string }>(`/commands/${command_id}`);
+        if (cmdFinished(cmd)) return cmd;
+      }
+      return null;
+    },
+    onSuccess: (cmd) => {
+      setUpdMsg(cmd ? { ok: cmd.status === "done" && cmd.exit_code === 0, text: cmd.output || cmd.status } : { ok: true, text: t("Läuft noch – Ergebnis in der Befehlsliste.") });
+      qc.invalidateQueries({ queryKey: ["device", device.id] });
+    },
+    onError: (e: Error) => setUpdMsg({ ok: false, text: e.message }),
+  });
+  const withUpdate = containers.filter((c) => imageOf(c.image)?.update === "available" && c.container_id);
+
   const control = useMutation({
     mutationFn: async (v: { container_id: string; action: "start" | "stop" | "restart" }) => {
       const { command_id } = await api.post<{ command_id: string }>(`/devices/${device.id}/docker-control`, v);
@@ -71,7 +92,14 @@ export function DockerPanel({ device, canOperate }: { device: Device; canOperate
           {t("Container")}
           <span className="badge badge-online"><span className="dot" /> {running} {t("laufen")}</span>
           <span className="muted small">/ {containers.length} {t("gesamt")}</span>
+          {canOperate && withUpdate.length > 0 && (
+            <button className="btn sm" style={{ marginLeft: "auto" }} disabled={update.isPending}
+              title={t("Neues Image laden und Container neu erstellen (Compose: pull + up -d für die betroffenen Dienste)")}
+              onClick={() => { if (window.confirm(t("{n} Container mit Image-Update aktualisieren? Sie werden dabei neu gestartet.", { n: withUpdate.length }))) { setUpdMsg(null); update.mutate(withUpdate.map((c) => c.container_id)); } }}>
+              {update.isPending ? t("Aktualisiert …") : t("Alle mit Update aktualisieren ({n})", { n: withUpdate.length })}</button>
+          )}
         </h3>
+        {updMsg && <pre className={`small ${updMsg.ok ? "form-ok" : "form-err"}`} style={{ whiteSpace: "pre-wrap", margin: "8px 0 0" }}>{updMsg.text}</pre>}
         {containers.length === 0 ? (
           <p className="muted small">{t("Keine Container.")}</p>
         ) : (
@@ -94,6 +122,11 @@ export function DockerPanel({ device, canOperate }: { device: Device; canOperate
                     <td className="muted small" title={c.created}>{c.status}</td>
                     {canOperate && (
                       <td style={{ whiteSpace: "nowrap" }}>
+                        {imageOf(c.image)?.update === "available" && c.container_id && (
+                          <button className="btn ghost sm" style={{ marginRight: 4 }} disabled={update.isPending}
+                            title={c.compose ? t("Compose-Dienst mit neuem Image neu erstellen") : t("Nur das neue Image laden – der Container ist nicht per Compose gestartet und muss von Hand neu erstellt werden")}
+                            onClick={() => { if (window.confirm(t("Container {name} aktualisieren? Er wird dabei neu gestartet.", { name: c.name }))) { setUpdMsg(null); update.mutate([c.container_id]); } }}>⬆ {t("Image aktualisieren")}</button>
+                        )}
                         {c.state === "running" ? (
                           <>
                             <button className="btn ghost sm" disabled={control.isPending || !c.container_id}

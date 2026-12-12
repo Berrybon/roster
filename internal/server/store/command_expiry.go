@@ -29,7 +29,7 @@ var queueLong = map[string]bool{
 	"install_package": true, "compliance_scan": true, "rootcheck_now": true, "scan_images": true,
 	"fim_rescan": true, "fim_reset": true, "block_ip": true, "unblock_ip": true,
 	"lock_user": true, "unlock_user": true, "proxmox_backup": true, "proxmox_prune": true,
-	"network_scan": true, "update_apps": true,
+	"network_scan": true, "update_apps": true, "docker_update": true,
 }
 
 // Zustandsänderungen, die verspätet mehr schaden als nützen.
@@ -47,6 +47,7 @@ var runLong = map[string]bool{
 	"compliance_scan": true, "rootcheck_now": true,
 	// Dateiübertragungen bis 4 GB und Verzeichnis-Scans großer Platten.
 	"read_file": true, "write_file": true, "dir_usage": true, "update_apps": true,
+	"docker_update": true,
 }
 
 // CommandQueueTTL: so lange darf ein Befehl auf die Zustellung warten. Alles, was nicht
@@ -79,7 +80,7 @@ func CommandRunTimeout(typ string) time.Duration {
 func RetryableCommand(typ string) bool {
 	switch typ {
 	case "run_script", "scan_updates", "install_updates", "install_package", "reboot",
-		"compliance_scan", "rootcheck_now", "scan_images", "fim_rescan", "update_apps":
+		"compliance_scan", "rootcheck_now", "scan_images", "fim_rescan", "update_apps", "docker_update":
 		return true
 	}
 	return false

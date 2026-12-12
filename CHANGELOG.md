@@ -8,6 +8,8 @@ All notable changes to Roster are documented here. The format follows
 
 ### Added
 
+- **Docker: apply image updates**: in the Docker tab, "⬆ Update image" updates a container with a reported update, "Update all with updates" all of them. Patching → Docker lists the affected containers across the fleet with selection, "Update all" and a daily automation (allow list and exclusions). The agent recreates Compose containers with `docker compose pull` + `up -d` for the affected services; standalone containers only get the new image. Thanks to Mega2945 (#20).
+
 - **Bulk action for individual devices**: the target "Individual devices" offers search and multi-select. In the device list, "Script / software …" opens the bulk action with the selected devices, e.g. to update an application on just two PCs. Thanks to Mega2945 (#20).
 
 ### Fixed

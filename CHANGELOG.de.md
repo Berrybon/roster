@@ -8,6 +8,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ### Hinzugefügt
 
+- **Docker: Image-Updates einspielen**: Im Docker-Tab aktualisiert „⬆ Image aktualisieren“ einen Container mit gemeldetem Update, „Alle mit Update aktualisieren“ alle. Unter Patches → Docker stehen die betroffenen Container der ganzen Flotte mit Auswahl, „Alle aktualisieren“ und einer täglichen Automatik (Freigabeliste und Ausnahmen). Compose-Container erstellt der Agent mit `docker compose pull` + `up -d` für die betroffenen Dienste neu, einzeln gestartete bekommen nur das neue Image. Danke an Mega2945 (#20).
+
 - **Sammelaktion für einzelne Geräte**: Als Ziel gibt es jetzt „Einzelne Geräte“ mit Suche und Mehrfachauswahl. In der Geräteliste öffnet „Skript / Software …“ die Sammelaktion direkt mit den markierten Geräten, etwa um ein Programm nur auf zwei PCs zu aktualisieren. Danke an Mega2945 (#20).
 
 ### Behoben
