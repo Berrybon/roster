@@ -6,6 +6,10 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Favicon not shown**: the SVG file contained `--` inside comments, which XML forbids, so Firefox and other strict browsers rejected it. Thanks to Berrybon (#23).
+
 ## [0.37.0] - 2026-12-12
 
 ### Added
