@@ -6,6 +6,8 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.37.1] - 2026-12-13
+
 ### Fixed
 
 - **Favicon not shown**: the SVG file contained `--` inside comments, which XML forbids, so Firefox and other strict browsers rejected it. Thanks to Berrybon (#23).
@@ -669,7 +671,8 @@ All notable changes to Roster are documented here. The format follows
 - Proxmox guests via the agent on the PVE host (start/stop, backup status).
 - Temperature sensors with history and `temperature` check.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.37.0...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.37.1...HEAD
+[0.37.1]: https://github.com/boonkerz/roster/compare/v0.37.0...v0.37.1
 [0.37.0]: https://github.com/boonkerz/roster/compare/v0.36.1...v0.37.0
 [0.36.1]: https://github.com/boonkerz/roster/compare/v0.36.0...v0.36.1
 [0.36.0]: https://github.com/boonkerz/roster/compare/v0.35.0...v0.36.0
