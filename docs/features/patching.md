@@ -39,6 +39,8 @@ every update scan the agent therefore also asks **winget** and — if installed 
 for outdated applications. On Linux the package manager covers this; those updates appear under
 "Pending".
 
+![Application updates across the fleet](../screenshots/patches-apps.png){ .shadow }
+
 - **Patches → Applications** lists every outdated application with package ID, new version and
   device count (within your data scope). Expanding a row lists the devices; **Install update** applies to
   one device, **Update everywhere** to every device in your scope.
@@ -105,6 +107,8 @@ license has a search pattern for the software name (case-insensitive, `*` as wil
 without `*` = "contains", several patterns separated by commas) and optional exclusions –
 e.g. `Microsoft 365*, Microsoft Office Professional*` except `Viewer, Proofing, Language
 Pack`. While typing, a preview shows which programs match on how many devices.
+
+![License overview](../screenshots/licenses.png){ .shadow }
 
 Counting is **per device** with at least one matching program. The overview shows
 "installed / purchased" with a usage bar, expiry date, supplier and – expanded – the

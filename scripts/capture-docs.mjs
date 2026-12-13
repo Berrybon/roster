@@ -124,8 +124,9 @@ async function seed() {
     { id: "w3", title: "", source: "summary", key: "failing_checks", chart: "line", range: "7d", width: 2 },
     { id: "w4", title: "", source: "events", key: "recent", chart: "list", range: "7d", width: 2 },
     { id: "w5", title: "", source: "field", key: fields["Stage"], chart: "bar", range: "7d", width: 2 },
+    { id: "w6", title: "", source: "todos", key: "open", chart: "list", range: "7d", width: 2 },
   ]);
-  await api("PUT", "/auth/me/prefs/devices.columns", ["status", "hostname", "users", "os", "ip", "cf:" + fields["Stage"], "cf:" + fields["Asset-Tag"], "checks", "updates", "last_seen"]);
+  await api("PUT", "/auth/me/prefs/devices.columns", ["status", "hostname", "users", "os", "ip", "cf:" + fields["Stage"], "cf:" + fields["Asset-Tag"], "checks", "updates", "todos", "warranty", "last_seen"]);
   await api("PUT", "/auth/me/prefs/devices.saved_filters", [
     { name: "Prod servers", filter: { match: "all", conditions: [{ field: "cf:" + fields["Stage"], op: "eq", value: "prod" }] } },
   ]);
@@ -179,6 +180,10 @@ if (MODE === "seed") {
 
 await setTheme("light");
 await p.goto(BASE + "/dashboard"); await wait(2000); await shot("dashboard");
+await tryShot("dashboard-todos", async () => {
+  await p.evaluate((h) => { for (const el of document.querySelectorAll("h3, h2, .widget-title, span, div")) if (el.children.length === 0 && el.textContent.trim() === h) { el.scrollIntoView({ block: "center" }); return; } }, L("Offene To-dos"));
+  await wait(800);
+});
 await p.goto(BASE + "/devices"); await wait(1500); await shot("devices");
 await tryShot("devices-filter", async () => {
   await p.click(`button:has-text("${L("Filter")}")`); await wait(600);
@@ -236,6 +241,9 @@ await tryShot("patches-fleet", async () => { await p.goto(BASE + "/patches"); aw
 await tryShot("patches-history", () => fleetTab("Verlauf"));
 await tryShot("patches-packages", () => fleetTab("Pakete"));
 await tryShot("patches-eol", () => fleetTab("Lebenszyklus"));
+await tryShot("patches-apps", () => fleetTab("Programme"));
+await tryShot("patches-docker", () => fleetTab("Docker"));
+await tryShot("licenses", () => fleetTab("Lizenzen"));
 await tryShot("security-incidents", async () => { await p.goto(BASE + "/security"); await wait(2000); });
 await tryShot("security-auth", () => fleetTab("Anmeldungen"));
 await tryShot("security-fim", () => fleetTab("Datei-Integrität"));
@@ -278,6 +286,7 @@ if (process.env.FLOW_DIR) {
   }
 }
 await tryShot("security-containers", async () => {
+  await p.goto(BASE + "/security"); await wait(1500);
   await fleetTab("Container");
   await p.click(`tr.clickable:has-text("atmoz/sftp")`, { timeout: 5000 }); await wait(1200);
 });
@@ -289,6 +298,12 @@ await p.keyboard.press("Escape"); await wait(400);
 await tryShot("bulk-action", async () => { await p.click(`button.navbtn:has-text("${L("Sammelaktion")}")`); await wait(900); });
 await p.keyboard.press("Escape"); await wait(400);
 
+await tryShot("external-auth", async () => {
+  if (!(await openSettings("Benutzer & Rollen"))) throw new Error("no settings");
+  await p.evaluate((h) => { for (const el of document.querySelectorAll("h2")) if (el.textContent.trim() === h) el.scrollIntoView({ block: "start" }); }, L("Anmeldung (Verzeichnis & SSO)"));
+  await wait(600);
+});
+await p.keyboard.press("Escape"); await wait(400);
 await tryShot("roles", async () => { if (!(await openSettings("Benutzer & Rollen"))) throw new Error("no settings"); });
 await tryShot("data-scope", async () => {
   const sc = await p.$(`button:has-text("${L("Bereich")}")`);

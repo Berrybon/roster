@@ -91,6 +91,8 @@ of open entries, the device list has a **To-dos** column, and on the [dashboard]
 the **To-dos** tile (via *+ Chart*) collects all open entries – overdue in red. Roles that may
 operate devices can add and tick entries; read-only roles see the list.
 
+![Open to-dos on the dashboard](../screenshots/dashboard-todos.png){ .shadow }
+
 ## Choosing the list columns
 
 The **Columns** button above the device list opens a picker: tick or untick the built-in

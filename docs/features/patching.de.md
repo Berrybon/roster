@@ -41,6 +41,8 @@ Der Agent fragt deshalb bei jeder Update-Suche zusätzlich **winget** und – fa
 **Chocolatey** nach veralteten Programmen. Unter Linux erledigt das der Paketmanager; solche
 Updates stehen dort unter „Ausstehend“.
 
+![Programm-Updates über die Flotte](../screenshots/patches-apps.png){ .shadow }
+
 - **Patches → Programme** zeigt jedes veraltete Programm mit Paket-ID, neuer Version und
   Geräteanzahl (im eigenen Daten-Scope). Aufklappen listet die Geräte; **Update installieren** gilt für
   ein Gerät, **Überall aktualisieren** für alle Geräte im eigenen Bereich.
@@ -108,6 +110,8 @@ Installationen gegenüber. Je Lizenz gibt man ein Suchmuster für den Software-N
 mit Komma) und optional Ausschlüsse – etwa `Microsoft 365*, Microsoft Office Professional*`
 außer `Viewer, Proofing, Language Pack`. Beim Eingeben zeigt eine Vorschau, welche
 Programme auf wie vielen Geräten getroffen werden.
+
+![Lizenzübersicht](../screenshots/licenses.png){ .shadow }
 
 Gezählt wird **je Gerät** mit mindestens einem passenden Programm. Die Übersicht zeigt
 „installiert / gekauft“ mit Auslastungsbalken, Ablaufdatum, Lieferant und – aufgeklappt –
