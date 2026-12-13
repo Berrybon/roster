@@ -10,15 +10,17 @@ import type { ClientTree, DeviceEOL, PackageDevice, PackageRepo, PackageVersionC
 import { EolBadge } from "../components/StatusBadge";
 import { LicensesTab } from "../components/Licenses";
 import { AppUpdatesTab } from "../components/AppUpdates";
+import { DockerUpdatesTab } from "../components/DockerUpdates";
 
 // Patches ist die flottenweite Patch-Seite (PatchMon-Stil): Kopfzahlen, ausstehende
 // Updates aller Geräte (Sicherheits-Updates hervorgehoben), Filter, Mehrfachauswahl
 // mit Genehmigen/Installieren. Weitere Tabs (Verlauf, Pakete, Repositories,
 // Lebenszyklus) hängen sich hier ein.
-type PatchTab = "pending" | "apps" | "history" | "packages" | "repos" | "eol" | "licenses";
+type PatchTab = "pending" | "apps" | "docker" | "history" | "packages" | "repos" | "eol" | "licenses";
 const TABS: { key: PatchTab; label: string }[] = [
   { key: "pending", label: "Ausstehend" },
   { key: "apps", label: "Programme" },
+  { key: "docker", label: "Docker" },
   { key: "history", label: "Verlauf" },
   { key: "packages", label: "Pakete" },
   { key: "repos", label: "Repositories" },
@@ -50,6 +52,7 @@ export function Patches() {
       </div>
       {tab === "pending" && <PendingTab />}
       {tab === "apps" && <AppUpdatesTab />}
+      {tab === "docker" && <DockerUpdatesTab />}
       {tab === "history" && <HistoryTab />}
       {tab === "packages" && <PackagesTab />}
       {tab === "repos" && <ReposTab />}

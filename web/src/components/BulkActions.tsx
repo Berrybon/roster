@@ -2,19 +2,32 @@ import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, ApiError } from "../api";
 import { useI18n } from "../i18n";
-import type { ClientTree, Group, Script, DeployPackage } from "../types";
+import type { ClientTree, Group, Script, DeployPackage, Device } from "../types";
 
-type TargetType = "all" | "client" | "site" | "group";
+type TargetType = "devices" | "all" | "client" | "site" | "group";
 
-// BulkActions führt Skripte oder Update-Scans auf mehreren Geräten (Ziel) aus.
-export function BulkActions() {
+// BulkActions führt Skripte oder Update-Scans auf mehreren Geräten (Ziel) aus. Mit
+// initialDevices startet es mit diesen Geräten (z. B. der Auswahl aus der Geräteliste).
+export function BulkActions({ initialDevices }: { initialDevices?: string[] } = {}) {
   const { t } = useI18n();
   const { data: tree } = useQuery({ queryKey: ["clients"], queryFn: () => api.get<ClientTree>("/clients") });
   const { data: groups } = useQuery({ queryKey: ["groups"], queryFn: () => api.get<Group[]>("/groups") });
   const { data: scripts } = useQuery({ queryKey: ["scripts"], queryFn: () => api.get<Script[]>("/scripts") });
   const { data: packages } = useQuery({ queryKey: ["software-packages"], queryFn: () => api.get<DeployPackage[]>("/software-packages") });
 
-  const [tType, setTType] = useState<TargetType>("client");
+  const [tType, setTType] = useState<TargetType>(initialDevices?.length ? "devices" : "client");
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(initialDevices ?? []));
+  const [devSearch, setDevSearch] = useState("");
+  const { data: devices } = useQuery({
+    queryKey: ["devices", "bulk-picker"], enabled: tType === "devices",
+    queryFn: () => api.get<Device[]>("/devices"),
+  });
+  const managed = (devices ?? []).filter((d) => d.status !== "unmanaged" && d.managed !== false)
+    .sort((a, b) => a.hostname.localeCompare(b.hostname));
+  const q = devSearch.trim().toLowerCase();
+  const shown = q ? managed.filter((d) => [d.hostname, d.client_name, d.site_name, d.os, d.os_version]
+    .some((v) => (v ?? "").toLowerCase().includes(q))) : managed;
+  const toggle = (id: string) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const [target, setTarget] = useState("");
   const [action, setAction] = useState<"script" | "scan" | "install" | "package">("script");
   const [installMode, setInstallMode] = useState<"all" | "approved" | "security">("all");
@@ -34,7 +47,8 @@ export function BulkActions() {
   const run = useMutation({
     mutationFn: () => {
       const body = {
-        target_type: tType, target_id: tType === "all" ? "" : target, script_id: scriptId, package_id: packageId, package_mode: packageMode,
+        target_type: tType, target_id: tType === "all" || tType === "devices" ? "" : target,
+        device_ids: tType === "devices" ? [...picked] : undefined, script_id: scriptId, package_id: packageId, package_mode: packageMode,
         approved: installMode === "approved", security_only: installMode === "security", apt_mode: aptMode, phased,
       };
       const url = action === "script" ? "/bulk/run-script"
@@ -50,7 +64,8 @@ export function BulkActions() {
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setMsg(null);
-    if (tType !== "all" && !target) { setMsg({ ok: false, text: t("Bitte ein Ziel wählen.") }); return; }
+    if (tType === "devices" && picked.size === 0) { setMsg({ ok: false, text: t("Bitte mindestens ein Gerät wählen.") }); return; }
+    if (tType !== "all" && tType !== "devices" && !target) { setMsg({ ok: false, text: t("Bitte ein Ziel wählen.") }); return; }
     if (action === "script" && !scriptId) { setMsg({ ok: false, text: t("Bitte ein Skript wählen.") }); return; }
     if (action === "package" && !packageId) { setMsg({ ok: false, text: t("Bitte ein Paket wählen.") }); return; }
     if (action === "install" && !window.confirm(t("Updates auf allen Geräten des Ziels installieren? Das kann Neustarts auslösen."))) return;
@@ -61,18 +76,19 @@ export function BulkActions() {
     <div className="page">
       <header className="page-head"><h1>{t("Sammelaktion")}</h1></header>
       <section className="card">
-        <p className="muted small">{t("Führt eine Aktion auf allen Geräten des gewählten Ziels aus. Offline-Geräte holen den Befehl beim nächsten Checkin ab.")}</p>
-        <form className="form-col" onSubmit={submit} style={{ maxWidth: 460 }}>
+        <p className="muted small">{t("Führt eine Aktion auf den gewählten Geräten bzw. allen Geräten des Ziels aus. Offline-Geräte holen den Befehl beim nächsten Checkin ab.")}</p>
+        <form className="form-col" onSubmit={submit} style={{ maxWidth: 620 }}>
           <label className="field">
             <span>{t("Ziel")}</span>
             <div className="inline-form">
               <select value={tType} onChange={(e) => { setTType(e.target.value as TargetType); setTarget(""); }}>
+                <option value="devices">{t("Einzelne Geräte")}</option>
                 <option value="client">{t("Client")}</option>
                 <option value="site">{t("Standort")}</option>
                 <option value="group">{t("Tag/Gruppe")}</option>
                 <option value="all">{t("Alle Geräte")}</option>
               </select>
-              {tType !== "all" && (
+              {tType !== "all" && tType !== "devices" && (
                 <select value={target} onChange={(e) => setTarget(e.target.value)} style={{ flex: 1 }}>
                   <option value="">{t("— wählen —")}</option>
                   {targets.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -80,6 +96,28 @@ export function BulkActions() {
               )}
             </div>
           </label>
+          {tType === "devices" && (
+            <div className="field">
+              <div className="inline-form">
+                <input className="search" placeholder={t("Gerät suchen (Name, Kunde, Standort, OS)")} value={devSearch} onChange={(e) => setDevSearch(e.target.value)} style={{ flex: 1 }} />
+                <span className="muted small" style={{ whiteSpace: "nowrap" }}>{t("{n} ausgewählt", { n: picked.size })}</span>
+                {picked.size > 0 && <button type="button" className="btn ghost sm" onClick={() => setPicked(new Set())}>{t("Leeren")}</button>}
+              </div>
+              <div className="bulk-picker">
+                {!devices && <span className="muted small">{t("Lädt …")}</span>}
+                {devices && shown.length === 0 && <span className="muted small">{t("Keine Treffer")}</span>}
+                {shown.slice(0, 300).map((d) => (
+                  <label key={d.id} className="bulk-picker-row">
+                    <input type="checkbox" checked={picked.has(d.id)} onChange={() => toggle(d.id)} />
+                    <span className={`bulk-dot ${d.status === "online" ? "on" : ""}`} title={d.status} />
+                    <span className="link-strong">{d.hostname}</span>
+                    <span className="muted small">{[d.client_name, d.site_name].filter(Boolean).join(" › ")}</span>
+                    <span className="muted small" style={{ marginLeft: "auto" }}>{d.os}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
           <label className="field">
             <span>{t("Aktion")}</span>
             <select value={action} onChange={(e) => setAction(e.target.value as "script" | "scan" | "install" | "package")}>

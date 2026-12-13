@@ -170,19 +170,7 @@ func (s *Server) handleSetAppUpdateSettings(w http.ResponseWriter, r *http.Reque
 		s.writeErr(w, http.StatusBadRequest, "Uhrzeit als HH:MM angeben")
 		return
 	}
-	clean := func(in []string) []string {
-		out := []string{}
-		for _, p := range in {
-			if p = strings.TrimSpace(p); p != "" && len(p) <= 200 {
-				out = append(out, p)
-			}
-		}
-		if len(out) > 200 {
-			out = out[:200]
-		}
-		return out
-	}
-	c.Include, c.Exclude = clean(c.Include), clean(c.Exclude)
+	c.Include, c.Exclude = cleanPatterns(c.Include), cleanPatterns(c.Exclude)
 	b, _ := json.Marshal(c)
 	if err := s.store.SetSetting(r.Context(), settingAppUpdates, string(b)); err != nil {
 		s.mapStoreErr(w, err)
@@ -243,4 +231,18 @@ func (s *Server) RunAppUpdateLoop(ctx context.Context) {
 			}
 		}
 	}
+}
+
+// cleanPatterns entfernt leere und überlange Muster (höchstens 200).
+func cleanPatterns(in []string) []string {
+	out := []string{}
+	for _, p := range in {
+		if p = strings.TrimSpace(p); p != "" && len(p) <= 200 {
+			out = append(out, p)
+		}
+	}
+	if len(out) > 200 {
+		out = out[:200]
+	}
+	return out
 }

@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { ApiTokens } from "../components/ApiTokens";
 import { LifecycleImport, WarrantySettings } from "../components/LifecycleEditor";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -47,14 +47,21 @@ export function Settings({ initialArea }: { initialArea?: SettingsArea }) {
     initialArea && areas.some((a) => a.key === initialArea) ? initialArea : (areas[0]?.key ?? "notify"),
   );
   const current = areas.find((a) => a.key === area) ?? areas[0];
+  // Beim Wechsel des Bereichs an den Anfang springen (im Fenster scrollt .modal-body).
+  const root = useRef<HTMLDivElement>(null);
+  const choose = (key: SettingsArea) => {
+    setArea(key);
+    const scroller = root.current?.closest(".modal-body");
+    if (scroller) scroller.scrollTop = 0; else window.scrollTo(0, 0);
+  };
 
   return (
-    <div className="page settings-page">
+    <div ref={root} className="page settings-page">
       <header className="page-head"><h1>{t("Einstellungen")}</h1></header>
       <div className="settings-layout">
         <nav className="settings-nav">
           {areas.map((a) => (
-            <button key={a.key} className={`settings-nav-item ${a.key === area ? "active" : ""}`} onClick={() => setArea(a.key)}>
+            <button key={a.key} className={`settings-nav-item ${a.key === area ? "active" : ""}`} onClick={() => choose(a.key)}>
               {a.label}
             </button>
           ))}

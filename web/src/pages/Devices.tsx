@@ -10,6 +10,8 @@ import { DeviceFilter, evalFilter, hasFieldConditions, DFilter, FilterCtx, Check
 import { useAuth } from "../auth";
 import { useI18n } from "../i18n";
 import { ExportDialog } from "../components/ExportDialog";
+import { BulkActions } from "../components/BulkActions";
+import { Modal } from "../components/Modal";
 import { ColumnsDialog } from "../components/ColumnsDialog";
 import type { EntityFieldValue } from "../export";
 import { usePref } from "../prefs";
@@ -218,6 +220,7 @@ export function Devices() {
   });
   // Export der markierten Geräte als CSV: Dialog mit Spaltenauswahl.
   const [exportOpen, setExportOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false); // Sammelaktion (Skript/Software) mit der Auswahl
 
   // Sichtbare Spalten (Benutzereinstellung, serverseitig). Benutzerdefinierte Felder
   // werden als Spalten angeboten; ihre Werte kommen aus dem Sammelabruf, der nur
@@ -289,6 +292,7 @@ export function Devices() {
                 <button className="btn sm ghost" disabled={bulk.isPending} onClick={() => runBulk("scan-updates")}>{t("Updates prüfen")}</button>
                 <button className="btn sm ghost" disabled={bulk.isPending} onClick={() => runBulk("install-updates")}>{t("Updates durchführen")}</button>
                 <button className="btn sm ghost" disabled={bulk.isPending} onClick={() => runBulk("install-security")}>🛡 {t("Sicherheits-Updates")}</button>
+                <button className="btn sm ghost" onClick={() => { setBulkMsg(null); setMoreOpen(true); }} title={t("Skript ausführen oder Software installieren/aktualisieren – auf den markierten Geräten")}>▸ {t("Skript / Software …")}</button>
                 <button className="btn sm ghost" onClick={() => { setBulkMsg(null); setExportOpen(true); }} title={t("Markierte Geräte als CSV-Datei herunterladen (Excel-kompatibel, inkl. benutzerdefinierter Felder)")}>⤓ {t("Export (CSV)")}</button>
                 <button className="btn sm ghost" onClick={() => { setSel(new Set()); setBulkMsg(null); }}>{t("Auswahl aufheben")}</button>
               </>
@@ -300,6 +304,7 @@ export function Devices() {
 
         {showAdd && <AddComputerDialog onClose={() => setShowAdd(false)} />}
         {colsOpen && <ColumnsDialog all={allColumns} value={columns.map((c) => c.key)} onChange={setColKeys} onClose={() => setColsOpen(false)} />}
+        {moreOpen && <Modal onClose={() => setMoreOpen(false)}><BulkActions initialDevices={[...sel]} /></Modal>}
         {exportOpen && (
           <ExportDialog devices={devices.filter((d) => sel.has(d.id))} onClose={() => setExportOpen(false)}
             onDone={(n) => { setExportOpen(false); setBulkMsg({ ok: true, text: t("{n} Gerät(e) als CSV exportiert.", { n }) }); }} />

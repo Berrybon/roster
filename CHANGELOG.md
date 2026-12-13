@@ -6,6 +6,30 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-12
+
+### Added
+
+- **Docker: apply image updates**: in the Docker tab, "⬆ Update image" updates a container with a reported update, "Update all with updates" all of them. Patching → Docker lists the affected containers across the fleet with selection, "Update all" and a daily automation (allow list and exclusions). The agent recreates Compose containers with `docker compose pull` + `up -d` for the affected services; standalone containers only get the new image. Thanks to Mega2945 (#20).
+
+- **Bulk action for individual devices**: the target "Individual devices" offers search and multi-select. In the device list, "Script / software …" opens the bulk action with the selected devices, e.g. to update an application on just two PCs. Thanks to Mega2945 (#20).
+
+### Fixed
+
+- **Package from software list: missing winget**: on Windows Server, which does not ship winget, the lookup only said "no ID found". The dialog now says winget is missing, shows the PowerShell command to install it and falls back to Chocolatey (including the community repository). Software distribution also names the missing winget instead of "no matching package manager". Thanks to Mega2945 (#20).
+
+- **Settings: scrolling**: switching the area now jumps back to the top instead of keeping the previous area's position. The mouse wheel next to the settings window no longer scrolls the page behind it. Thanks to Mega2945 (#20).
+
+## [0.36.1] - 2026-12-12
+
+### Added
+
+- **Favicon**: the browser tab now shows the Roster ▣ symbol. Thanks to Berrybon (#21).
+
+### Fixed
+
+- **Rootkit scan: false alarms in LXC containers**: shebang scripts from "Run script" no longer land executable in `/tmp` but in the agent's state directory, so they are no longer reported as "executable file in temp directory". Standard device files such as `/dev/null` or `/dev/tty1`, which LXC provides as regular files, are only treated as harmless inside containers; on real hosts they remain a finding. Thanks to Berrybon (#22).
+
 ## [0.36.0] - 2026-12-10
 
 ### Added
@@ -641,7 +665,9 @@ All notable changes to Roster are documented here. The format follows
 - Proxmox guests via the agent on the PVE host (start/stop, backup status).
 - Temperature sensors with history and `temperature` check.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.36.0...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.37.0...HEAD
+[0.37.0]: https://github.com/boonkerz/roster/compare/v0.36.1...v0.37.0
+[0.36.1]: https://github.com/boonkerz/roster/compare/v0.36.0...v0.36.1
 [0.36.0]: https://github.com/boonkerz/roster/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/boonkerz/roster/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/boonkerz/roster/compare/v0.33.2...v0.34.0

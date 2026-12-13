@@ -219,6 +219,7 @@ func (p *program) run(ctx context.Context) {
 	p.client = client
 	p.agentToken = state.AgentToken
 	p.stateDir = filepath.Dir(cfg.StatePath)
+	setupScriptTempDir(p.stateDir, p.log)
 	response.Init(p.stateDir, cfg.ServerURL)
 	go p.responseExpireLoop(ctx)
 	p.fimNow = make(chan struct{}, 1)
@@ -535,11 +536,7 @@ func (p *program) runPolicy(ctx context.Context) {
 		case "package_lookup":
 			name, _ := cmd.Payload["name"].(string)
 			go func(id, name string) {
-				res := collect.LookupPackages(ctx, name)
-				if res == nil {
-					res = []collect.PackageCandidate{}
-				}
-				b, _ := json.Marshal(res)
+				b, _ := json.Marshal(collect.LookupPackages(ctx, name))
 				p.finishCommand(id, 0, string(b))
 			}(cmd.ID, name)
 			continue
@@ -557,6 +554,22 @@ func (p *program) runPolicy(ctx context.Context) {
 			}
 			go p.updateApps(ctx, cmd.ID, apps)
 			p.log.Info("programm-updates gestartet", "command", cmd.ID, "anzahl", len(apps))
+			continue
+		case "docker_update":
+			// Image-Pull und Neuerstellen kann dauern -> asynchron.
+			var ids []string
+			if list, ok := cmd.Payload["containers"].([]any); ok {
+				for _, v := range list {
+					if s, ok := v.(string); ok && s != "" {
+						ids = append(ids, s)
+					}
+				}
+			}
+			go func(id string, ids []string) {
+				exit, out := collect.DockerUpdate(ctx, ids)
+				p.finishCommand(id, exit, out)
+			}(cmd.ID, ids)
+			p.log.Info("docker-update gestartet", "command", cmd.ID, "container", len(ids))
 			continue
 		case "network_scan":
 			cidr, _ := cmd.Payload["cidr"].(string)
@@ -1332,6 +1345,44 @@ func defaultConfigPath() string {
 		}
 	}
 	return newPath
+}
+
+// setupScriptTempDir legt das Verzeichnis für ausführbare run_script-Temp-Dateien
+// innerhalb des geschützten Agent-Zustandsverzeichnisses an (statt im geteilten
+// /tmp) und räumt dort sowie im alten System-Tempdir liegen gebliebene
+// "roster-script-*"-Altlasten auf (z.B. nach einem Absturz vor diesem Fix).
+// Grund: der Rootkit-Scan durchsucht /tmp, /var/tmp, /dev/shm nach ausführbaren
+// Dateien und meldete sonst die eigene, legitime Skriptausführung als Fund.
+func setupScriptTempDir(stateDir string, log *slog.Logger) {
+	dir := filepath.Join(stateDir, "scripts")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		log.Warn("script-tempdir anlegen", "err", err)
+		return
+	}
+	policy.ScriptTempDir = dir
+	cleanupStaleScripts(dir, log)
+	cleanupStaleScripts(os.TempDir(), log)
+}
+
+// cleanupStaleScripts entfernt verwaiste "roster-script-*"-Dateien aus einem
+// früheren, nicht sauber beendeten Lauf (Absturz, Kill, Reboot während
+// run_script). Nur Dateinamen-Treffer im jeweils eigenen Verzeichnis, kein
+// rekursiver Scan.
+func cleanupStaleScripts(dir string, log *slog.Logger) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return
+	}
+	for _, e := range entries {
+		if e.IsDir() {
+			continue
+		}
+		if matched, _ := filepath.Match("roster-script-*", e.Name()); matched {
+			if err := os.Remove(filepath.Join(dir, e.Name())); err != nil {
+				log.Warn("verwaiste script-tempdatei entfernen", "name", e.Name(), "err", err)
+			}
+		}
+	}
 }
 
 // fimLoop führt die Datei-Integritätsprüfung nach dem Intervall der wirksamen Richtlinie

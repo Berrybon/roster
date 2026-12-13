@@ -25,4 +25,6 @@ func pkgExe(name string) string {
 
 // LookupPackages: außerhalb von Windows ist der Name in der Softwareliste schon die
 // Paketkennung (dpkg/rpm/pacman/apk) – keine Suche nötig.
-func LookupPackages(context.Context, string) []PackageCandidate { return nil }
+func LookupPackages(context.Context, string) PackageLookup {
+	return PackageLookup{Candidates: []PackageCandidate{}}
+}

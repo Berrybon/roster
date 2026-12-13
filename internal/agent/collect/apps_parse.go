@@ -21,6 +21,14 @@ func parseWingetUpgrade(text string) []shared.AppUpdate {
 }
 
 // PackageCandidate ist ein Treffer der Paketsuche („Als Paket übernehmen“).
+// PackageLookup ist das Ergebnis der Paketsuche: Treffer und welche Paketmanager auf dem
+// Gerät vorhanden sind (fehlt winget, kann die Oberfläche das sagen statt „nichts gefunden“).
+type PackageLookup struct {
+	Candidates []PackageCandidate `json:"candidates"`
+	Winget     bool               `json:"winget"`
+	Choco      bool               `json:"choco"`
+}
+
 type PackageCandidate struct {
 	Manager string `json:"manager"`
 	ID      string `json:"id"`

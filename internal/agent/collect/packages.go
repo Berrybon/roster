@@ -75,6 +75,7 @@ func InstallPackage(ctx context.Context, ids map[string]string, mode string) (in
 	if mode != PackageUpdate {
 		mode = PackageInstall
 	}
+	var missing []string // Manager mit Paket-ID, die auf dem Gerät fehlen
 	for _, m := range pkgManagers() {
 		id := ids[m.key]
 		if id == "" {
@@ -85,6 +86,7 @@ func InstallPackage(ctx context.Context, ids map[string]string, mode string) (in
 		}
 		bin := pkgExe(m.bin)
 		if bin == "" {
+			missing = append(missing, m.key)
 			continue
 		}
 		env := os.Environ()
@@ -133,6 +135,13 @@ func InstallPackage(ctx context.Context, ids map[string]string, mode string) (in
 			}
 		}
 		return exit, m.key + " " + id + ":\n" + string(out)
+	}
+	if len(missing) > 0 {
+		msg := strings.Join(missing, ", ") + " ist auf diesem Gerät nicht installiert"
+		if runtime.GOOS == "windows" && containsStr(missing, "winget") {
+			msg += " (Windows Server bringt winget nicht mit; z. B. per PowerShell als Admin: Install-Module Microsoft.WinGet.Client; Repair-WinGetPackageManager -AllUsers – oder dem Paket eine Chocolatey-Kennung geben)"
+		}
+		return -1, msg
 	}
 	return -1, "kein passender Paketmanager oder keine Paket-ID für dieses System (" + runtime.GOOS + ")"
 }

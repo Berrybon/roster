@@ -6,6 +6,30 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-12
+
+### Hinzugefügt
+
+- **Docker: Image-Updates einspielen**: Im Docker-Tab aktualisiert „⬆ Image aktualisieren“ einen Container mit gemeldetem Update, „Alle mit Update aktualisieren“ alle. Unter Patches → Docker stehen die betroffenen Container der ganzen Flotte mit Auswahl, „Alle aktualisieren“ und einer täglichen Automatik (Freigabeliste und Ausnahmen). Compose-Container erstellt der Agent mit `docker compose pull` + `up -d` für die betroffenen Dienste neu, einzeln gestartete bekommen nur das neue Image. Danke an Mega2945 (#20).
+
+- **Sammelaktion für einzelne Geräte**: Als Ziel gibt es jetzt „Einzelne Geräte“ mit Suche und Mehrfachauswahl. In der Geräteliste öffnet „Skript / Software …“ die Sammelaktion direkt mit den markierten Geräten, etwa um ein Programm nur auf zwei PCs zu aktualisieren. Danke an Mega2945 (#20).
+
+### Behoben
+
+- **Paket aus der Softwareliste: fehlendes winget**: Auf Windows Server, das winget nicht mitbringt, meldete die Suche nur „keine Kennung gefunden“. Jetzt sagt der Dialog, dass winget fehlt, zeigt den PowerShell-Befehl zum Nachinstallieren und sucht ersatzweise bei Chocolatey (auch im Community-Repository). Auch die Softwareverteilung nennt fehlendes winget statt „kein passender Paketmanager“. Danke an Mega2945 (#20).
+
+- **Einstellungen: Scrollen**: Beim Wechsel des Bereichs springt die Ansicht wieder an den Anfang, statt an der Stelle des vorigen Bereichs zu bleiben. Das Mausrad neben dem Einstellungsfenster scrollt nicht mehr die Seite dahinter. Danke an Mega2945 (#20).
+
+## [0.36.1] - 2026-12-12
+
+### Hinzugefügt
+
+- **Favicon**: Der Browser-Tab zeigt jetzt das ▣-Symbol von Roster. Danke an Berrybon (#21).
+
+### Behoben
+
+- **Rootkit-Scan: Fehlalarme in LXC-Containern**: Shebang-Skripte aus „Skript ausführen“ landen nicht mehr ausführbar in `/tmp`, sondern im Zustandsverzeichnis des Agents, und wurden so nicht mehr als „ausführbare Datei in Temp-Verzeichnis“ gemeldet. Standard-Gerätedateien wie `/dev/null` oder `/dev/tty1`, die LXC als reguläre Dateien bereitstellt, gelten nur noch in Containern als unauffällig; auf echten Hosts bleiben sie ein Fund. Danke an Berrybon (#22).
+
 ## [0.36.0] - 2026-12-10
 
 ### Hinzugefügt
@@ -641,7 +665,9 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 - Proxmox-Gäste über den Agent auf dem PVE-Host (Start/Stop, Backup-Status).
 - Temperatursensoren mit Verlauf und Check `temperature`.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.36.0...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.37.0...HEAD
+[0.37.0]: https://github.com/boonkerz/roster/compare/v0.36.1...v0.37.0
+[0.36.1]: https://github.com/boonkerz/roster/compare/v0.36.0...v0.36.1
 [0.36.0]: https://github.com/boonkerz/roster/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/boonkerz/roster/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/boonkerz/roster/compare/v0.33.2...v0.34.0

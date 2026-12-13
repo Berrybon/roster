@@ -90,7 +90,7 @@ h2 { font-size: 15px; margin: 0 0 14px; letter-spacing: .02em; }
   border: 1px solid var(--border); border-radius: 14px; position: relative;
   overflow: hidden; box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
 }
-.modal-body { height: 100%; overflow: auto; padding: 22px 28px; }
+.modal-body { height: 100%; overflow: auto; overscroll-behavior: contain; padding: 22px 28px; }
 .modal-body .page { max-width: none; }
 .modal-close {
   position: absolute; top: 12px; right: 14px; z-index: 1;
@@ -295,6 +295,7 @@ a.btn { text-align: center; text-decoration: none; font-size: 13.333px; display:
 .form-col { display: flex; flex-direction: column; gap: 12px; }
 .form-ok { color: #34c759; font-size: 13px; margin: 0; }
 .form-err { color: var(--red, #ff453a); font-size: 13px; margin: 0; }
+.form-warn { color: var(--amber); font-size: 13px; margin: 0 0 6px; }
 .topuser-btn { background: none; border: 0; cursor: pointer; padding: 2px 4px; border-radius: 6px; color: inherit; font: inherit; }
 .topuser-btn:hover { background: var(--surface-2, rgba(127,127,127,0.1)); }
 .lang-switch { background: none; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; color: var(--muted, #888); font: inherit; font-size: 12px; font-weight: 600; padding: 4px 8px; }
@@ -642,3 +643,10 @@ a.btn { text-align: center; text-decoration: none; font-size: 13.333px; display:
 .todo-done .todo-note { text-decoration: line-through; color: var(--muted); }
 .todo-actions { display: flex; gap: 4px; }
 .todo-editor { width: 100%; }
+
+/* Geräteauswahl in der Sammelaktion */
+.bulk-picker { max-height: 260px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; margin-top: 6px; padding: 4px; overscroll-behavior: contain; }
+.bulk-picker-row { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; cursor: pointer; }
+.bulk-picker-row:hover { background: var(--surface-2); }
+.bulk-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+.bulk-dot.on { background: var(--green); }

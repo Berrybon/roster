@@ -30,3 +30,18 @@ func TestKnownPathsGlob(t *testing.T) {
 		t.Logf("Hinweis: Rootkit-Marker auf diesem System: %+v", f)
 	}
 }
+
+func TestFilterDevFiles(t *testing.T) {
+	names := []string{"core", "null", "tty1", "tty", ".lxc-boot-id", "ttyS0x", "evil"}
+	host := filterDevFiles(names, false)
+	if len(host) != 6 || host[0] != "null" {
+		t.Fatalf("Host: %v", host)
+	}
+	ct := filterDevFiles(names, true)
+	if len(ct) != 2 || ct[0] != "ttyS0x" || ct[1] != "evil" {
+		t.Fatalf("Container: %v", ct)
+	}
+	if !containerEnv([]byte("PATH=/bin\x00container=lxc\x00")) || containerEnv([]byte("PATH=/bin\x00HOME=/root")) {
+		t.Fatal("containerEnv")
+	}
+}

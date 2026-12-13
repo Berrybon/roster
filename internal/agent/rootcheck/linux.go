@@ -117,19 +117,86 @@ func knownPaths() []Finding {
 
 // devRegularFiles: reguläre Dateien direkt in /dev (dort gehören nur Geräteknoten hin).
 func devRegularFiles() []Finding {
-	skip := map[string]bool{"core": true, "initctl": true, "log": true, "MAKEDEV": true}
 	entries, err := os.ReadDir("/dev")
 	if err != nil {
 		return nil
 	}
-	var out []Finding
+	var names []string
 	for _, e := range entries {
-		if !e.Type().IsRegular() || skip[e.Name()] {
-			continue
+		if e.Type().IsRegular() {
+			names = append(names, e.Name())
 		}
-		out = append(out, Finding{Check: "reguläre Datei in /dev", Item: "/dev/" + e.Name()})
+	}
+	var out []Finding
+	for _, n := range filterDevFiles(names, inContainer()) {
+		out = append(out, Finding{Check: "reguläre Datei in /dev", Item: "/dev/" + n})
 	}
 	return out
+}
+
+// devSkipAlways: harmlose reguläre Dateien in /dev auf jedem System.
+var devSkipAlways = map[string]bool{"core": true, "initctl": true, "log": true, "MAKEDEV": true}
+
+// devSkipContainer: Standard-Gerätedateien, die in (unprivilegierten) LXC-Containern unter
+// Proxmox als reguläre Dateien statt als Geräteknoten bereitgestellt werden – dort kein
+// Hinweis auf Manipulation. Auf einem echten Host bleiben sie ein Fund.
+var devSkipContainer = map[string]bool{
+	"null": true, "zero": true, "full": true, "random": true, "urandom": true,
+	"tty": true, "console": true, "ptmx": true, "stdin": true, "stdout": true, "stderr": true,
+	".lxc-boot-id": true,
+}
+
+// filterDevFiles liefert die meldenswerten Namen regulärer Dateien in /dev.
+func filterDevFiles(names []string, container bool) []string {
+	var out []string
+	for _, n := range names {
+		if devSkipAlways[n] || (container && (devSkipContainer[n] || isNumberedTTY(n))) {
+			continue
+		}
+		out = append(out, n)
+	}
+	return out
+}
+
+// inContainer erkennt, ob der Agent in einem Container läuft (LXC, Docker, Podman, systemd-nspawn).
+func inContainer() bool {
+	if b, err := os.ReadFile("/run/systemd/container"); err == nil && strings.TrimSpace(string(b)) != "" {
+		return true
+	}
+	if b, err := os.ReadFile("/proc/1/environ"); err == nil && containerEnv(b) {
+		return true
+	}
+	for _, f := range []string{"/.dockerenv", "/run/.containerenv", "/dev/.lxc-boot-id"} {
+		if _, err := os.Stat(f); err == nil {
+			return true
+		}
+	}
+	return false
+}
+
+// containerEnv prüft die Umgebung von PID 1 (NUL-getrennt) auf container=….
+func containerEnv(b []byte) bool {
+	for _, kv := range strings.Split(string(b), "\x00") {
+		if v, ok := strings.CutPrefix(kv, "container="); ok && v != "" {
+			return true
+		}
+	}
+	return false
+}
+
+// isNumberedTTY erkennt "tty0".."ttyN" - in LXC-Containern ebenfalls oft reguläre Dateien
+// statt Geräteknoten, Anzahl variiert je nach Konfiguration, daher kein fixer Listeneintrag.
+func isNumberedTTY(name string) bool {
+	suffix, ok := strings.CutPrefix(name, "tty")
+	if !ok || suffix == "" {
+		return false
+	}
+	for _, r := range suffix {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
 }
 
 // tmpExecutables: ausführbare, setuid/setgid- oder ELF-Dateien in temporären Verzeichnissen.

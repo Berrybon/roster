@@ -2,6 +2,7 @@
 /bin/
 # Eingebettetes Frontend (wird aus web/src gebaut)
 /web/dist/assets/
+/web/dist/favicon.svg
 /web/node_modules/
 # Eingebettete Agent-Binaries (werden per "make agents-embed" cross-kompiliert)
 /internal/server/agentdist/bin/agent-*

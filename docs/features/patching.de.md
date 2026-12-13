@@ -137,10 +137,19 @@ winget-Kennung (unter den installierten Paketen, sonst im winget-Katalog) und pa
 Chocolatey-Pakete; du wählst den Treffer und speicherst. Unter Linux/macOS ist der Name in der
 Softwareliste schon die Paketkennung und wird für den Paketmanager der Distribution eingetragen.
 
+!!! note "Windows Server ohne winget"
+    Windows Server bringt winget nicht mit. Der Dialog sagt das dann und sucht nur bei
+    Chocolatey (installierte Pakete, sonst im Community-Repository). Nachinstallieren lässt sich
+    winget z. B. per PowerShell als Administrator:
+    `Install-Module Microsoft.WinGet.Client -Force; Repair-WinGetPackageManager -AllUsers`.
+
 ## Sammelaktionen
 
 Ein Skript ausführen, einen Update-Scan/-Install anstoßen oder Software installieren – **über eine
-ganze Firma, einen Standort oder ein Tag** auf einmal.
+ganze Firma, einen Standort oder ein Tag** auf einmal – oder gezielt auf **einzelnen Geräten**
+(Ziel *Einzelne Geräte* mit Suche und Mehrfachauswahl). In der Geräteliste öffnet
+*Skript / Software …* in der Leiste der markierten Geräte die Sammelaktion direkt mit dieser
+Auswahl.
 
 ![Sammelaktion](../screenshots/bulk-action.png){ .shadow }
 
