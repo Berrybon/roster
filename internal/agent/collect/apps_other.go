@@ -17,6 +17,9 @@ func UpgradeApps(context.Context, []shared.AppUpdate) (int, string) {
 	return -1, "Programm-Updates gibt es nur unter Windows (winget/Chocolatey)"
 }
 
+// installChocolatey gibt es nur unter Windows.
+func installChocolatey(context.Context) (string, error) { return "", errChocoMissing }
+
 // pkgExe findet einen Paketmanager im PATH. "" = nicht vorhanden.
 func pkgExe(name string) string {
 	p, _ := exec.LookPath(name)

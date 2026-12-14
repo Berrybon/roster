@@ -15,6 +15,9 @@ type bulkRequest struct {
 	ScriptID    string   `json:"script_id"`    // nur bei run-script
 	PackageID   string   `json:"package_id"`   // nur bei install-package
 	PackageMode string   `json:"package_mode"` // nur bei install-package: install (Standard) | update
+	// Nur bei install-package: fehlt Chocolatey (und kann winget nicht übernehmen), installiert
+	// der Agent zuerst den Chocolatey-Client (Windows).
+	InstallChoco bool `json:"install_choco"`
 	// Nur bei install-updates: Auswahl wie am Einzelgerät (genehmigte / nur Sicherheit /
 	// apt-Strategie). Ohne Angaben: alle Updates, apt full-upgrade (wie bisher).
 	Approved     bool   `json:"approved"`

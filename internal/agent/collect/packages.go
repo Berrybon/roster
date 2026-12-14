@@ -2,6 +2,7 @@ package collect
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"runtime"
@@ -70,10 +71,23 @@ func withID(args []string, id string) []string {
 // den verfügbaren Paketmanager. ids enthält die Paket-Kennung je Manager. Beim Installieren
 // bleibt ein schon vorhandenes Paket unangetastet – ein ungewolltes Upgrade kann Treiber
 // entfernen, bevor die neue Version geladen ist (z. B. Netzwerktreiber in virtio-win).
+// bootstrapChoco: fehlt Chocolatey, hat das Paket eine Chocolatey-Kennung und kann winget
+// es nicht übernehmen, wird zuerst der Chocolatey-Client installiert (Windows).
 // Rückgabe: Exit-Code + kombinierte Ausgabe.
-func InstallPackage(ctx context.Context, ids map[string]string, mode string) (int, string) {
+func InstallPackage(ctx context.Context, ids map[string]string, mode string, bootstrapChoco bool) (int, string) {
 	if mode != PackageUpdate {
 		mode = PackageInstall
+	}
+	if bootstrapChoco && needsChocoBootstrap(runtime.GOOS, ids, pkgExe) {
+		if id := ids["choco"]; !ValidPackageName(id) {
+			return 2, "ungültige Paket-ID für choco: " + id
+		}
+		out, err := installChocolatey(ctx)
+		if err != nil {
+			return 1, "Chocolatey-Installation fehlgeschlagen: " + err.Error() + "\n" + out
+		}
+		exit, rest := InstallPackage(ctx, ids, mode, false)
+		return exit, "Chocolatey installiert.\n" + rest
 	}
 	var missing []string // Manager mit Paket-ID, die auf dem Gerät fehlen
 	for _, m := range pkgManagers() {
@@ -141,6 +155,9 @@ func InstallPackage(ctx context.Context, ids map[string]string, mode string) (in
 		if runtime.GOOS == "windows" && containsStr(missing, "winget") {
 			msg += " (Windows Server bringt winget nicht mit; z. B. per PowerShell als Admin: Install-Module Microsoft.WinGet.Client; Repair-WinGetPackageManager -AllUsers – oder dem Paket eine Chocolatey-Kennung geben)"
 		}
+		if runtime.GOOS == "windows" && containsStr(missing, "choco") {
+			msg += " (Chocolatey installiert der Agent mit, wenn in der Sammelaktion „Chocolatey bei Bedarf installieren“ gewählt ist)"
+		}
 		return -1, msg
 	}
 	return -1, "kein passender Paketmanager oder keine Paket-ID für dieses System (" + runtime.GOOS + ")"
@@ -162,4 +179,16 @@ func ValidPackageName(s string) bool {
 		}
 	}
 	return true
+}
+
+var errChocoMissing = errors.New("choco.exe danach nicht gefunden")
+
+// needsChocoBootstrap: Chocolatey muss erst installiert werden, wenn das Paket eine
+// Chocolatey-Kennung hat, choco fehlt und winget das Paket nicht übernehmen kann
+// (keine winget-Kennung oder kein winget). Nur unter Windows.
+func needsChocoBootstrap(goos string, ids map[string]string, exe func(string) string) bool {
+	if goos != "windows" || ids["choco"] == "" || exe("choco") != "" {
+		return false
+	}
+	return ids["winget"] == "" || exe("winget") == ""
 }

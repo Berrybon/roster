@@ -6,6 +6,11 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Install Chocolatey if needed**: new option in the “Install software” bulk action (only for packages with a Chocolatey ID). If Chocolatey is missing on a Windows device and winget cannot handle the package, the agent first installs the Chocolatey client using the official script. Off by default. Thanks to Mega2945 (#20).
+- **“Create and install …”** in the “As package” dialog: saves the package and opens the bulk action with it right away to install it on selected devices (#20).
+
 ### Fixed
 
 - **Docker: image update not shown on the container**: containers with a fully qualified image such as `docker.io/library/postgres:18` or `docker.io/apache/tika:latest` were not matched to their image (`postgres:18`). The update then only showed in the image list, not on the container, in Patches → Docker, in “Update all” and in the `image_updates` check. Image references are now compared in a normalized form (registry, `library/`, missing tag, digest). Automation patterns like `postgres*` also match the long form. Thanks to Mega2945 (#20).

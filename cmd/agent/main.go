@@ -530,7 +530,8 @@ func (p *program) runPolicy(ctx context.Context) {
 				}
 			}
 			mode, _ := cmd.Payload["mode"].(string)
-			go p.installPackage(ctx, cmd.ID, ids, mode)
+			bootstrap, _ := cmd.Payload["install_choco"].(bool)
+			go p.installPackage(ctx, cmd.ID, ids, mode, bootstrap)
 			p.log.Info("software-installation gestartet", "command", cmd.ID)
 			continue
 		case "package_lookup":
@@ -1044,8 +1045,8 @@ func (p *program) snmpQuery(ctx context.Context, cmdID, ip, community string) {
 }
 
 // installPackage installiert ein Paket über den Paketmanager und meldet das Ergebnis.
-func (p *program) installPackage(ctx context.Context, cmdID string, ids map[string]string, mode string) {
-	exit, output := collect.InstallPackage(ctx, ids, mode)
+func (p *program) installPackage(ctx context.Context, cmdID string, ids map[string]string, mode string, bootstrapChoco bool) {
+	exit, output := collect.InstallPackage(ctx, ids, mode, bootstrapChoco)
 	p.mu.Lock()
 	p.pendingCmdResults = append(p.pendingCmdResults, shared.CommandResult{
 		CommandID: cmdID, ExitCode: exit, Output: output, RanAt: time.Now().UTC(),

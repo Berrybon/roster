@@ -187,3 +187,22 @@ func firstN(l []PackageCandidate, n int) []PackageCandidate {
 	}
 	return l
 }
+
+// chocoInstallScript ist der offizielle Installationsweg von Chocolatey
+// (https://chocolatey.org/install): TLS 1.2 erzwingen, install.ps1 laden und ausführen.
+const chocoInstallScript = `Set-ExecutionPolicy Bypass -Scope Process -Force; ` +
+	`[System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; ` +
+	`iex ((New-Object System.Net.WebClient).DownloadString('https://community.chocolatey.org/install.ps1'))`
+
+// installChocolatey installiert den Chocolatey-Client (nur auf ausdrücklichen Wunsch einer
+// Sammelaktion). Danach liegt choco.exe unter %ProgramData%\chocolatey\bin – chocoExe findet
+// es dort, auch wenn der PATH des Agent-Prozesses noch alt ist.
+func installChocolatey(ctx context.Context) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", chocoInstallScript).CombinedOutput()
+	if err == nil && chocoExe() == "" {
+		err = errChocoMissing
+	}
+	return string(out), err
+}

@@ -131,12 +131,18 @@ roll one out to a **device, company, site or tag** in one action
 - **Update** brings existing installations to the latest version. Careful with driver packages
   such as the Proxmox guest drivers (virtio-win): their installer may remove the network driver
   before the new one runs. Test on one device first.
+- **Install Chocolatey if needed** (only for packages with a Chocolatey ID): if Chocolatey is
+  missing on a Windows device and winget cannot handle the package, the agent first installs the
+  Chocolatey client – using the official script from chocolatey.org, as SYSTEM. Off by default;
+  without it the agent only reports that Chocolatey is missing.
 
 **Create a package from the software list:** on a device's *Software* tab, **📦 As package**
 turns an installed program into a catalog package. On Windows the agent looks up the winget ID
 (among installed packages, otherwise in the winget catalog) and matching Chocolatey packages;
 pick the match and save. On Linux/macOS the name in the software list already is the package
 ID and is filled in for the distribution's package manager.
+**Create and install …** saves the package and opens the bulk action with it right away – you
+only pick the devices.
 
 !!! note "Windows Server without winget"
     Windows Server does not ship winget. The dialog then says so and only searches Chocolatey

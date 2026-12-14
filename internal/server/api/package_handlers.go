@@ -82,6 +82,9 @@ func (s *Server) handleBulkInstallPackage(w http.ResponseWriter, r *http.Request
 	payload := map[string]any{
 		"winget": pkg.Winget, "choco": pkg.Choco, "apt": pkg.Apt, "dnf": pkg.Dnf, "brew": pkg.Brew, "pacman": pkg.Pacman, "apk": pkg.Apk,
 	}
+	if req.InstallChoco && pkg.Choco != "" {
+		payload["install_choco"] = true
+	}
 	label := "Installieren: " + pkg.Name
 	switch req.PackageMode {
 	case "", "install":
