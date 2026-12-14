@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-14
+
 ### Neu
 
 - **REST-API dokumentiert**: Neue Doku-Seite „REST-API“ (roster-rmm.dev/de/api) mit Anmeldung per API-Token, Rechten, Fehlerformat, den wichtigsten Endpunkten und Beispielen. Danke an chstoltz (#24).
@@ -681,7 +683,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 - Proxmox-Gäste über den Agent auf dem PVE-Host (Start/Stop, Backup-Status).
 - Temperatursensoren mit Verlauf und Check `temperature`.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.37.1...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.38.0...HEAD
+[0.38.0]: https://github.com/boonkerz/roster/compare/v0.37.1...v0.38.0
 [0.37.1]: https://github.com/boonkerz/roster/compare/v0.37.0...v0.37.1
 [0.37.0]: https://github.com/boonkerz/roster/compare/v0.36.1...v0.37.0
 [0.36.1]: https://github.com/boonkerz/roster/compare/v0.36.0...v0.36.1
