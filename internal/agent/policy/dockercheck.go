@@ -108,8 +108,7 @@ func imageCreated(s string) (time.Time, bool) {
 // imageFor ordnet die Image-Referenz eines Containers einem lokalen Image zu.
 func imageFor(ref string, images []shared.DockerImage) (shared.DockerImage, bool) {
 	for _, im := range images {
-		full := im.Repository + ":" + im.Tag
-		if ref == full || (im.Tag == "latest" && ref == im.Repository) || (im.ImageID != "" && strings.HasPrefix(strings.TrimPrefix(ref, "sha256:"), im.ImageID)) {
+		if shared.ImageRefMatches(ref, im.Repository, im.Tag) || (im.ImageID != "" && strings.HasPrefix(strings.TrimPrefix(ref, "sha256:"), im.ImageID)) {
 			return im, true
 		}
 	}

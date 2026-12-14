@@ -10,6 +10,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/boonkerz/roster/internal/server/store"
+	"github.com/boonkerz/roster/internal/shared"
 )
 
 // Docker-Image-Updates einspielen: Der Agent meldet je Image, ob die Registry einen neueren
@@ -37,12 +38,16 @@ func (s *Server) dockerUpdateSettings(ctx context.Context) appUpdateSettings {
 }
 
 // dockerSelected: fällt der Container unter die Automatik? Muster gelten für die
-// Image-Angabe und den Container-Namen.
+// Image-Angabe (auch in Kurzform: „docker.io/library/postgres:18“ passt zu „postgres*“) und
+// den Container-Namen.
 func (c appUpdateSettings) dockerSelected(t store.DockerUpdateTarget) bool {
-	if store.MatchAppPattern(c.Exclude, t.Image, t.Name) {
+	match := func(p []string) bool {
+		return store.MatchAppPattern(p, t.Image, t.Name) || store.MatchAppPattern(p, shared.ShortImageRef(t.Image), "")
+	}
+	if match(c.Exclude) {
 		return false
 	}
-	return len(c.Include) == 0 || store.MatchAppPattern(c.Include, t.Image, t.Name)
+	return len(c.Include) == 0 || match(c.Include)
 }
 
 // GET /docker-updates → Container mit Image-Update (im Daten-Scope) + Automatik.

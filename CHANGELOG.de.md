@@ -6,6 +6,10 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Behoben
+
+- **Docker: Image-Update am Container nicht angezeigt**: Container mit voller Image-Angabe wie `docker.io/library/postgres:18` oder `docker.io/apache/tika:latest` wurden ihrem Image (`postgres:18`) nicht zugeordnet. Das Update stand dann nur in der Image-Liste, nicht am Container, in Patches → Docker, bei „Alle mit Update aktualisieren“ und im Check `image_updates`. Image-Angaben werden jetzt einheitlich verglichen (Registry, `library/`, fehlender Tag, Digest). Muster der Automatik wie `postgres*` treffen auch die lange Schreibweise. Danke an Mega2945 (#20).
+
 ## [0.37.1] - 2026-12-13
 
 ### Behoben

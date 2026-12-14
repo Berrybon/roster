@@ -6,6 +6,10 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Docker: image update not shown on the container**: containers with a fully qualified image such as `docker.io/library/postgres:18` or `docker.io/apache/tika:latest` were not matched to their image (`postgres:18`). The update then only showed in the image list, not on the container, in Patches → Docker, in “Update all” and in the `image_updates` check. Image references are now compared in a normalized form (registry, `library/`, missing tag, digest). Automation patterns like `postgres*` also match the long form. Thanks to Mega2945 (#20).
+
 ## [0.37.1] - 2026-12-13
 
 ### Fixed

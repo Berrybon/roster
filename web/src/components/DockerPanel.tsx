@@ -27,11 +27,12 @@ export function DockerPanel({ device, canOperate }: { device: Device; canOperate
   const qc = useQueryClient();
   const containers = device.docker_containers ?? [];
   const images = device.docker_images ?? [];
-  // imageOf ordnet die Image-Angabe eines Containers einem lokalen Image zu (nginx = nginx:latest).
-  const imageOf = (ref: string) => images.find((im) => {
-    const full = `${im.repository}:${im.tag}`;
-    return ref === full || (im.tag === "latest" && ref === im.repository);
-  });
+  // imageOf ordnet die Image-Angabe eines Containers einem lokalen Image zu
+  // (nginx = nginx:latest, docker.io/library/postgres:18 = postgres:18).
+  const imageOf = (ref: string) => {
+    const want = normalizeImageRef(ref);
+    return images.find((im) => im.repository !== "<none>" && normalizeImageRef(`${im.repository}:${im.tag}`) === want);
+  };
   const updates = images.filter((im) => im.update === "available").length;
   const scans = new Map((device.docker_image_scans ?? []).map((s) => [s.image_id, s]));
   const dbGroups = groupDBs(device.docker_dbs ?? []);
@@ -229,4 +230,25 @@ function UpdateBadge({ im }: { im: DockerImage }) {
   if (im.update === "current") return <span className="muted small" title={t("Entspricht dem Stand in der Registry") + when}>✓</span>;
   if (im.update === "unknown") return <span className="muted small" title={(im.update_error || t("nicht prüfbar")) + when}>?</span>;
   return null;
+}
+
+// normalizeImageRef bringt eine Image-Angabe in eine Vergleichsform (wie shared.NormalizeImageRef
+// im Go-Code): Registry docker.io und „library/“ ergänzt, fehlender Tag = latest, Digest entfernt.
+export function normalizeImageRef(ref: string): string {
+  let r = ref.trim();
+  if (!r || r.startsWith("sha256:")) return r;
+  const at = r.indexOf("@");
+  if (at >= 0) r = r.slice(0, at);
+  let tag = "latest";
+  const colon = r.lastIndexOf(":");
+  if (colon > r.lastIndexOf("/")) { tag = r.slice(colon + 1); r = r.slice(0, colon); }
+  let reg = "docker.io";
+  const slash = r.indexOf("/");
+  if (slash >= 0) {
+    const first = r.slice(0, slash);
+    if (/[.:]/.test(first) || first === "localhost") { reg = first; r = r.slice(slash + 1); }
+  }
+  if (reg === "index.docker.io" || reg === "registry-1.docker.io") reg = "docker.io";
+  if (reg === "docker.io" && !r.includes("/")) r = "library/" + r;
+  return `${reg}/${r}:${tag}`.toLowerCase();
 }
