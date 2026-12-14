@@ -8,6 +8,7 @@ All notable changes to Roster are documented here. The format follows
 
 ### Added
 
+- **REST API documented**: new docs page “REST API” (roster-rmm.dev/api) covering API-token authentication, permissions, error format, the main endpoints and examples. Thanks to chstoltz (#24).
 - **Install Chocolatey if needed**: new option in the “Install software” bulk action (only for packages with a Chocolatey ID). If Chocolatey is missing on a Windows device and winget cannot handle the package, the agent first installs the Chocolatey client using the official script. Off by default. Thanks to Mega2945 (#20).
 - **“Create and install …”** in the “As package” dialog: saves the package and opens the bulk action with it right away to install it on selected devices (#20).
 

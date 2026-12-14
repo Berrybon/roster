@@ -97,7 +97,7 @@ same tunnel. No third-party VNC software, nothing exposed on the device.
 Donuts, bars and history lines over any metric, check status or custom field value.
 Drag tiles into place, pick their width, and watch hourly snapshots build up a year of
 history. Open to-dos of all devices get their own tile. Light and dark theme included, plus a
-Prometheus endpoint for Grafana.
+Prometheus endpoint for Grafana and a documented [REST API](api.md) for your own tools.
 [Dashboard](features/dashboard.md){ .rs-more }
 </div>
 </section>

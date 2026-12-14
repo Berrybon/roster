@@ -98,7 +98,7 @@ Keine VNC-Software von Dritten, nichts am Gerät nach außen offen.
 Ringe, Balken und Verlaufslinien über jede Kennzahl, jeden Check-Status oder Feldwert.
 Kacheln per Drag-and-drop anordnen, Breite wählen, und aus stündlichen Snapshots wächst
 ein Jahr Historie. Offene To-dos aller Geräte als eigene Kachel. Helles und dunkles Design inklusive, und ein Prometheus-Endpunkt für
-Grafana.
+Grafana sowie eine dokumentierte [REST-API](api.md) für eigene Tools.
 [Übersicht](features/dashboard.md){ .rs-more }
 </div>
 </section>

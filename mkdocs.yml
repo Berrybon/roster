@@ -68,6 +68,7 @@ plugins:
             Alerting & reports: Alarme & Berichte
             Security monitoring: Sicherheitsüberwachung
             Configuration: Konfiguration
+            REST API: REST-API
             Security: Sicherheit
             Changelog: Changelog
 
@@ -106,5 +107,6 @@ nav:
       - Alerting & reports: features/alerting.md
       - Security monitoring: features/security-monitoring.md
   - Configuration: configuration.md
+  - REST API: api.md
   - Security: security.md
   - Changelog: changelog.md
