@@ -61,4 +61,18 @@ func TestDetailSeverity(t *testing.T) {
 	if got := d2.severity(); got != "CRITICAL" {
 		t.Errorf("CVSS v3: got %q", got)
 	}
+
+	d3 := &osvDetail{}
+	d3.Severity = append(d3.Severity, struct {
+		Type  string `json:"type"`
+		Score string `json:"score"`
+	}{"CVSS_V4", "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"})
+	if got := d3.severity(); got != "UNRATED" {
+		t.Errorf("nur CVSS v4: got %q, erwartet UNRATED", got)
+	}
+
+	d4 := &osvDetail{}
+	if got := d4.severity(); got != "" {
+		t.Errorf("keine Severity-Einträge: got %q, erwartet \"\"", got)
+	}
 }

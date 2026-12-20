@@ -199,6 +199,10 @@ func (p *program) cveScanLoop() {
 			if d.Revoked {
 				continue
 			}
+			eco := cve.Ecosystem(d.OS, d.OSVersion)
+			if eco == "" {
+				continue // unbekanntes OS: ohne Ökosystem gliche OSV sonst über alle 29 Ökosysteme ab
+			}
 			sw, err := p.st.DeviceSoftware(ctx, d.ID)
 			if err != nil || len(sw) == 0 {
 				continue
@@ -207,7 +211,7 @@ func (p *program) cveScanLoop() {
 			for _, s := range sw {
 				in = append(in, cve.SW{Name: s.Name, Version: s.Version})
 			}
-			vulns, err := cve.Scan(ctx, client, in, cve.Ecosystem(d.OS, d.OSVersion))
+			vulns, err := cve.Scan(ctx, client, in, eco)
 			if err != nil {
 				continue
 			}

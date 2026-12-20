@@ -24,11 +24,16 @@ func (s *Server) handleScanCVE(w http.ResponseWriter, r *http.Request) {
 	for _, p := range d.Software {
 		sw = append(sw, cve.SW{Name: p.Name, Version: p.Version})
 	}
+	eco := cve.Ecosystem(d.OS, d.OSVersion)
+	if eco == "" {
+		s.writeErr(w, http.StatusUnprocessableEntity, "CVE-Abgleich wird für dieses Betriebssystem nicht unterstützt ("+d.OS+" "+d.OSVersion+")")
+		return
+	}
 	// Unabhängig vom Request-Kontext (Scan kann länger dauern als der Client wartet).
 	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
 	client := &http.Client{Timeout: 20 * time.Second}
-	vulns, err := cve.Scan(ctx, client, sw, cve.Ecosystem(d.OS, d.OSVersion))
+	vulns, err := cve.Scan(ctx, client, sw, eco)
 	if err != nil {
 		s.writeErr(w, http.StatusBadGateway, "OSV.dev nicht erreichbar")
 		return
