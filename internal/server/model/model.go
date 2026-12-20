@@ -570,6 +570,10 @@ type PolicySecurity struct {
 	FIMWhoData          bool     `json:"fim_whodata"`   // Verursacher ermitteln (auditd / SACL+4663)
 	StateMonitor        bool     `json:"state_monitor"` // Systemzustand überwachen
 	Rootcheck           bool     `json:"rootcheck"`     // Rootkit-/Malware-Prüfung
+	// RootcheckIgnore sind Glob-Muster gegen den Fund-Namen (z. B. Interface-Namen bei
+	// „Netzwerkschnittstelle im Promiscuous-Modus"), um bekannte Fehlalarme (Proxmox-
+	// Bridges: fwln*/fwpr*/tap*) nicht bei jedem Scan erneut bestätigen zu müssen.
+	RootcheckIgnore []string `json:"rootcheck_ignore"`
 }
 
 // PolicyFIMRule ist ein überwachter Pfad der Datei-Integritätsüberwachung.

@@ -104,6 +104,7 @@ export function SecuritySection({ policy, devices }: { policy: Policy; devices: 
   const [whoData, setWhoData] = useState(false);
   const [stateMon, setStateMon] = useState(false);
   const [rootcheck, setRootcheck] = useState(false);
+  const [rootcheckIgnore, setRootcheckIgnore] = useState("");
   const [compOn, setCompOn] = useState(false);
   const [compProfile, setCompProfile] = useState<"server" | "workstation">("server");
   const [compInterval, setCompInterval] = useState(24);
@@ -153,16 +154,18 @@ export function SecuritySection({ policy, devices }: { policy: Policy; devices: 
     setWhoData(sec?.fim_whodata ?? false);
     setStateMon(sec?.state_monitor ?? false);
     setRootcheck(sec?.rootcheck ?? false);
+    setRootcheckIgnore((sec?.rootcheck_ignore ?? []).join("\n"));
     setCompOn(sec?.compliance_enabled ?? false);
     setCompProfile(sec?.compliance_profile ?? "server");
     setCompInterval(sec?.compliance_interval_h ?? 24);
     setCompDisabled(sec?.compliance_disabled ?? []);
     setErr("");
-  }, [policy.id, sec?.fim_interval_min, sec?.auth_monitor, sec?.fim_whodata, sec?.state_monitor, sec?.rootcheck, sec?.compliance_enabled, sec?.compliance_profile, sec?.compliance_interval_h, sec?.compliance_disabled]);
+  }, [policy.id, sec?.fim_interval_min, sec?.auth_monitor, sec?.fim_whodata, sec?.state_monitor, sec?.rootcheck, sec?.rootcheck_ignore, sec?.compliance_enabled, sec?.compliance_profile, sec?.compliance_interval_h, sec?.compliance_disabled]);
 
   const saveSec = useMutation({
     mutationFn: (patch: Partial<PolicySecurity>) => api.put(`/policies/${policy.id}/security`, {
       ...(sec ?? {}), fim_interval_min: interval, auth_monitor: auth, fim_whodata: whoData, state_monitor: stateMon, rootcheck,
+      rootcheck_ignore: rootcheckIgnore.split("\n").map((x) => x.trim()).filter(Boolean),
       compliance_enabled: compOn, compliance_profile: compProfile, compliance_interval_h: compInterval, compliance_disabled: compDisabled, ...patch,
     }),
     onSuccess: () => { setErr(""); invalidate(); },
@@ -191,6 +194,7 @@ export function SecuritySection({ policy, devices }: { policy: Policy; devices: 
 
   const dirtySec = interval !== (sec?.fim_interval_min ?? 60) || auth !== (sec?.auth_monitor ?? false)
     || whoData !== (sec?.fim_whodata ?? false) || stateMon !== (sec?.state_monitor ?? false) || rootcheck !== (sec?.rootcheck ?? false)
+    || rootcheckIgnore !== (sec?.rootcheck_ignore ?? []).join("\n")
     || compOn !== (sec?.compliance_enabled ?? false) || compProfile !== (sec?.compliance_profile ?? "server")
     || compInterval !== (sec?.compliance_interval_h ?? 24) || compDisabled.join(",") !== (sec?.compliance_disabled ?? []).join(",");
   const toggleRule = (id: string) => setCompDisabled((d) => (d.includes(id) ? d.filter((x) => x !== id) : [...d, id]));
@@ -268,6 +272,13 @@ export function SecuritySection({ policy, devices }: { policy: Policy; devices: 
         <label className="chip" title={t("Täglich: versteckte Prozesse, ld.so.preload, versteckte Kernelmodule, ausführbare Dateien in /tmp, bekannte Rootkit-Pfade. Geänderte Dateien der Integritätsprüfung werden per ClamAV (Linux) bzw. Defender (Windows) geprüft, falls vorhanden.")}><input type="checkbox" checked={rootcheck} onChange={(e) => setRootcheck(e.target.checked)} /> {t("Rootkit-/Malware-Prüfung (täglich; FIM-geänderte Dateien scannen)")}</label>
       </div>
       <p className="muted small">{t("Linux liest journald bzw. /var/log/auth.log, Windows das Sicherheitsprotokoll (Anmeldeüberwachung muss aktiv sein). Schwellwerte für Brute-Force stehen in den Einstellungen.")}</p>
+      {rootcheck && (
+        <label className="field" style={{ marginTop: 6 }}><span>{t("Rootkit-Ausnahmen (ein Glob-Muster je Zeile, z. B. fwln*)")}</span>
+          <textarea className="notes-input" rows={2} value={rootcheckIgnore} onChange={(e) => setRootcheckIgnore(e.target.value)}
+            placeholder={"fwln*\nfwpr*\ntap*"} />
+          <span className="muted small">{t("Funde, deren Element (z. B. Interface-Name) auf eines dieser Muster passt, werden nicht mehr gemeldet. Hilfreich für normale Proxmox-Bridge-Interfaces im Promiscuous-Modus.")}</span>
+        </label>
+      )}
 
       <h3 className="muted small" style={{ marginTop: 18 }}>{t("Log-Quellen (Webserver, SSH/SFTP, FTP, Mail, eigene Muster)")} <span className="tab-count">{logSources.length}</span></h3>
       <p className="muted small">{t("Zusätzliche Protokolle, die der Agent jede Minute inkrementell liest: Dateien (Glob erlaubt) oder die Ausgabe von Docker-Containern (Name oder Muster). Fehlgeschlagene Anmeldungen (auch HTTP 401) zählen wie SSH-Fehlversuche, Scanner-Pfade und kaputte Anfragen als verdächtige Anfragen → Vorfall „Angriffsmuster“. Beides kann die Quell-IP automatisch sperren.")}</p>
