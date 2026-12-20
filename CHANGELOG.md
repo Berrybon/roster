@@ -6,6 +6,8 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-20
+
 ### Added
 
 - **Filter devices by tag**: the left sidebar of the devices page lists the tags (smart tags too) with device counts; a click filters the list, sub-tags included. The filter builder also gets a “tag has / does not have” condition.
@@ -700,7 +702,8 @@ All notable changes to Roster are documented here. The format follows
 - Proxmox guests via the agent on the PVE host (start/stop, backup status).
 - Temperature sensors with history and `temperature` check.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.38.0...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.39.0...HEAD
+[0.39.0]: https://github.com/boonkerz/roster/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/boonkerz/roster/compare/v0.37.1...v0.38.0
 [0.37.1]: https://github.com/boonkerz/roster/compare/v0.37.0...v0.37.1
 [0.37.0]: https://github.com/boonkerz/roster/compare/v0.36.1...v0.37.0

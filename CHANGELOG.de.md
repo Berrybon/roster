@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-20
+
 ### Neu
 
 - **Geräte nach Tags filtern**: Die linke Leiste der Geräteseite listet die Tags (auch Smart-Tags) mit Geräteanzahl; ein Klick filtert die Liste, Unter-Tags zählen mit. Im Filter gibt es dazu die Bedingung „Tag hat / hat nicht“.
@@ -700,7 +702,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 - Proxmox-Gäste über den Agent auf dem PVE-Host (Start/Stop, Backup-Status).
 - Temperatursensoren mit Verlauf und Check `temperature`.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.38.0...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.39.0...HEAD
+[0.39.0]: https://github.com/boonkerz/roster/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/boonkerz/roster/compare/v0.37.1...v0.38.0
 [0.37.1]: https://github.com/boonkerz/roster/compare/v0.37.0...v0.37.1
 [0.37.0]: https://github.com/boonkerz/roster/compare/v0.36.1...v0.37.0
