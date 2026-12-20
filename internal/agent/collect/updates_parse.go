@@ -246,6 +246,10 @@ func classifyWindowsUpdate(categories []string, msrcSeverity string) (security b
 			kind = "definition"
 		case "drivers", "driver":
 			kind = "driver"
+		case "upgrades", "upgrade":
+			if kind == "" {
+				kind = "upgrade"
+			}
 		}
 	}
 	if msrcSeverity != "" && kind == "" {

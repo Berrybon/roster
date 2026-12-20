@@ -550,8 +550,11 @@ type UpdateItem struct {
 	Security bool `json:"security,omitempty"`
 	// Phased: Ubuntu stellt das Update per Phasing zurück (apt installiert es noch nicht).
 	Phased bool `json:"phased,omitempty"`
-	// Kind unterscheidet unter Windows: "" (OS/Software) | driver | definition.
+	// Kind unterscheidet unter Windows: "" (OS/Software) | driver | definition | upgrade.
 	Kind string `json:"kind,omitempty"`
+	// Optional: Windows liefert das Update nur bei expliziter Auswahl (BrowseOnly),
+	// nicht bei "alle installieren".
+	Optional bool `json:"optional,omitempty"`
 }
 
 // SoftwarePackage ist ein installiertes Programm/Paket.
