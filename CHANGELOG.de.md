@@ -13,6 +13,7 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ### Behoben
 
+- **Proxmox-Backupzeiten mit Zeitzonen-Versatz**: Meldete ein Agent die Backup-Zeit eines Gasts nicht in UTC, war sie danach nicht mehr lesbar und die Geräteliste brach mit „interner Fehler“ ab. Der Server legt diese Zeiten jetzt in UTC ab.
 - **Knöpfe ohne Wirkung (Löschen, Neustart, Updates installieren, Clients/Standorte anlegen oder löschen …)**: Rückfragen liefen über die Browser-Dialoge `confirm`/`prompt`/`alert`. Hat man im Browser einmal „Weitere Dialoge verhindern“ angehakt, beantwortet er sie stumm mit „Abbrechen“, und der Knopf tat scheinbar nichts. Alle Rückfragen, Eingaben und Hinweise erscheinen jetzt als eigener Dialog in Roster (Enter = OK, Escape = Abbrechen).
 
 ## [0.38.0] - 2026-12-14

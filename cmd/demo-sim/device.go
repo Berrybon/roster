@@ -303,7 +303,8 @@ func (d *device) inventory() (shared.Inventory, *shared.MetricsSample) {
 }
 
 func (d *device) proxmoxInfo(now time.Time) *shared.ProxmoxInfo {
-	night := time.Date(now.Year(), now.Month(), now.Day(), 1, 0, 0, 0, berlin)
+	nb := now.In(berlin)
+	night := time.Date(nb.Year(), nb.Month(), nb.Day(), 1, 0, 0, 0, berlin).UTC() // UTC senden wie echte Agents
 	if night.After(now) {
 		night = night.Add(-24 * time.Hour)
 	}

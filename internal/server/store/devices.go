@@ -1056,14 +1056,24 @@ func (s *Store) ReplaceProxmox(ctx context.Context, deviceID string, info *share
 				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
 				deviceID, g.Node, g.VMID, g.Type, g.Name, g.Status, g.Template, g.CPUs, g.CPU,
 				int64(g.Mem), int64(g.MaxMem), int64(g.MaxDisk), int64(g.Uptime),
-				g.BackupAt, int64(g.BackupSize), g.BackupStorage, g.BackupCount,
-				g.BackupTaskStatus, g.BackupTaskAt, g.BackupTaskMsg, g.BackupJob,
-				g.ReplicatedAt, g.ReplicationLabel, now); err != nil {
+				utcPtr(g.BackupAt), int64(g.BackupSize), g.BackupStorage, g.BackupCount,
+				g.BackupTaskStatus, utcPtr(g.BackupTaskAt), g.BackupTaskMsg, g.BackupJob,
+				utcPtr(g.ReplicatedAt), g.ReplicationLabel, now); err != nil {
 				return err
 			}
 		}
 	}
 	return tx.Commit()
+}
+
+// utcPtr legt Zeiten vom Agent in UTC ab: Der SQLite-Treiber speichert eine Zeit mit fester,
+// unbenannter Zone als „+0100 +0100“ und kann sie dann nicht mehr einlesen (Geräteliste: interner Fehler).
+func utcPtr(t *time.Time) *time.Time {
+	if t == nil {
+		return nil
+	}
+	u := t.UTC()
+	return &u
 }
 
 // ProxmoxGuestsFor liefert die Proxmox-Gäste eines Geräts, nach VMID sortiert.
