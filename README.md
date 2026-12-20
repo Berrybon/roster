@@ -19,6 +19,9 @@ as **one binary**; the UI is fully **bilingual (English / German)**.
 getting started, all features, configuration and security. Also available in
 [German](https://roster-rmm.dev/de/). Release history: [CHANGELOG.md](CHANGELOG.md).
 
+**Try it:** [demo.roster-rmm.dev](https://demo.roster-rmm.dev) (sign in with `demo` / `demo`, all devices
+are simulated, reset daily).
+
 ## Screenshots
 
 **Dashboard** with configurable charts
@@ -287,6 +290,9 @@ Oberfläche ist vollständig **zweisprachig (Deutsch / Englisch)**.
 **Vollständige Dokumentation unter [roster-rmm.dev/de](https://roster-rmm.dev/de/)** —
 Einstieg, alle Funktionen, Konfiguration und Sicherheit (auch auf
 [Englisch](https://roster-rmm.dev/)). Versionshistorie: [CHANGELOG.de.md](CHANGELOG.de.md).
+
+**Ausprobieren:** [demo.roster-rmm.dev](https://demo.roster-rmm.dev) (Anmeldung mit `demo` / `demo`, alle
+Geräte sind simuliert, täglich zurückgesetzt).
 
 ## Funktionen
 

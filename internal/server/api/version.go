@@ -108,6 +108,7 @@ func newerVersion(latest, current string) bool {
 
 func (s *Server) handleVersion(w http.ResponseWriter, r *http.Request) {
 	out := map[string]any{"version": s.version}
+	s.demoInfo(out)
 	if s.cfg.UpdateCheck && s.releases != nil {
 		ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 		defer cancel()

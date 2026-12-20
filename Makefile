@@ -11,7 +11,7 @@ AGENT_EMBED := internal/server/agentdist/bin
 # damit sie auch auf Windows 7/8 und Server 2008 R2–2012 R2 starten (siehe tools/pepatch).
 PEPATCH := go run ./tools/pepatch
 
-.PHONY: help web server agent agents-embed clients-embed viewer tray install-tray install-tray-autostart uninstall-tray build test vet tidy clean run-server cross
+.PHONY: help web server agent agents-embed clients-embed viewer tray install-tray install-tray-autostart uninstall-tray build test vet tidy clean run-server cross demo-sim
 
 help: ## Diese Hilfe anzeigen
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-14s\033[0m %s\n",$$1,$$2}'
@@ -35,6 +35,9 @@ clients-embed: viewer-embed viewer-embed-arm64 viewer-embed-windows tray-embed t
 
 server: web agents-embed clients-embed ## Server-Binary bauen (inkl. Frontend, Agent-, Viewer- und Tray-Downloads)
 	$(GOFLAGS) go build -ldflags "$(LDFLAGS)" -o $(BIN)/server ./cmd/server
+
+demo-sim: ## Geräte-Simulator für die öffentliche Demo (deploy/demo)
+	CGO_ENABLED=0 go build -ldflags "$(LDFLAGS)" -o $(BIN)/demo-sim ./cmd/demo-sim
 
 agent: ## Agent-Binary für die aktuelle Plattform bauen
 	$(GOFLAGS) go build -ldflags "$(LDFLAGS)" -o $(BIN)/agent ./cmd/agent

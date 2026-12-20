@@ -111,6 +111,9 @@ func userKey(username string) string { return "user:" + strings.ToLower(strings.
 
 // userBlocked: das Konto ist wegen zu vieler Fehlversuche (alle IPs) gesperrt.
 func (s *Server) userBlocked(w http.ResponseWriter, username string) bool {
+	if s.cfg.Demo {
+		return false // öffentliches Demo-Konto: Fehlversuche Fremder dürfen es nicht sperren (IP-Grenze bleibt)
+	}
 	if rest, ok := s.userLimiter.blocked(userKey(username)); ok {
 		w.Header().Set("Retry-After", itoa(int(rest.Seconds())+1))
 		s.writeErr(w, http.StatusTooManyRequests, "zu viele Fehlversuche – bitte in "+humanWait(rest)+" erneut versuchen")
@@ -124,7 +127,7 @@ func (s *Server) failLogin(r *http.Request, username string) {
 	for _, k := range s.loginKeys(r, username) {
 		s.limiter.fail(k)
 	}
-	if strings.TrimSpace(username) != "" {
+	if strings.TrimSpace(username) != "" && !s.cfg.Demo {
 		s.userLimiter.fail(userKey(username))
 	}
 }

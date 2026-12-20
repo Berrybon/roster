@@ -110,6 +110,12 @@ export function Layout({ children }: { children: ReactNode }) {
           <ThemeToggle />
         </div>
       </header>
+      {ver?.demo && (
+        <div className="demo-banner">
+          {t("Öffentliche Demo mit simulierten Geräten – alles darf ausprobiert werden, die Daten werden regelmäßig zurückgesetzt.")}{" "}
+          <a href="https://roster-rmm.dev" target="_blank" rel="noreferrer">{t("Roster selbst hosten")} →</a>
+        </div>
+      )}
 
       <main className="content">{children}</main>
 

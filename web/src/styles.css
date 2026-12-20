@@ -656,3 +656,8 @@ a.btn { text-align: center; text-decoration: none; font-size: 13.333px; display:
 .dialog-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 24px 60px rgba(0, 0, 0, .35); width: min(460px, 100%); padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
 .dialog-msg { margin: 0; white-space: pre-wrap; line-height: 1.45; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* ---- Demo-Instanz (ROSTER_DEMO) ---- */
+.demo-banner { background: color-mix(in srgb, var(--accent, #6366f1) 14%, var(--surface)); border-bottom: 1px solid var(--border); padding: 7px 32px; font-size: 13px; }
+.demo-banner a { margin-left: 4px; }
+.demo-login { background: color-mix(in srgb, var(--accent, #6366f1) 12%, transparent); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; font-size: 13px; line-height: 1.4; }

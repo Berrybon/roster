@@ -71,6 +71,13 @@ type Config struct {
 	// CheckHistoryRetention: Aufbewahrungsdauer des Check-Verlaufs (ein Punkt je
 	// Check und Checkin, für Verlaufsdiagramme). Default 10 Tage, 0 = nie löschen.
 	CheckHistoryRetention time.Duration `yaml:"check_history_retention"`
+	// Demo: öffentliche Demo-Instanz (simulierte Geräte). Sperrt alles, was vom Server
+	// nach außen geht oder andere Besucher aussperrt (Benutzer, Passwort, 2FA, Anmeldung,
+	// Alarmkanäle, Enrollment …), siehe api/demo.go. DemoUser/DemoPassword zeigt die
+	// Login-Seite an.
+	Demo         bool   `yaml:"demo"`
+	DemoUser     string `yaml:"demo_user"`
+	DemoPassword string `yaml:"demo_password"`
 }
 
 // Default liefert eine sinnvolle Basiskonfiguration.
@@ -169,6 +176,15 @@ func applyEnv(cfg *Config) {
 	}
 	if v := os.Getenv("ROSTER_UPDATE_CHECK"); v != "" {
 		cfg.UpdateCheck = v == "true" || v == "1"
+	}
+	if v := os.Getenv("ROSTER_DEMO"); v != "" {
+		cfg.Demo = v == "true" || v == "1"
+	}
+	if v := os.Getenv("ROSTER_DEMO_USER"); v != "" {
+		cfg.DemoUser = v
+	}
+	if v := os.Getenv("ROSTER_DEMO_PASSWORD"); v != "" {
+		cfg.DemoPassword = v
 	}
 	if v := os.Getenv("ROSTER_REQUIRE_2FA"); v != "" {
 		cfg.Require2FA = v == "true" || v == "1"

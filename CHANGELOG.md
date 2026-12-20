@@ -9,6 +9,7 @@ All notable changes to Roster are documented here. The format follows
 ### Added
 
 - **iOS app prepared for the App Store**: store texts (DE/EN), the app's privacy policy on the docs site (roster-rmm.dev/privacy), automatic screenshots in the simulator and an “iOS App Store” workflow that uploads build, texts and screenshots and submits for review. The app shows its real version number under “More”.
+- **Public demo with simulated devices**: server demo mode (`ROSTER_DEMO=true`) with a notice banner and the credentials on the sign-in page. Everything that reaches out from the server or locks other visitors out is blocked. Plus the simulator `cmd/demo-sim`: 12 made-up devices over the real agent protocol, with checks, updates, Docker, Proxmox, terminal and files, without ever executing anything. Setup and daily reset in `deploy/demo`. Live at demo.roster-rmm.dev.
 
 ### Fixed
 

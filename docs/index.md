@@ -17,6 +17,7 @@ monitoring built in. One Go server with the web UI and all agents embedded, a li
 agent per machine, nothing else to install.
 
 [Get started](getting-started.md){ .md-button .md-button--primary }
+[Live demo](https://demo.roster-rmm.dev){ .md-button }
 [GitHub](https://github.com/boonkerz/roster){ .md-button }
 [Changelog](changelog.md){ .md-button }
 

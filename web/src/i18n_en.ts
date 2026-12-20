@@ -2097,4 +2097,9 @@ export const EN: Record<string, string> = {
   "Ohne Groß-/Kleinschreibung; * als Platzhalter (ohne * = „enthält“); mehrere Muster mit Komma trennen.": "Case-insensitive; * as wildcard (without * = “contains”); separate several patterns with commas.",
   "Trifft {n} Gerät(e)": "Matches {n} device(s)",
   "z. B. Lizenzart, Ansprechpartner, wo der Schlüssel liegt…": "e.g. license type, contact, where the key is kept…",
+  "Öffentliche Demo mit simulierten Geräten – alles darf ausprobiert werden, die Daten werden regelmäßig zurückgesetzt.": "Public demo with simulated devices – try anything you like, the data is reset regularly.",
+  "Roster selbst hosten": "Self-host Roster",
+  "Live-Demo": "Live demo",
+  "Anmeldung mit {u} / {p}. Alle Geräte sind simuliert.": "Sign in with {u} / {p}. All devices are simulated.",
+  "In der Demo nicht verfügbar": "Not available in the demo",
 };
