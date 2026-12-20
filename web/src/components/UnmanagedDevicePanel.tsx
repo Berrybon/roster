@@ -8,6 +8,7 @@ import type { Command, Device, PrinterInfo } from "../types";
 import { StatusBadge } from "./StatusBadge";
 import { PrinterDetails } from "./PrinterDetails";
 import { cmdFinished } from "../pollCmd";
+import { ask } from "../dialogs";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -66,7 +67,7 @@ export function UnmanagedDevicePanel({ device }: { device: Device }) {
           </div>
           <div className="head-actions">
             {isPrinter && <button className="btn primary sm" disabled={busy} onClick={queryPrinter}>{busy ? t("Frage ab…") : t("Per SNMP abfragen")}</button>}
-            {isAdmin && <button className="btn ghost sm" onClick={() => confirm(t("Gerät wirklich löschen?")) && remove.mutate()}>{t("Löschen")}</button>}
+            {isAdmin && <button className="btn ghost sm" onClick={async () => await ask(t("Gerät wirklich löschen?")) && remove.mutate()}>{t("Löschen")}</button>}
           </div>
         </div>
 

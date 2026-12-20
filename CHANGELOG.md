@@ -6,6 +6,10 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Buttons without effect (delete, reboot, install updates, create or delete clients/sites …)**: confirmations went through the browser's `confirm`/`prompt`/`alert` dialogs. Once “Prevent this page from creating additional dialogs” was ticked, the browser silently answered them with “Cancel” and the button seemed to do nothing. All confirmations, inputs and notices now appear as Roster's own dialog (Enter = OK, Escape = Cancel).
+
 ## [0.38.0] - 2026-12-14
 
 ### Added

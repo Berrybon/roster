@@ -16,6 +16,7 @@ import { ColumnsDialog } from "../components/ColumnsDialog";
 import type { EntityFieldValue } from "../export";
 import { usePref } from "../prefs";
 import { baseDeviceColumns, fieldDeviceColumns, resolveColumns, ColumnCtx, CF_PREFIX, DEFAULT_COLUMNS } from "../deviceColumns";
+import { ask } from "../dialogs";
 
 export { primaryIPv4, formatBytes } from "../devutil";
 
@@ -232,12 +233,12 @@ export function Devices() {
     jump: (d, tab) => { setSelectedId(d.id); setJump({ tab, n: jump.n + 1 }); },
     fieldValue: filterCtx.fieldValue,
   };
-  const runBulk = (action: "reboot" | "scan-updates" | "install-updates" | "install-security") => {
+  const runBulk = async (action: "reboot" | "scan-updates" | "install-updates" | "install-security") => {
     setBulkMsg(null);
     const n = sel.size;
-    if (action === "reboot" && !window.confirm(t("{n} ausgewählte Geräte jetzt neu starten?", { n }))) return;
-    if (action === "install-updates" && !window.confirm(t("Updates auf {n} ausgewählten Geräten installieren? Das kann Neustarts auslösen.", { n }))) return;
-    if (action === "install-security" && !window.confirm(t("Nur Sicherheits-Updates auf {n} ausgewählten Geräten installieren?", { n }))) return;
+    if (action === "reboot" && !await ask(t("{n} ausgewählte Geräte jetzt neu starten?", { n }))) return;
+    if (action === "install-updates" && !await ask(t("Updates auf {n} ausgewählten Geräten installieren? Das kann Neustarts auslösen.", { n }))) return;
+    if (action === "install-security" && !await ask(t("Nur Sicherheits-Updates auf {n} ausgewählten Geräten installieren?", { n }))) return;
     bulk.mutate(action);
   };
 

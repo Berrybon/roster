@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, ApiError } from "../api";
 import { useI18n } from "../i18n";
 import type { ClientTree, Group, Script, DeployPackage, Device } from "../types";
+import { ask } from "../dialogs";
 
 type TargetType = "devices" | "all" | "client" | "site" | "group";
 
@@ -63,14 +64,14 @@ export function BulkActions({ initialDevices, initialPackage }: { initialDevices
     onError: (e) => setMsg({ ok: false, text: e instanceof ApiError ? e.message : t("Fehler") }),
   });
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setMsg(null);
     if (tType === "devices" && picked.size === 0) { setMsg({ ok: false, text: t("Bitte mindestens ein Gerät wählen.") }); return; }
     if (tType !== "all" && tType !== "devices" && !target) { setMsg({ ok: false, text: t("Bitte ein Ziel wählen.") }); return; }
     if (action === "script" && !scriptId) { setMsg({ ok: false, text: t("Bitte ein Skript wählen.") }); return; }
     if (action === "package" && !packageId) { setMsg({ ok: false, text: t("Bitte ein Paket wählen.") }); return; }
-    if (action === "install" && !window.confirm(t("Updates auf allen Geräten des Ziels installieren? Das kann Neustarts auslösen."))) return;
+    if (action === "install" && !await ask(t("Updates auf allen Geräten des Ziels installieren? Das kann Neustarts auslösen."))) return;
     run.mutate();
   };
 

@@ -7,6 +7,7 @@ import { PrefsProvider } from "./prefs";
 import { ThemeProvider, applyTheme, resolveInitialTheme } from "./theme";
 import { I18nProvider } from "./i18n";
 import App from "./App";
+import { DialogHost } from "./dialogs";
 import "./styles.css";
 
 // Theme vor dem ersten Render setzen, um ein Aufblitzen des falschen Designs zu vermeiden.
@@ -25,6 +26,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             <PrefsProvider>
               <ThemeProvider>
                 <App />
+                <DialogHost />
               </ThemeProvider>
             </PrefsProvider>
           </AuthProvider>

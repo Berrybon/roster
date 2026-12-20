@@ -6,6 +6,7 @@ import type { Device, LogSourceSpec, Policy, PolicyFIMRule, PolicyLogSource, Pol
 import { LogSourceTest } from "./LogSourceTest";
 import { useQuery } from "@tanstack/react-query";
 import { CATEGORY_LABEL, SEVERITY_LABEL, ruleTitle, useComplianceRules, ruleDesc } from "./Compliance";
+import { ask } from "../dialogs";
 
 // Sicherheitsüberwachung einer Richtlinie: Datei-Integrität (überwachte Pfade, Intervall)
 // und Anmeldungs-Überwachung. Bei mehreren Richtlinien werden die Regeln vereinigt, die
@@ -219,7 +220,7 @@ export function SecuritySection({ policy, devices }: { policy: Policy; devices: 
                 <td>{r.alert ? "🔔" : <span className="muted">—</span>}</td>
                 <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                   <button className="btn ghost sm" onClick={() => { setEditId(r.id); setDraft(draftFrom(r)); setShowForm(true); }}>{t("Bearbeiten")}</button>
-                  <button className="btn ghost sm" onClick={() => { if (confirm(t("Regel löschen?"))) delRule.mutate(r.id); }}>✕</button>
+                  <button className="btn ghost sm" onClick={async () => { if (await ask(t("Regel löschen?"))) delRule.mutate(r.id); }}>✕</button>
                 </td>
               </tr>
             ))}
@@ -283,7 +284,7 @@ export function SecuritySection({ policy, devices }: { policy: Policy; devices: 
                 <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                   <button className="btn ghost sm" onClick={() => setTestSrc(logDraftFrom(l))} title={t("Auf einem Gerät probeweise lesen")}>▶ {t("Testen")}</button>
                   <button className="btn ghost sm" onClick={() => { setLogEditId(l.id); setLogDraft(logDraftFrom(l)); setShowLog(true); }}>{t("Bearbeiten")}</button>
-                  <button className="btn ghost sm" onClick={() => { if (confirm(t("Regel löschen?"))) delLog.mutate(l.id); }}>✕</button>
+                  <button className="btn ghost sm" onClick={async () => { if (await ask(t("Regel löschen?"))) delLog.mutate(l.id); }}>✕</button>
                 </td>
               </tr>
             ))}
@@ -393,7 +394,7 @@ export function SecuritySection({ policy, devices }: { policy: Policy; devices: 
                 <td>{t(ACTION_LABEL[r.action] ?? r.action)}</td>
                 <td className="muted">{r.action === "block_ip" ? (r.minutes > 0 ? t("{n} Minuten", { n: r.minutes }) : t("dauerhaft")) : r.action === "run_script" ? (scripts ?? []).find((s) => s.id === r.script_id)?.name ?? r.script_id : "—"}</td>
                 <td><input type="checkbox" checked={r.enabled} onChange={() => toggleResp.mutate(r)} /></td>
-                <td style={{ textAlign: "right" }}><button className="btn ghost sm" onClick={() => { if (confirm(t("Regel löschen?"))) delResp.mutate(r.id); }}>✕</button></td>
+                <td style={{ textAlign: "right" }}><button className="btn ghost sm" onClick={async () => { if (await ask(t("Regel löschen?"))) delResp.mutate(r.id); }}>✕</button></td>
               </tr>
             ))}
           </tbody>

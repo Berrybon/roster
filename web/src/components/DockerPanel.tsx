@@ -4,6 +4,7 @@ import { useI18n } from "../i18n";
 import { api } from "../api";
 import type { Device, DockerDatabase, DockerImage } from "../types";
 import { cmdFinished } from "../pollCmd";
+import { ask } from "../dialogs";
 
 // engineLabel benennt die Datenbank-Engine lesbar.
 const ENGINE: Record<string, string> = { mongo: "MongoDB", mysql: "MySQL/MariaDB", postgres: "PostgreSQL" };
@@ -96,7 +97,7 @@ export function DockerPanel({ device, canOperate }: { device: Device; canOperate
           {canOperate && withUpdate.length > 0 && (
             <button className="btn sm" style={{ marginLeft: "auto" }} disabled={update.isPending}
               title={t("Neues Image laden und Container neu erstellen (Compose: pull + up -d für die betroffenen Dienste)")}
-              onClick={() => { if (window.confirm(t("{n} Container mit Image-Update aktualisieren? Sie werden dabei neu gestartet.", { n: withUpdate.length }))) { setUpdMsg(null); update.mutate(withUpdate.map((c) => c.container_id)); } }}>
+              onClick={async () => { if (await ask(t("{n} Container mit Image-Update aktualisieren? Sie werden dabei neu gestartet.", { n: withUpdate.length }))) { setUpdMsg(null); update.mutate(withUpdate.map((c) => c.container_id)); } }}>
               {update.isPending ? t("Aktualisiert …") : t("Alle mit Update aktualisieren ({n})", { n: withUpdate.length })}</button>
           )}
         </h3>
@@ -126,7 +127,7 @@ export function DockerPanel({ device, canOperate }: { device: Device; canOperate
                         {imageOf(c.image)?.update === "available" && c.container_id && (
                           <button className="btn ghost sm" style={{ marginRight: 4 }} disabled={update.isPending}
                             title={c.compose ? t("Compose-Dienst mit neuem Image neu erstellen") : t("Nur das neue Image laden – der Container ist nicht per Compose gestartet und muss von Hand neu erstellt werden")}
-                            onClick={() => { if (window.confirm(t("Container {name} aktualisieren? Er wird dabei neu gestartet.", { name: c.name }))) { setUpdMsg(null); update.mutate([c.container_id]); } }}>⬆ {t("Image aktualisieren")}</button>
+                            onClick={async () => { if (await ask(t("Container {name} aktualisieren? Er wird dabei neu gestartet.", { name: c.name }))) { setUpdMsg(null); update.mutate([c.container_id]); } }}>⬆ {t("Image aktualisieren")}</button>
                         )}
                         {c.state === "running" ? (
                           <>

@@ -6,6 +6,7 @@ import type { Device, ProxmoxGuest } from "../types";
 import { formatBytes } from "../pages/Devices";
 import { relTime } from "./StatusBadge";
 import { cmdFinished } from "../pollCmd";
+import { ask } from "../dialogs";
 
 type Action = "start" | "shutdown" | "stop" | "reboot";
 
@@ -76,10 +77,10 @@ export function ProxmoxPanel({ device, canOperate }: { device: Device; canOperat
     },
   });
 
-  const act = (g: ProxmoxGuest, action: Action) => {
+  const act = async (g: ProxmoxGuest, action: Action) => {
     const what = `${g.type === "qemu" ? "VM" : "CT"} ${g.vmid}${g.name ? ` (${g.name})` : ""}`;
-    if (action === "stop" && !confirm(t("{what} hart ausschalten? Nicht gespeicherte Daten gehen verloren.", { what }))) return;
-    if (action === "reboot" && !confirm(t("{what} neu starten?", { what }))) return;
+    if (action === "stop" && !await ask(t("{what} hart ausschalten? Nicht gespeicherte Daten gehen verloren.", { what }))) return;
+    if (action === "reboot" && !await ask(t("{what} neu starten?", { what }))) return;
     control.mutate({ guest: g, action });
   };
 

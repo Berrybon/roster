@@ -5,6 +5,7 @@ import { useI18n } from "../i18n";
 import type { ClientTree as Tree } from "../types";
 import { Modal } from "./Modal";
 import { CustomFieldsEditor } from "./CustomFieldsEditor";
+import { ask, askText, notify } from "../dialogs";
 
 export type OrgFilter =
   | { kind: "all" }
@@ -46,29 +47,29 @@ export function ClientTree({ tree, total, selected, onSelect, isAdmin }: Props) 
   };
 
   const createClient = useMutation({
-    mutationFn: () => {
-      const name = prompt(t("Name des Clients (Firma)?"));
+    mutationFn: async () => {
+      const name = await askText(t("Name des Clients (Firma)?"));
       return name ? api.post("/clients", { name }) : Promise.resolve();
     },
     onSuccess: refresh,
   });
   const createSite = useMutation({
-    mutationFn: (clientID: string) => {
-      const name = prompt(t("Name des Standorts (Site)?"));
+    mutationFn: async (clientID: string) => {
+      const name = await askText(t("Name des Standorts (Site)?"));
       return name ? api.post("/sites", { client_id: clientID, name }) : Promise.resolve();
     },
     onSuccess: refresh,
   });
   const renameClient = useMutation({
-    mutationFn: (v: { id: string; cur: string }) => {
-      const name = prompt(t("Client umbenennen:"), v.cur);
+    mutationFn: async (v: { id: string; cur: string }) => {
+      const name = await askText(t("Client umbenennen:"), v.cur);
       return name && name !== v.cur ? api.put(`/clients/${v.id}`, { name }) : Promise.resolve();
     },
     onSuccess: refresh,
   });
   const renameSite = useMutation({
-    mutationFn: (v: { id: string; cur: string }) => {
-      const name = prompt(t("Standort umbenennen:"), v.cur);
+    mutationFn: async (v: { id: string; cur: string }) => {
+      const name = await askText(t("Standort umbenennen:"), v.cur);
       return name && name !== v.cur ? api.put(`/sites/${v.id}`, { name }) : Promise.resolve();
     },
     onSuccess: refresh,
@@ -81,10 +82,10 @@ export function ClientTree({ tree, total, selected, onSelect, isAdmin }: Props) 
     } catch (e) {
       if (e instanceof ApiError && e.status === 409 && e.data?.device_count) {
         const n = e.data.device_count as number;
-        if (!confirm(t("Daran hängen noch {n} Gerät(e). Sie bleiben erhalten, werden aber nicht mehr zugeordnet. Trotzdem löschen?", { n }))) return;
+        if (!await ask(t("Daran hängen noch {n} Gerät(e). Sie bleiben erhalten, werden aber nicht mehr zugeordnet. Trotzdem löschen?", { n }))) return;
         await api.del(`/${kind}/${id}?force=true`);
       } else {
-        alert((e as Error).message);
+        notify((e as Error).message);
         return;
       }
     }
@@ -138,7 +139,7 @@ export function ClientTree({ tree, total, selected, onSelect, isAdmin }: Props) 
                   <button title={t("Standort hinzufügen")} onClick={() => createSite.mutate(c.id)}>+</button>
                   <button title={t("Felder")} onClick={() => setFieldsFor({ model: "client", id: c.id, name: c.name })}>⊞</button>
                   <button title={t("Umbenennen")} onClick={() => renameClient.mutate({ id: c.id, cur: c.name })}>✎</button>
-                  <button title={t("Löschen")} onClick={() => confirm(t("Client „{name}“ löschen?", { name: c.name })) && deleteOrg("clients", c.id)}>×</button>
+                  <button title={t("Löschen")} onClick={async () => await ask(t("Client „{name}“ löschen?", { name: c.name })) && deleteOrg("clients", c.id)}>×</button>
                 </span>
               )}
             </div>
@@ -154,7 +155,7 @@ export function ClientTree({ tree, total, selected, onSelect, isAdmin }: Props) 
                     <span className="tree-actions">
                       <button title={t("Felder")} onClick={() => setFieldsFor({ model: "site", id: s.id, name: s.name })}>⊞</button>
                       <button title={t("Umbenennen")} onClick={() => renameSite.mutate({ id: s.id, cur: s.name })}>✎</button>
-                      <button title={t("Löschen")} onClick={() => confirm(t("Standort „{name}“ löschen?", { name: s.name })) && deleteOrg("sites", s.id)}>×</button>
+                      <button title={t("Löschen")} onClick={async () => await ask(t("Standort „{name}“ löschen?", { name: s.name })) && deleteOrg("sites", s.id)}>×</button>
                     </span>
                   )}
                 </div>

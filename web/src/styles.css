@@ -650,3 +650,9 @@ a.btn { text-align: center; text-decoration: none; font-size: 13.333px; display:
 .bulk-picker-row:hover { background: var(--surface-2); }
 .bulk-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
 .bulk-dot.on { background: var(--green); }
+
+/* ---- Rückfrage-Dialog (ersetzt window.confirm/prompt/alert, siehe dialogs.tsx) ---- */
+.dialog-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); display: grid; place-items: center; z-index: 200; padding: 20px; }
+.dialog-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 24px 60px rgba(0, 0, 0, .35); width: min(460px, 100%); padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+.dialog-msg { margin: 0; white-space: pre-wrap; line-height: 1.45; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }

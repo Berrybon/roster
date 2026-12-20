@@ -4,6 +4,7 @@ import { api } from "../api";
 import { useI18n } from "../i18n";
 import type { Group } from "../types";
 import { useAuth } from "../auth";
+import { ask } from "../dialogs";
 
 interface Cond { field: string; op: string; value: string; }
 interface Rule { match: "all" | "any"; conditions: Cond[]; }
@@ -160,7 +161,7 @@ export function Groups() {
                 </button>
               )}
               {isAdmin && (
-                <button className="btn ghost sm" onClick={() => confirm(t("Tag „{name}“ löschen?", { name: g.name })) && remove.mutate(g.id)}>
+                <button className="btn ghost sm" onClick={async () => await ask(t("Tag „{name}“ löschen?", { name: g.name })) && remove.mutate(g.id)}>
                   {t("Löschen")}
                 </button>
               )}

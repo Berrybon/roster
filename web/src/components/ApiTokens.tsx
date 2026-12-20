@@ -5,6 +5,7 @@ import { useI18n } from "../i18n";
 import { useAuth } from "../auth";
 import { CopyText } from "./CopyText";
 import { relTime } from "./StatusBadge";
+import { ask } from "../dialogs";
 
 interface UserAPIToken { id: string; label: string; token?: string; created_at: string; last_used_at?: string; expires_at?: string; revoked: boolean }
 
@@ -65,7 +66,7 @@ export function ApiTokens() {
                 <td className="muted">{new Date(x.created_at).toLocaleDateString()}</td>
                 <td className="muted">{x.last_used_at ? relTime(x.last_used_at) : t("nie")}</td>
                 <td className="muted">{x.expires_at ? new Date(x.expires_at).toLocaleDateString() : "—"}</td>
-                <td><button className="btn ghost sm danger" disabled={revoke.isPending} onClick={() => { if (confirm(t("Token „{l}“ widerrufen?", { l: x.label }))) revoke.mutate(x.id); }}>{t("Widerrufen")}</button></td>
+                <td><button className="btn ghost sm danger" disabled={revoke.isPending} onClick={async () => { if (await ask(t("Token „{l}“ widerrufen?", { l: x.label }))) revoke.mutate(x.id); }}>{t("Widerrufen")}</button></td>
               </tr>
             ))}
           </tbody>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../api";
 import { useI18n } from "../i18n";
+import { ask } from "../dialogs";
 
 // Sicherung von Roster selbst: täglich automatisch, auf Knopfdruck, als Download.
 
@@ -91,7 +92,7 @@ export function SelfBackupSettings() {
                 <td><a href={`/api/v1/system/backups/${f.name}`}>{f.name}</a></td>
                 <td className="muted">{fmtSize(f.size)}</td>
                 <td className="muted">{new Date(f.created).toLocaleString()}</td>
-                <td><button className="btn ghost sm" onClick={() => confirm(t("Sicherung „{name}“ löschen?", { name: f.name })) && del.mutate(f.name)}>{t("Löschen")}</button></td>
+                <td><button className="btn ghost sm" onClick={async () => await ask(t("Sicherung „{name}“ löschen?", { name: f.name })) && del.mutate(f.name)}>{t("Löschen")}</button></td>
               </tr>
             ))}
           </tbody>

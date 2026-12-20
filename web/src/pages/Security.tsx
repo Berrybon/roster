@@ -11,6 +11,7 @@ import { FleetContainers } from "../components/FleetContainers";
 import type { AuthEvent, ClientTree, Device, FIMEvent, IPBlock, SecurityIncident, SecuritySummary, IncidentKindInfo, ThreatStatus } from "../types";
 import { BlockDurationSelect, IncidentActions, durationLabel } from "../components/IncidentActions";
 import { CountryChips, Flag, countryFlag, countryName } from "../components/Country";
+import { ask } from "../dialogs";
 
 // Security ist die flottenweite Sicherheitsseite (Wazuh-Stil): Datei-Integrität,
 // später Vorfälle, Anmeldungen, Compliance und Sperren.
@@ -204,7 +205,7 @@ function IncidentsTab() {
             <span className="muted small">{t("{n} ausgewählt", { n: sel.size })}</span>
             <BlockDurationSelect value={bulkMin} onChange={setBulkMin} />
             <label className="chip" title={t("Zusätzlich auf allen Geräten sperren, deren Richtlinie Anmeldungen überwacht oder Log-Quellen liest")}><input type="checkbox" checked={bulkFleet} onChange={(e) => setBulkFleet(e.target.checked)} /> {t("auf allen überwachten Geräten")}</label>
-            <button className="btn sm" disabled={sel.size === 0 || bulkBlock.isPending} onClick={() => { if (confirm(t("Quell-IPs von {n} Vorfällen sperren ({d}) und die Vorfälle bestätigen?", { n: sel.size, d: durationLabel(bulkMin, t) }))) { setBulkMsg(""); bulkBlock.mutate(); } }}>🚫 {t("Ausgewählte IPs sperren")}</button>
+            <button className="btn sm" disabled={sel.size === 0 || bulkBlock.isPending} onClick={async () => { if (await ask(t("Quell-IPs von {n} Vorfällen sperren ({d}) und die Vorfälle bestätigen?", { n: sel.size, d: durationLabel(bulkMin, t) }))) { setBulkMsg(""); bulkBlock.mutate(); } }}>🚫 {t("Ausgewählte IPs sperren")}</button>
             {bulkMsg && <span className="muted small">{bulkMsg}</span>}
           </div>
         )}

@@ -3,6 +3,7 @@ import { api } from "../api";
 import type { Command } from "../types";
 import { useI18n, gt } from "../i18n";
 import { cmdFinished } from "../pollCmd";
+import { ask } from "../dialogs";
 
 interface ServiceInfo { name: string; display?: string; running: boolean; start_type?: string; }
 interface ProcInfo { pid: number; name: string; user?: string; mem_bytes: number; }
@@ -71,7 +72,7 @@ export function ServicesProcesses({ deviceId, isAdmin }: { deviceId: string; isA
     } catch (e) { setError((e as Error).message); } finally { setBusy(""); }
   };
   const kill = async (pid: number) => {
-    if (!confirm(t("Prozess {pid} beenden?", { pid }))) return;
+    if (!await ask(t("Prozess {pid} beenden?", { pid }))) return;
     setBusy("kill" + pid);
     try {
       await runCmd(`/devices/${deviceId}/process-kill`, { pid });

@@ -6,6 +6,10 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Behoben
+
+- **Knöpfe ohne Wirkung (Löschen, Neustart, Updates installieren, Clients/Standorte anlegen oder löschen …)**: Rückfragen liefen über die Browser-Dialoge `confirm`/`prompt`/`alert`. Hat man im Browser einmal „Weitere Dialoge verhindern“ angehakt, beantwortet er sie stumm mit „Abbrechen“, und der Knopf tat scheinbar nichts. Alle Rückfragen, Eingaben und Hinweise erscheinen jetzt als eigener Dialog in Roster (Enter = OK, Escape = Abbrechen).
+
 ## [0.38.0] - 2026-12-14
 
 ### Neu

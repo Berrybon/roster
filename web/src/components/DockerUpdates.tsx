@@ -5,6 +5,7 @@ import { api } from "../api";
 import { useI18n } from "../i18n";
 import { useAuth } from "../auth";
 import { AutoSettings, type AppUpdateSettings } from "./AppUpdates";
+import { ask } from "../dialogs";
 
 interface DockerUpdateTarget { device_id: string; hostname: string; container_id: string; name: string; image: string; compose?: string; state: string }
 
@@ -59,7 +60,7 @@ export function DockerUpdatesTab() {
           {canOperate && (
             <div className="inline-form" style={{ marginBottom: 8 }}>
               <button className="btn sm" disabled={run.isPending || sel.size === 0} onClick={runSelected}>{t("Ausgewählte aktualisieren ({n})", { n: sel.size })}</button>
-              <button className="btn ghost sm" disabled={run.isPending} onClick={() => { if (window.confirm(t("Alle {n} Container mit Image-Update aktualisieren? Sie werden dabei neu gestartet.", { n: list.length }))) { setMsg(""); run.mutate({ all: true }); } }}>{t("Alle aktualisieren")}</button>
+              <button className="btn ghost sm" disabled={run.isPending} onClick={async () => { if (await ask(t("Alle {n} Container mit Image-Update aktualisieren? Sie werden dabei neu gestartet.", { n: list.length }))) { setMsg(""); run.mutate({ all: true }); } }}>{t("Alle aktualisieren")}</button>
             </div>
           )}
           <table className="table">

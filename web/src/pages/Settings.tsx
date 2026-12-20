@@ -10,6 +10,7 @@ import { useAuth } from "../auth";
 import { ExternalAuthSettings } from "../components/ExternalAuthSettings";
 import { SelfBackupSettings } from "../components/SelfBackupSettings";
 import type { AlertChannel, AlertProvider, AlertsResponse, AuditEntry, ChannelScope, ClientTree, CustomField, CustomFieldType, CustomRole, DeployPackage, Device, EnrollmentToken, GeneralSettings, MaintenanceWindow, ProxmoxGuest, ProxmoxHost, ReportSchedule, User, SecuritySettings, IncidentKindInfo, ThreatStatus } from "../types";
+import { ask, notify } from "../dialogs";
 
 // SettingsArea sind die Bereiche der (nach Themen gegliederten) Einstellungen.
 export type SettingsArea = "general" | "users" | "notify" | "devices" | "downloads" | "security" | "secmon";
@@ -420,7 +421,7 @@ function Proxmox() {
             <span className="link-strong">{h.name || h.base_url}</span>
             <span className="muted small">{h.base_url} · {h.token_id} · {h.verify_tls ? t("TLS geprüft") : t("TLS ungeprüft")}</span>
             <button className="btn ghost sm" onClick={() => setOpenHost(openHost === h.id ? null : h.id)}>{t("Gäste")}</button>
-            <button className="btn danger sm" onClick={() => confirm(t("Host löschen?")) && del.mutate(h.id)}>×</button>
+            <button className="btn danger sm" onClick={async () => await ask(t("Host löschen?")) && del.mutate(h.id)}>×</button>
           </div>
           {openHost === h.id && <ProxmoxGuests hostId={h.id} />}
         </div>
@@ -460,7 +461,7 @@ function ProxmoxGuests({ hostId }: { hostId: string }) {
           <span>{g.type === "lxc" ? "📦" : "🖥"} {g.vmid} {g.name}</span>
           <span className="muted small">{g.node} · {g.status}</span>
           <button className="btn ghost sm" disabled={reboot.isPending}
-            onClick={() => confirm(t("Diesen Gast rebooten?")) && reboot.mutate(g)}>{t("Reboot")}</button>
+            onClick={async () => await ask(t("Diesen Gast rebooten?")) && reboot.mutate(g)}>{t("Reboot")}</button>
         </div>
       ))}
       {(guests ?? []).length === 0 && <p className="muted small">{t("Keine Gäste gefunden.")}</p>}
@@ -536,7 +537,7 @@ function Roles() {
               <td className="muted">{r.user_count}</td>
               <td>
                 <button className="btn ghost sm" onClick={() => edit(r)}>{t("Bearbeiten")}</button>
-                <button className="btn ghost sm" onClick={() => confirm(t("Rolle „{name}“ löschen? Zugeordnete Benutzer fallen auf ihre Grundrolle zurück.", { name: r.name })) && del.mutate(r.id)}>{t("Löschen")}</button>
+                <button className="btn ghost sm" onClick={async () => await ask(t("Rolle „{name}“ löschen? Zugeordnete Benutzer fallen auf ihre Grundrolle zurück.", { name: r.name })) && del.mutate(r.id)}>{t("Löschen")}</button>
               </td>
             </tr>
           ))}
@@ -1277,7 +1278,7 @@ function Users() {
   const del = useMutation({
     mutationFn: (id: string) => api.del(`/users/${id}`),
     onSuccess: invalidate,
-    onError: (e) => alert((e as Error).message),
+    onError: (e) => notify((e as Error).message),
   });
   const [scopeUser, setScopeUser] = useState<User | null>(null);
 
@@ -1327,13 +1328,13 @@ function Users() {
                 )}
                 {u.totp_enabled && (
                   <button className="btn ghost sm" disabled={reset2fa.isPending}
-                    onClick={() => confirm(t("2FA für „{name}“ zurücksetzen? Der Nutzer muss es beim nächsten Login neu einrichten.", { name: u.username })) && reset2fa.mutate(u.id)}>
+                    onClick={async () => await ask(t("2FA für „{name}“ zurücksetzen? Der Nutzer muss es beim nächsten Login neu einrichten.", { name: u.username })) && reset2fa.mutate(u.id)}>
                     {t("2FA zurücksetzen")}
                   </button>
                 )}
                 {u.id !== me?.id && (
                   <button className="btn ghost sm" disabled={del.isPending}
-                    onClick={() => confirm(t("Benutzer „{name}“ wirklich löschen?", { name: u.username })) && del.mutate(u.id)}>
+                    onClick={async () => await ask(t("Benutzer „{name}“ wirklich löschen?", { name: u.username })) && del.mutate(u.id)}>
                     {t("Löschen")}
                   </button>
                 )}

@@ -33,6 +33,7 @@ import { UnmanagedDevicePanel } from "./UnmanagedDevicePanel";
 import { useAuth } from "../auth";
 import { useI18n } from "../i18n";
 import { DeviceAppUpdates } from "./AppUpdates";
+import { ask, notify } from "../dialogs";
 
 type Tab = "summary" | "live" | "checks" | "tasks" | "backups" | "history" | "storage" | "system" | "security" | "vulns" | "fim" | "incidents" | "authlog" | "compliance" | "events" | "files" | "software" | "updates" | "network" | "docker" | "proxmox" | "run" | "terminal" | "remote" | "fields";
 
@@ -112,7 +113,7 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
   const externalScan = useMutation({
     mutationFn: () => api.post<{ reachable: number; tested: number; public_ip: string }>(`/devices/${id}/external-scan`),
     onSuccess: invalidate,
-    onError: (e) => alert((e as Error).message),
+    onError: (e) => notify((e as Error).message),
   });
   const saveNotes = useMutation({
     mutationFn: (v: string) => api.put(`/devices/${id}/notes`, { notes: v }),
@@ -129,8 +130,8 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
   });
   const wake = useMutation({
     mutationFn: () => api.post<{ mac: string; via: string[] }>(`/devices/${id}/wake`),
-    onSuccess: (d) => alert(t("Aufweck-Signal (Wake-on-LAN) an {mac} gesendet.", { mac: d.mac }) + " (" + (d.via || []).join(", ") + ")"),
-    onError: (e) => alert((e as Error).message),
+    onSuccess: (d) => notify(t("Aufweck-Signal (Wake-on-LAN) an {mac} gesendet.", { mac: d.mac }) + " (" + (d.via || []).join(", ") + ")"),
+    onError: (e) => notify((e as Error).message),
   });
   const setGroups = useMutation({ mutationFn: (g: string[]) => api.put(`/devices/${id}/groups`, { group_ids: g }), onSuccess: invalidate });
   const setSite = useMutation({
@@ -247,12 +248,12 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
           )}
           {canOperate && (
             <button className="btn ghost sm" disabled={reboot.isPending}
-              onClick={() => confirm(t("„{host}\" jetzt neu starten?", { host: device.hostname })) && reboot.mutate()}>
+              onClick={async () => await ask(t("„{host}\" jetzt neu starten?", { host: device.hostname })) && reboot.mutate()}>
               {t("Neustart")}
             </button>
           )}
           {isAdmin && !device.revoked && <button className="btn ghost sm" onClick={() => revoke.mutate()}>{t("Token widerrufen")}</button>}
-          {isAdmin && <button className="btn danger sm" onClick={() => confirm(t("Gerät wirklich löschen?")) && remove.mutate()}>{t("Löschen")}</button>}
+          {isAdmin && <button className="btn danger sm" onClick={async () => await ask(t("Gerät wirklich löschen?")) && remove.mutate()}>{t("Löschen")}</button>}
         </div>
       </div>
 
@@ -680,17 +681,17 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
                         <label className="chip" title={t("Ubuntu Phased Updates werden bis zur Ausrollquote zurückgestellt. Mit dieser Option installiert apt sie sofort (APT::Get::Always-Include-Phased-Updates).")}><input type="checkbox" checked={phased} onChange={(e) => setPhased(e.target.checked)} /> ⏳ {t("Phased Updates sofort installieren")}</label>
                       )}
                       <button className="btn ghost sm" disabled={installUpdates.isPending}
-                        onClick={() => confirm(t("Nur die genehmigten Patches installieren?")) && installUpdates.mutate({ approved: true, apt_mode: aptMode })}>
+                        onClick={async () => await ask(t("Nur die genehmigten Patches installieren?")) && installUpdates.mutate({ approved: true, apt_mode: aptMode })}>
                         {t("Genehmigte installieren")}
                       </button>
                       {(device.security_updates_count ?? 0) > 0 && (
                         <button className="btn ghost sm" disabled={installUpdates.isPending}
-                          onClick={() => confirm(t("Nur die Sicherheits-Updates installieren?")) && installUpdates.mutate({ approved: false, security_only: true, apt_mode: aptMode })}>
+                          onClick={async () => await ask(t("Nur die Sicherheits-Updates installieren?")) && installUpdates.mutate({ approved: false, security_only: true, apt_mode: aptMode })}>
                           🛡 {t("Sicherheits-Updates installieren")}
                         </button>
                       )}
                       <button className="btn primary sm" disabled={installUpdates.isPending}
-                        onClick={() => confirm(t("ALLE ausstehenden Updates installieren? Kann lange dauern und ggf. einen Neustart erfordern.")) && installUpdates.mutate({ approved: false, apt_mode: aptMode })}>
+                        onClick={async () => await ask(t("ALLE ausstehenden Updates installieren? Kann lange dauern und ggf. einen Neustart erfordern.")) && installUpdates.mutate({ approved: false, apt_mode: aptMode })}>
                         {t("Alle installieren")}
                       </button>
                     </>
