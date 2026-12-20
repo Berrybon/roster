@@ -19,6 +19,9 @@ on:
     tags:
       - 'ios-v*'
 
+permissions:
+  contents: read
+
 jobs:
   testflight:
     runs-on: macos-latest
