@@ -23,15 +23,19 @@ try {
   $r = $s.CreateUpdateSearcher().Search('IsInstalled=0 and IsHidden=0')
   if ($r.Updates.Count -eq 0) { Write-Output 'Keine ausstehenden Updates'; exit 0 }
   $coll = New-Object -ComObject Microsoft.Update.UpdateColl
+  $skipped = 0
   foreach ($u in $r.Updates) {
-    if ($approved -and ($approved.Count -gt 0) -and ($approved -notcontains $u.Title)) { continue }
+    $explicit = $approved -and ($approved.Count -gt 0) -and ($approved -contains $u.Title)
+    if ($approved -and ($approved.Count -gt 0) -and -not $explicit) { continue }
+    $cats = @($u.Categories | ForEach-Object { $_.Name })
+    if (-not $explicit -and (($cats -contains 'Drivers') -or ($cats -contains 'Upgrades') -or $u.BrowseOnly)) { $skipped++; continue }
     if (-not $u.EulaAccepted) { try { $u.AcceptEula() } catch {} }; [void]$coll.Add($u)
   }
-  if ($coll.Count -eq 0) { Write-Output 'Keine genehmigten Updates'; exit 0 }
+  if ($coll.Count -eq 0) { Write-Output ("Keine installierbaren Updates (übersprungen: " + $skipped + " Treiber/Feature-Upgrades/optionale)"); exit 0 }
   $dl = $s.CreateUpdateDownloader(); $dl.Updates = $coll; [void]$dl.Download()
   $inst = $s.CreateUpdateInstaller(); $inst.Updates = $coll
   $res = $inst.Install()
-  Write-Output ("Installiert: " + $coll.Count + ", Ergebnis-Code: " + $res.ResultCode + ", Reboot erforderlich: " + $res.RebootRequired)
+  Write-Output ("Installiert: " + $coll.Count + ", übersprungen: " + $skipped + ", Ergebnis-Code: " + $res.ResultCode + ", Reboot erforderlich: " + $res.RebootRequired)
   if ($res.ResultCode -ne 2) { exit 1 }
 } catch { Write-Output $_.Exception.Message; exit 1 }`
 

@@ -34,10 +34,12 @@ func InstallUpdates(ctx context.Context, names []string, full, phased bool) (int
 	switch {
 	case have("pacman"):
 		if specific {
-			steps = [][]string{append([]string{"pacman", "-S", "--noconfirm", "--"}, names...)}
-		} else {
-			steps = [][]string{{"pacman", "-Syu", "--noconfirm"}}
+			// Arch unterstützt keine Teil-Upgrades (Arch Wiki „Partial upgrades are
+			// unsupported“): pacman -S <Paket> ohne vorherige Vollsynchronisation kann
+			// das System inkonsistent und pacman selbst unbrauchbar machen.
+			return 2, "Arch Linux unterstützt keine Teil-Upgrades (pacman -S <Paket>) – das kann pacman selbst unbrauchbar machen. Nur vollständige Aktualisierung (pacman -Syu) möglich."
 		}
+		steps = [][]string{{"pacman", "-Syu", "--noconfirm"}}
 	case have("apt-get"):
 		env = []string{"DEBIAN_FRONTEND=noninteractive"}
 		install := append([]string{"apt-get"}, aptOpt...)
@@ -48,7 +50,7 @@ func InstallUpdates(ctx context.Context, names []string, full, phased bool) (int
 			if full {
 				mode = "dist-upgrade"
 			}
-			install = append(install, "-y", mode)
+			install = append(install, "--with-new-pkgs", "-y", mode)
 		}
 		steps = [][]string{{"apt-get", "update"}, install}
 	case have("dnf"):
