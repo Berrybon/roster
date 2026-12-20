@@ -1394,12 +1394,16 @@ func (p *program) rootcheckLoop(ctx context.Context) {
 	run := func(force bool) {
 		p.mu.Lock()
 		on := p.policy != nil && p.policy.Security != nil && p.policy.Security.Rootcheck
+		var ignore []string
+		if on {
+			ignore = p.policy.Security.RootcheckIgnore
+		}
 		p.mu.Unlock()
 		if !on || (!force && time.Since(last) < 24*time.Hour) {
 			return
 		}
 		sctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
-		findings := rootcheck.Run(sctx)
+		findings := rootcheck.Run(sctx, ignore)
 		cancel()
 		last = time.Now()
 		p.log.Info("rootcheck", "befunde", len(findings))

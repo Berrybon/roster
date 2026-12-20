@@ -1,0 +1,1 @@
+RMM,remote,monitoring,inventory,server,terminal,SSH,sysadmin,IT,patch,wake-on-lan,proxmox

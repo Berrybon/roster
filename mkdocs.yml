@@ -71,6 +71,7 @@ plugins:
             REST API: REST-API
             Security: Sicherheit
             Changelog: Changelog
+            Privacy (iOS app): Datenschutz (iOS-App)
 
 markdown_extensions:
   - admonition
@@ -110,3 +111,4 @@ nav:
   - REST API: api.md
   - Security: security.md
   - Changelog: changelog.md
+  - Privacy (iOS app): privacy.md

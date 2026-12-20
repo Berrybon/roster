@@ -5,6 +5,7 @@ import { useI18n } from "../i18n";
 import { relTime } from "./StatusBadge";
 import type { BackupRun, Command, Device, Policy, PolicyBackup } from "../types";
 import { cmdFinished } from "../pollCmd";
+import { ask } from "../dialogs";
 
 // Lauf-Historie der Backups eines Geräts, plus „Jetzt starten" für die Einträge, die
 // auf dieses Gerät zutreffen. Läuft ein Backup gerade, zeigt die Zeile den Zwischenstand
@@ -77,8 +78,8 @@ export function BackupRuns({ device, canOperate }: { device: Device; canOperate?
     const h = setInterval(tick, 3000);
     return () => clearInterval(h);
   }, [prune, pruneCmd?.status]);
-  const startPrune = (b: PolicyBackup, dry: boolean) => {
-    if (!dry && !window.confirm(t("Alte Sicherungen von „{name}“ auf diesem Host jetzt löschen? Je Gast bleiben die letzten {n}.", { name: b.name, n: Number(b.config?.keep_last) }))) return;
+  const startPrune = async (b: PolicyBackup, dry: boolean) => {
+    if (!dry && !await ask(t("Alte Sicherungen von „{name}“ auf diesem Host jetzt löschen? Je Gast bleiben die letzten {n}.", { name: b.name, n: Number(b.config?.keep_last) }))) return;
     runPrune.mutate({ id: b.id, dry });
   };
 

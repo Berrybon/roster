@@ -477,6 +477,7 @@ export interface PolicySecurity {
   fim_whodata: boolean;   // Verursacher ermitteln (auditd / SACL+4663)
   state_monitor: boolean; // Systemzustand überwachen
   rootcheck: boolean;     // Rootkit-/Malware-Prüfung
+  rootcheck_ignore: string[]; // Glob-Muster gegen Fund-Namen (z. B. Interface-Namen), die ausgenommen werden
 }
 
 export interface PolicyFIMRule {
@@ -857,6 +858,7 @@ export interface Device {
   checks_total?: number;
   checks_failing?: number;
   failing_checks?: FailingCheck[]; // gerade fehlschlagende Checks (für Filter „Check fehlerhaft“)
+  group_ids?: string[]; // Tags (statisch + Smart), nur in der Geräteliste
   tasks_total?: number;
   tasks_failing?: number;
   vuln_count?: number;
@@ -1112,6 +1114,7 @@ export interface DashWidget {
   chart: DashChart;
   range: DashRange;       // nur für Verlauf
   width?: DashWidth;      // Spalten von 4 (Standard 2 = halbe Zeile)
+  limit?: number;         // Balken: höchstens so viele Einträge (Rest als „Andere“); leer = Standard
 }
 export type DashWidth = 1 | 2 | 3 | 4;
 
@@ -1181,7 +1184,7 @@ export interface FlowRun {
 export interface FlowRunSummary { id: string; flow_name: string; started_by?: string; created_at: string; devices: number; ok: number; failed: number; pending: number }
 
 /** Laufende Server-Version und neuestes GitHub-Release (GET /version). */
-export interface VersionInfo { version: string; latest?: string; latest_url?: string; outdated?: boolean; }
+export interface VersionInfo { version: string; latest?: string; latest_url?: string; outdated?: boolean; demo?: boolean; }
 
 export interface DevicePolicy {
   id: string;

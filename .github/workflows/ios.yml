@@ -31,10 +31,10 @@ jobs:
       - name: Xcode-Projekt generieren
         run: xcodegen generate
 
-      - name: Bauen (Simulator, ohne Signierung)
+      - name: Bauen inkl. UI-Tests (Simulator, ohne Signierung)
         run: |
           set -o pipefail
-          xcodebuild build \
+          xcodebuild build-for-testing \
             -project Roster.xcodeproj \
             -scheme Roster \
             -destination 'generic/platform=iOS Simulator' \

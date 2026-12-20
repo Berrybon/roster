@@ -1,0 +1,32 @@
+[Unit]
+Description=Roster Demo (öffentlich, simulierte Geräte)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pcinventory
+Group=pcinventory
+NoNewPrivileges=true
+ExecStart=/usr/local/bin/roster-demo-server run
+Restart=on-failure
+RestartSec=3
+WorkingDirectory=/var/lib/roster-demo
+EnvironmentFile=/etc/roster-demo.env
+Environment=ROSTER_ADDR=:8081
+Environment=ROSTER_DB=sqlite:///var/lib/roster-demo/demo.db
+Environment=ROSTER_DEMO=true
+Environment=ROSTER_BEHIND_PROXY=true
+Environment=ROSTER_SECURE_COOKIE=true
+Environment=ROSTER_REQUIRE_2FA=false
+Environment=ROSTER_UPDATE_CHECK=false
+Environment=ROSTER_CHECKIN_INTERVAL=60s
+Environment=ROSTER_EXTERNAL_URL=https://demo.roster-rmm.dev
+ProtectSystem=strict
+ReadWritePaths=/var/lib/roster-demo
+ProtectHome=true
+PrivateTmp=true
+MemoryMax=600M
+
+[Install]
+WantedBy=multi-user.target

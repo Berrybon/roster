@@ -1,0 +1,8 @@
+[Unit]
+Description=Roster Demo zurücksetzen (frische Datenbank, Simulator legt die Demo-Daten neu an)
+
+[Service]
+Type=oneshot
+ExecStart=/bin/systemctl stop roster-demo-sim.service roster-demo.service
+ExecStart=/bin/sh -c 'rm -f /var/lib/roster-demo/demo.db /var/lib/roster-demo/demo.db-wal /var/lib/roster-demo/demo.db-shm /var/lib/roster-demo/sim.json; rm -rf /var/lib/roster-demo/file-transfers /var/lib/roster-demo/backups'
+ExecStart=/bin/systemctl start roster-demo.service roster-demo-sim.service

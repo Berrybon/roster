@@ -4,6 +4,8 @@ import (
 	"math"
 	"strconv"
 	"strings"
+
+	gocvss40 "github.com/pandatix/go-cvss/40"
 )
 
 // Level ordnet einem CVSS-Basiswert die qualitative Stufe zu (CVSS v3 Rating-Skala).
@@ -37,12 +39,20 @@ func LevelFromWord(w string) string {
 	return ""
 }
 
-// ScoreFromVector berechnet den Basiswert aus einem CVSS-Vektor (v2, v3.0, v3.1).
-// CVSS v4 wird nicht gerechnet (Makrovektor-Tabelle) – dort kommt false zurück.
+// ScoreFromVector berechnet den Basiswert aus einem CVSS-Vektor (v2, v3.0, v3.1, v4.0).
+// v4.0 nutzt github.com/pandatix/go-cvss/40 (MIT) für die Makrovektor-Berechnung nach
+// FIRST-Spezifikation statt eines Eigenbaus der 176-Einträge-Lookup-Tabelle.
 func ScoreFromVector(vec string) (float64, bool) {
 	vec = strings.TrimSpace(vec)
 	if f, err := strconv.ParseFloat(vec, 64); err == nil && f >= 0 && f <= 10 {
 		return f, true
+	}
+	if strings.HasPrefix(strings.ToUpper(vec), "CVSS:4.") {
+		c, err := gocvss40.ParseVector(vec)
+		if err != nil {
+			return 0, false
+		}
+		return c.Score(), true
 	}
 	m := map[string]string{}
 	version := ""

@@ -16,13 +16,14 @@ func osUpdateList(ctx context.Context) ([]shared.UpdateItem, bool) {
 		`try { $s=New-Object -ComObject Microsoft.Update.Session; ` +
 		`$r=$s.CreateUpdateSearcher().Search('IsInstalled=0 and IsHidden=0'); ` +
 		`$r.Updates | ForEach-Object { [pscustomobject]@{Name=$_.Title; Severity=$_.MsrcSeverity; URL=$_.SupportUrl; ` +
-		`Cats=@($_.Categories | ForEach-Object { $_.Name }); KBs=@($_.KBArticleIDs)} } | ConvertTo-Json -Compress -Depth 3 } catch { exit 1 }`
+		`Cats=@($_.Categories | ForEach-Object { $_.Name }); KBs=@($_.KBArticleIDs); BrowseOnly=$_.BrowseOnly} } | ConvertTo-Json -Compress -Depth 3 } catch { exit 1 }`
 	type wu struct {
-		Name     string
-		Severity string
-		URL      string
-		Cats     []string
-		KBs      []string
+		Name       string
+		Severity   string
+		URL        string
+		Cats       []string
+		KBs        []string
+		BrowseOnly bool
 	}
 	items := psJSON[wu](ctx, script)
 	out := make([]shared.UpdateItem, 0, len(items))
@@ -39,7 +40,7 @@ func osUpdateList(ctx context.Context) ([]shared.UpdateItem, bool) {
 		if len(it.KBs) > 0 {
 			source = strings.TrimSpace(source + " KB" + strings.Join(it.KBs, ", KB"))
 		}
-		out = append(out, shared.UpdateItem{Name: it.Name, Severity: sev, URL: it.URL, Source: source, Security: security, Kind: kind})
+		out = append(out, shared.UpdateItem{Name: it.Name, Severity: sev, URL: it.URL, Source: source, Security: security, Kind: kind, Optional: it.BrowseOnly})
 	}
 	return out, true
 }

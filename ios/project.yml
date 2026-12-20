@@ -18,8 +18,13 @@ schemes:
     build:
       targets:
         Roster: all
+        RosterUITests: [test]
     run:
       config: Debug
+    test:
+      config: Debug
+      targets:
+        - RosterUITests
     archive:
       config: Release
 
@@ -52,3 +57,18 @@ targets:
         SWIFT_VERSION: "5.9"
         GENERATE_INFOPLIST_FILE: NO
         # Signing/Team hier oder in Xcode setzen (DEVELOPMENT_TEAM).
+
+  # UI-Test, der nur die App-Store-Screenshots erzeugt (Workflow ios-appstore.yml).
+  RosterUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - RosterUITests
+    dependencies:
+      - target: Roster
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.thomas-peterson.roster.uitests
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.9"

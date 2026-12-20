@@ -14,6 +14,7 @@ export function Login() {
   const [pending, setPending] = useState<string | null>(null); // gesetzt = 2. Faktor nötig
   const [code, setCode] = useState("");
   const [sso, setSso] = useState<string | null>(null); // Beschriftung des SSO-Knopfs
+  const [demo, setDemo] = useState<{ user: string; password: string } | null>(null); // öffentliche Demo-Instanz
 
   // Rücksprung vom SSO-Anbieter: Fehler oder ausstehender 2. Faktor stehen im Fragment
   // (taucht so in keinem Server-Log auf) und werden sofort aus der Adresse entfernt.
@@ -22,8 +23,15 @@ export function Login() {
     if (h.get("sso_error")) setError(h.get("sso_error")!);
     if (h.get("totp")) setPending(h.get("totp"));
     if (window.location.hash) history.replaceState(null, "", "/");
-    api.get<{ oidc?: { name: string } }>("/auth/providers")
-      .then((p) => setSso(p.oidc?.name ?? null))
+    api.get<{ oidc?: { name: string }; demo?: boolean; demo_user?: string; demo_password?: string }>("/auth/providers")
+      .then((p) => {
+        setSso(p.oidc?.name ?? null);
+        if (p.demo && p.demo_user) {
+          setDemo({ user: p.demo_user, password: p.demo_password ?? "" });
+          setUsername((u) => u || p.demo_user!);
+          setPassword((pw) => pw || (p.demo_password ?? ""));
+        }
+      })
       .catch(() => {});
   }, []);
 
@@ -82,6 +90,11 @@ export function Login() {
         <form className="login-card" onSubmit={submit}>
           <div className="login-top"><LangSwitch /><ThemeToggle /></div>
           <div className="brand login-brand"><span className="brand-mark">▣</span> Roster</div>
+          {demo && (
+            <div className="demo-login">
+              <strong>{t("Live-Demo")}</strong> – {t("Anmeldung mit {u} / {p}. Alle Geräte sind simuliert.", { u: demo.user, p: demo.password })}
+            </div>
+          )}
           <label>
             {t("Benutzername")}
             <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoFocus />

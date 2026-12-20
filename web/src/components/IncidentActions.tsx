@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../api";
 import { useI18n } from "../i18n";
 import type { SecurityIncident } from "../types";
+import { ask } from "../dialogs";
 
 const PROTECTED = ["root", "administrator", "system"];
 
@@ -28,11 +29,11 @@ export function IncidentActions({ incident }: { incident: SecurityIncident }) {
     <>
       {incident.source_ip && (
         <span style={{ display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap" }}>
-          <button className="btn ghost sm" disabled={block.isPending} title={t("Quell-IP auf dem Gerät sperren (Dauer rechts wählen; erneutes Sperren verlängert die bestehende Sperre)")} onClick={() => { if (confirm(t("IP {ip} auf {h} sperren ({d})?", { ip: incident.source_ip ?? "", h: incident.hostname ?? "", d: durationLabel(minutes, t) }))) block.mutate(); }}>🚫 IP</button>
+          <button className="btn ghost sm" disabled={block.isPending} title={t("Quell-IP auf dem Gerät sperren (Dauer rechts wählen; erneutes Sperren verlängert die bestehende Sperre)")} onClick={async () => { if (await ask(t("IP {ip} auf {h} sperren ({d})?", { ip: incident.source_ip ?? "", h: incident.hostname ?? "", d: durationLabel(minutes, t) }))) block.mutate(); }}>🚫 IP</button>
           <BlockDurationSelect value={minutes} onChange={setMinutes} />
         </span>
       )}
-      {canLock && <button className="btn ghost sm" disabled={lock.isPending} title={t("Lokales Konto sperren")} onClick={() => { if (confirm(t("Konto {u} auf {h} sperren?", { u: incident.username ?? "", h: incident.hostname ?? "" }))) lock.mutate(); }}>🔒 {incident.username}</button>}
+      {canLock && <button className="btn ghost sm" disabled={lock.isPending} title={t("Lokales Konto sperren")} onClick={async () => { if (await ask(t("Konto {u} auf {h} sperren?", { u: incident.username ?? "", h: incident.hostname ?? "" }))) lock.mutate(); }}>🔒 {incident.username}</button>}
       {msg && <span className="muted small"> {msg}</span>}
     </>
   );

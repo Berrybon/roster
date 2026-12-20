@@ -132,4 +132,7 @@ func TestClassifyWindowsUpdate(t *testing.T) {
 	if sec, _ := classifyWindowsUpdate([]string{"Updates"}, "Moderate"); !sec {
 		t.Errorf("msrc severity muss als security zählen")
 	}
+	if _, kind := classifyWindowsUpdate([]string{"Upgrades"}, ""); kind != "upgrade" {
+		t.Error("kind=upgrade erwartet")
+	}
 }

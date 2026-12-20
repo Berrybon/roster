@@ -176,6 +176,10 @@ type SecuritySpec struct {
 	StateMonitor bool `json:"state_monitor,omitempty"`
 	// Rootcheck: tägliche Rootkit-Prüfung und Malware-Scan FIM-geänderter Dateien.
 	Rootcheck bool `json:"rootcheck,omitempty"`
+	// RootcheckIgnore sind Glob-Muster gegen den Fund-Namen (z. B. Interface-Namen), die
+	// der Agent von den Rootkit-Funden ausnimmt (bekannte Fehlalarme wie Bridge-Interfaces
+	// im Promiscuous-Modus).
+	RootcheckIgnore []string `json:"rootcheck_ignore,omitempty"`
 }
 
 // LogSource ist ein zusätzliches Protokoll für die Angriffserkennung.
@@ -312,6 +316,16 @@ type Inventory struct {
 	OSBuild         string `json:"os_build,omitempty"`         // Windows: „23H2 (22631.4169)“, macOS: Build
 	OSCodename      string `json:"os_codename,omitempty"`      // Linux VERSION_CODENAME, Windows DisplayVersion
 	OSEdition       string `json:"os_edition,omitempty"`       // Windows: Pro/Enterprise/Server …
+
+	// Rohe /etc/os-release-Felder (Linux) für eine saubere Derivat-Erkennung, ohne für
+	// jede Distribution eine eigene Tabelle zu brauchen (Pop!_OS, Zorin, elementary,
+	// Raspbian, LMDE, …). OSID = ID, OSIDLike = ID_LIKE, OSVersionID = VERSION_ID,
+	// OSBaseCodename = UBUNTU_CODENAME bzw. DEBIAN_CODENAME (nicht VERSION_CODENAME,
+	// das bei Derivaten den eigenen statt den Basis-Codenamen nennt).
+	OSID           string `json:"os_id,omitempty"`
+	OSIDLike       string `json:"os_id_like,omitempty"`
+	OSVersionID    string `json:"os_version_id,omitempty"`
+	OSBaseCodename string `json:"os_base_codename,omitempty"`
 
 	CollectedAt time.Time `json:"collected_at"`
 }
@@ -550,8 +564,11 @@ type UpdateItem struct {
 	Security bool `json:"security,omitempty"`
 	// Phased: Ubuntu stellt das Update per Phasing zurück (apt installiert es noch nicht).
 	Phased bool `json:"phased,omitempty"`
-	// Kind unterscheidet unter Windows: "" (OS/Software) | driver | definition.
+	// Kind unterscheidet unter Windows: "" (OS/Software) | driver | definition | upgrade.
 	Kind string `json:"kind,omitempty"`
+	// Optional: Windows liefert das Update nur bei expliziter Auswahl (BrowseOnly),
+	// nicht bei "alle installieren".
+	Optional bool `json:"optional,omitempty"`
 }
 
 // SoftwarePackage ist ein installiertes Programm/Paket.

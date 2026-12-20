@@ -5,6 +5,7 @@ import { api } from "../api";
 import { useI18n } from "../i18n";
 import { useAuth } from "../auth";
 import { relTime } from "./StatusBadge";
+import { ask } from "../dialogs";
 
 export interface SoftwareLicense {
   id: string; name: string; pattern: string; exclude: string; seats: number;
@@ -73,7 +74,7 @@ export function LicensesTab() {
                     <td style={{ whiteSpace: "nowrap" }} onClick={(e) => e.stopPropagation()}>
                       {canEdit && <>
                         <button className="btn ghost sm" onClick={() => setEdit(l)}>{t("Bearbeiten")}</button>{" "}
-                        <button className="btn ghost sm danger" disabled={del.isPending} onClick={() => { if (confirm(t("Lizenz „{n}“ löschen?", { n: l.name }))) del.mutate(l.id); }}>{t("Löschen")}</button>
+                        <button className="btn ghost sm danger" disabled={del.isPending} onClick={async () => { if (await ask(t("Lizenz „{n}“ löschen?", { n: l.name }))) del.mutate(l.id); }}>{t("Löschen")}</button>
                       </>}
                     </td>
                   </tr>

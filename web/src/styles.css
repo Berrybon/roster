@@ -353,6 +353,7 @@ a.btn { text-align: center; text-decoration: none; font-size: 13.333px; display:
 .panel-body .card:last-child { margin-bottom: 0; }
 .tree-row { display: flex; align-items: center; gap: 4px; border: none; background: none; color: var(--text); width: 100%; text-align: left; padding: 0; border-radius: 7px; font-size: 13.5px; }
 .tree-row:hover { background: var(--surface-2); }
+.tree-heading { margin: 14px 8px 4px; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
 .tree-row.sel { background: color-mix(in srgb, var(--accent) 20%, transparent); }
 .tree-row.sel .tree-label { color: var(--accent-hover); font-weight: 600; }
 .tree-row .tree-main, .tree-row.root { display: flex; align-items: center; gap: 8px; flex: 1; background: none; border: none; color: inherit; cursor: pointer; padding: 7px 8px; text-align: left; border-radius: 7px; min-width: 0; }
@@ -558,6 +559,11 @@ a.btn { text-align: center; text-decoration: none; font-size: 13.333px; display:
 .dash-widget-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .dash-widget-head .spacer, .dash-widgets-head .spacer { flex: 1; }
 .dash-widget-head h2 { margin: 0; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Listen-Kacheln (Status-Wechsel): füllen die Höhe, die die Zeile hergibt, statt
+   eine feste Höhe mittig zu zeigen; allein in der Zeile mindestens 300 px. */
+.dash-widget-body.fill { justify-content: flex-start; position: relative; min-height: 300px; }
+.dash-widget-body.fill > .scroll-list { position: absolute; inset: 0; max-height: none; }
+.dash-widget-body.fill > .viz-empty { margin: auto; }
 .dash-widget-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .viz-wrap { position: relative; width: 100%; }
 .viz-svg { width: 100%; display: block; }
@@ -650,3 +656,14 @@ a.btn { text-align: center; text-decoration: none; font-size: 13.333px; display:
 .bulk-picker-row:hover { background: var(--surface-2); }
 .bulk-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
 .bulk-dot.on { background: var(--green); }
+
+/* ---- Rückfrage-Dialog (ersetzt window.confirm/prompt/alert, siehe dialogs.tsx) ---- */
+.dialog-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); display: grid; place-items: center; z-index: 200; padding: 20px; }
+.dialog-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 24px 60px rgba(0, 0, 0, .35); width: min(460px, 100%); padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+.dialog-msg { margin: 0; white-space: pre-wrap; line-height: 1.45; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* ---- Demo-Instanz (ROSTER_DEMO) ---- */
+.demo-banner { background: color-mix(in srgb, var(--accent, #6366f1) 14%, var(--surface)); border-bottom: 1px solid var(--border); padding: 7px 32px; font-size: 13px; }
+.demo-banner a { margin-left: 4px; }
+.demo-login { background: color-mix(in srgb, var(--accent, #6366f1) 12%, transparent); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; font-size: 13px; line-height: 1.4; }

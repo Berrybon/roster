@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -48,6 +49,43 @@ func Ecosystem(os, osVersion string) string {
 		}
 		return true
 	}
+	// ubuntuEco baut die OSV-Kennung inkl. LTS-Zusatz. LTS-Releases (gerades Jahr,
+	// Monat 04) führt OSV als „Ubuntu:JJ.04:LTS“, nicht als „Ubuntu:JJ.04“ – ohne den
+	// Zusatz träfe die Abfrage zusätzlich spätere, andere Releases mit gleichem Präfix
+	// (im Gegentest gegen OSV.dev: 353 statt 278 Treffer für die eigene Mint-Flotte).
+	ubuntuEco := func(majorStr, minorStr string) string {
+		eco := "Ubuntu:" + majorStr + "." + minorStr
+		if year, err := strconv.Atoi(majorStr); err == nil && year%2 == 0 && minorStr == "04" {
+			eco += ":LTS"
+		}
+		return eco
+	}
+
+	// mintBase ordnet Linux Mint (Ubuntu-Basis, Hauptversion 19–22) und LMDE (Debian-
+	// Basis, Hauptversion 6–7) dem zugrunde liegenden Ökosystem zu. Beide Editionen
+	// live verifiziert (2026-12-17): Mint 22.3 meldet os="linuxmint", os_version="22.3";
+	// LMDE 7 „Gigi“ (Wegwerf-VM aus offizieller ISO) meldet ID=linuxmint, VERSION_ID="7",
+	// ID_LIKE=debian, DEBIAN_CODENAME=trixie – also exakt dasselbe os="linuxmint" wie
+	// reguläres Mint, nur mit nackter Hauptversion als os_version.
+	mintBase := func(v string) string {
+		major, _, _ := strings.Cut(v, ".")
+		switch major {
+		case "22":
+			return ubuntuEco("24", "04")
+		case "21":
+			return ubuntuEco("22", "04")
+		case "20":
+			return ubuntuEco("20", "04")
+		case "19":
+			return ubuntuEco("18", "04")
+		case "7": // LMDE 7 „Gigi“ – verifiziert 2026-12-17
+			return "Debian:13"
+		case "6": // LMDE 6 „Faye“ – Debian-Basis laut offiziellen Release Notes, os-release-Format noch nicht selbst geprüft, aber identisches Schema wie LMDE 7 anzunehmen
+			return "Debian:12"
+		}
+		return ""
+	}
+
 	switch {
 	case strings.Contains(s, "debian"), strings.Contains(s, "proxmox"):
 		if major, _, _ := strings.Cut(ver, "."); numeric(major) {
@@ -56,13 +94,78 @@ func Ecosystem(os, osVersion string) string {
 		return "Debian"
 	case strings.Contains(s, "ubuntu"):
 		if parts := strings.SplitN(ver, ".", 3); len(parts) >= 2 && numeric(parts[0]) && numeric(parts[1]) {
-			return "Ubuntu:" + parts[0] + "." + parts[1]
+			return ubuntuEco(parts[0], parts[1])
 		}
-		return "Ubuntu"
+		return "" // unversioniert: sonst dieselbe Alle-Ökosysteme-Falle wie bei Mint
+	case strings.Contains(s, "linuxmint"), strings.Contains(s, "linux mint"):
+		return mintBase(ver)
 	case strings.Contains(s, "alpine"):
 		return "Alpine"
-	case strings.Contains(s, "rocky"), strings.Contains(s, "alma"), strings.Contains(s, "red hat"), strings.Contains(s, "rhel"), strings.Contains(s, "centos"):
-		return "Rocky Linux"
+	case strings.Contains(s, "rocky"):
+		if major, _, _ := strings.Cut(ver, "."); numeric(major) {
+			return "Rocky Linux:" + major
+		}
+		return ""
+	case strings.Contains(s, "alma"):
+		if major, _, _ := strings.Cut(ver, "."); numeric(major) {
+			return "AlmaLinux:" + major
+		}
+		return ""
+	case strings.Contains(s, "red hat"), strings.Contains(s, "rhel"), strings.Contains(s, "centos"):
+		return "" // OSV-Kennung für RHEL/CentOS noch zu klären, lieber nicht raten
+	}
+	return ""
+}
+
+// baseCodenameEcosystem ordnet den Codenamen der Basis-Distribution (UBUNTU_CODENAME/
+// DEBIAN_CODENAME aus /etc/os-release) einem OSV-Ökosystem zu – unabhängig vom eigenen
+// Distributionsnamen. Deckt damit jedes Ubuntu-/Debian-Derivat ab, auch ohne eigene
+// Zeile in Ecosystem() (Pop!_OS, Zorin, elementary, Raspbian, …).
+func baseCodenameEcosystem(codename string) string {
+	switch strings.ToLower(strings.TrimSpace(codename)) {
+	case "noble":
+		return "Ubuntu:24.04:LTS"
+	case "jammy":
+		return "Ubuntu:22.04:LTS"
+	case "focal":
+		return "Ubuntu:20.04:LTS"
+	case "bionic":
+		return "Ubuntu:18.04:LTS"
+	case "oracular":
+		return "Ubuntu:24.10"
+	case "plucky":
+		return "Ubuntu:25.04"
+	case "questing":
+		return "Ubuntu:25.10"
+	case "trixie":
+		return "Debian:13"
+	case "bookworm":
+		return "Debian:12"
+	case "bullseye":
+		return "Debian:11"
+	}
+	return ""
+}
+
+// EcosystemForDevice bestimmt das OSV-Ökosystem eines Geräts: zuerst über die eigene
+// Distributions-ID (osID, osVersion — osID ersetzt os, wenn der Agent ihn meldet),
+// dann über den Legacy-Pfad (os, osVersion, für Agents vor Protokoll-Feld osID), und
+// nur wenn beides kein bekanntes Ökosystem ergibt, über ID_LIKE + Basis-Codename
+// (osBaseCodename) — damit sind Ubuntu-/Debian-Derivate ohne eigene Zeile in
+// Ecosystem() abgedeckt, ohne dass ein falsch geratener Codename ein bekanntes
+// Ökosystem überschreiben kann.
+func EcosystemForDevice(os, osVersion, osID, osIDLike, osBaseCodename string) string {
+	if osID != "" {
+		if eco := Ecosystem(osID, osVersion); eco != "" {
+			return eco
+		}
+	}
+	if eco := Ecosystem(os, osVersion); eco != "" {
+		return eco
+	}
+	idLike := strings.ToLower(osIDLike)
+	if strings.Contains(idLike, "ubuntu") || strings.Contains(idLike, "debian") {
+		return baseCodenameEcosystem(osBaseCodename)
 	}
 	return ""
 }
@@ -160,7 +263,8 @@ type Scanner struct {
 // teilen sich den Cache).
 var Default = &Scanner{}
 
-// Scan fragt OSV.dev ab und liefert die Treffer. ecosystem darf leer sein.
+// Scan fragt OSV.dev ab und liefert die Treffer. Bei leerem ecosystem keine Anfrage
+// (sonst Abgleich gegen alle Ökosysteme).
 func Scan(ctx context.Context, client *http.Client, sw []SW, ecosystem string) ([]Vuln, error) {
 	return Default.Scan(ctx, client, sw, ecosystem)
 }
@@ -183,6 +287,11 @@ func (sc *Scanner) remember(id string, d *osvDetail) {
 
 // Scan fragt OSV.dev ab und liefert die Treffer. ecosystem darf leer sein.
 func (sc *Scanner) Scan(ctx context.Context, client *http.Client, sw []SW, ecosystem string) ([]Vuln, error) {
+	if ecosystem == "" {
+		// Ohne Ökosystem würde OSV den Paketnamen gegen alle ~29 Ökosysteme abgleichen
+		// (tausende Fehltreffer mit "Behoben in"-Versionen aus fremden Distributionen).
+		return nil, nil
+	}
 	if len(sw) > maxSW {
 		sw = sw[:maxSW]
 	}
@@ -339,12 +448,23 @@ func (d *osvDetail) severity() string {
 		}
 	}
 	best := 0.0
+	sawUncomputable := false
 	for _, sv := range d.Severity {
-		if score, ok := ScoreFromVector(sv.Score); ok && score > best {
-			best = score
+		if score, ok := ScoreFromVector(sv.Score); ok {
+			if score > best {
+				best = score
+			}
+		} else {
+			sawUncomputable = true // z. B. CVSS:4.0/… – ScoreFromVector rechnet nur v2/v3
 		}
 	}
-	return Level(best)
+	if lvl := Level(best); lvl != "" {
+		return lvl
+	}
+	if sawUncomputable {
+		return "UNRATED"
+	}
+	return ""
 }
 
 // fixedFor liefert die behobene Version für das Paket. Bei versioniertem Ökosystem

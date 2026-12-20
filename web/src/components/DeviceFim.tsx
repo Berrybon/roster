@@ -4,6 +4,7 @@ import { api } from "../api";
 import { useI18n } from "../i18n";
 import { FimEventsTable } from "./FimEvents";
 import type { FIMEvent } from "../types";
+import { ask } from "../dialogs";
 
 // DeviceFim zeigt die Datei-Änderungen eines Geräts und erlaubt Neuprüfung/Baseline-Reset.
 export function DeviceFim({ deviceId, canOperate }: { deviceId: string; canOperate: boolean }) {
@@ -32,7 +33,7 @@ export function DeviceFim({ deviceId, canOperate }: { deviceId: string; canOpera
             <option value="90">{t("90 Tage")}</option>
           </select>
           {canOperate && <button className="btn ghost sm" disabled={rescan.isPending} onClick={() => { setMsg(""); rescan.mutate(); }}>↻ {t("Jetzt prüfen")}</button>}
-          {canOperate && <button className="btn ghost sm" disabled={reset.isPending} onClick={() => { if (confirm(t("Baseline neu setzen? Alle aktuellen Dateistände gelten danach als Soll."))) { setMsg(""); reset.mutate(); } }}>{t("Baseline neu setzen")}</button>}
+          {canOperate && <button className="btn ghost sm" disabled={reset.isPending} onClick={async () => { if (await ask(t("Baseline neu setzen? Alle aktuellen Dateistände gelten danach als Soll."))) { setMsg(""); reset.mutate(); } }}>{t("Baseline neu setzen")}</button>}
           {canOperate && <button className="btn ghost sm" disabled={rootcheck.isPending} onClick={() => { setMsg(""); rootcheck.mutate(); }} title={t("Versteckte Prozesse, ld.so.preload, versteckte Module, ausführbare Dateien in /tmp, bekannte Rootkit-Pfade (Linux)")}>🕵 {t("Rootkit-Prüfung jetzt")}</button>}
         </div>
       </div>

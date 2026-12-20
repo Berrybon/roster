@@ -181,6 +181,7 @@ func (s *Server) handleAuthProviders(w http.ResponseWriter, r *http.Request) {
 	if c.OIDC.Enabled {
 		out["oidc"] = map[string]string{"name": extauth.OIDCDefaults(c.OIDC).Name}
 	}
+	s.demoInfo(out)
 	s.writeJSON(w, http.StatusOK, out)
 }
 

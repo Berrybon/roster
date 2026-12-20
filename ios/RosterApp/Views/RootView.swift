@@ -95,7 +95,7 @@ struct SettingsView: View {
                     Button("Abmelden", role: .destructive) { app.logout() }
                 }
                 Section {
-                    Text("Roster iOS · 0.1")
+                    Text("Roster iOS · \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–")")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

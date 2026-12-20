@@ -11,6 +11,7 @@ import { EolBadge } from "../components/StatusBadge";
 import { LicensesTab } from "../components/Licenses";
 import { AppUpdatesTab } from "../components/AppUpdates";
 import { DockerUpdatesTab } from "../components/DockerUpdates";
+import { ask } from "../dialogs";
 
 // Patches ist die flottenweite Patch-Seite (PatchMon-Stil): Kopfzahlen, ausstehende
 // Updates aller Geräte (Sicherheits-Updates hervorgehoben), Filter, Mehrfachauswahl
@@ -502,14 +503,14 @@ function PendingTab() {
     onSuccess: (r) => { setMsg({ ok: true, text: t("Installation auf {n} Gerät(en) eingereiht, {s} übersprungen (keine passenden Updates).", { n: r.queued, s: r.skipped }) }); setSel(new Set()); invalidate(); },
     onError: (e) => setMsg({ ok: false, text: e instanceof ApiError ? e.message : t("Fehler") }),
   });
-  const runInstall = () => {
+  const runInstall = async () => {
     setMsg(null);
     const ids = selectedDevices.length > 0 ? selectedDevices : groups.map((g) => g.device.device_id);
     if (ids.length === 0) return;
     const scope = selectedDevices.length > 0 ? t("{n} ausgewählten Gerät(en)", { n: ids.length }) : t("allen {n} angezeigten Geräten", { n: ids.length });
     const what = installMode === "all" ? t("ALLE ausstehenden Updates") : installMode === "security" ? t("die Sicherheits-Updates")
       : installMode === "approved_security" ? t("die genehmigten Sicherheits-Updates") : t("die genehmigten Updates");
-    if (!window.confirm(t("Auf {scope} {what} installieren? Das kann Neustarts auslösen.", { scope, what }))) return;
+    if (!await ask(t("Auf {scope} {what} installieren? Das kann Neustarts auslösen.", { scope, what }))) return;
     install.mutate(ids);
   };
   const scan = useMutation({

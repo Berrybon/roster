@@ -1,0 +1,22 @@
+[Unit]
+Description=Roster Demo – Geräte-Simulator
+After=roster-demo.service
+BindsTo=roster-demo.service
+
+[Service]
+Type=simple
+User=pcinventory
+Group=pcinventory
+NoNewPrivileges=true
+ExecStart=/usr/local/bin/roster-demo-sim -server http://127.0.0.1:8081 -state /var/lib/roster-demo/sim.json
+Restart=on-failure
+RestartSec=5
+EnvironmentFile=/etc/roster-demo.env
+ProtectSystem=strict
+ReadWritePaths=/var/lib/roster-demo
+ProtectHome=true
+PrivateTmp=true
+MemoryMax=200M
+
+[Install]
+WantedBy=roster-demo.service

@@ -123,7 +123,13 @@ type Device struct {
 	OSBuild         string        `json:"os_build,omitempty"`
 	OSCodename      string        `json:"os_codename,omitempty"`
 	OSEdition       string        `json:"os_edition,omitempty"`
-	Repos           []PackageRepo `json:"repos,omitempty"`
+	// Rohe /etc/os-release-Felder, für die CVE-Ökosystem-Zuordnung von Ubuntu-/Debian-
+	// Derivaten ohne eigene Namenstabelle (siehe shared.Inventory).
+	OSID           string        `json:"os_id,omitempty"`
+	OSIDLike       string        `json:"os_id_like,omitempty"`
+	OSVersionID    string        `json:"os_version_id,omitempty"`
+	OSBaseCodename string        `json:"os_base_codename,omitempty"`
+	Repos          []PackageRepo `json:"repos,omitempty"`
 	// Support-Ende des Betriebssystems (aus device_eol, kind=os): Status ok|soon|eol|unknown.
 	EOLStatus string     `json:"eol_status,omitempty"`
 	EOLDate   *time.Time `json:"eol_date,omitempty"`
@@ -147,6 +153,9 @@ type Device struct {
 	// sich die Geräteliste nach einem bestimmten Check filtern (z. B. „Neustart
 	// ausstehend“) und die Treffer per Sammelaktion behandeln.
 	FailingChecks []FailingCheck `json:"failing_checks,omitempty"`
+	// GroupIDs sind die Tags des Geräts (statisch zugewiesen und per Smart-Regel) – nur in
+	// der Geräteliste gesetzt, für den Tag-Filter.
+	GroupIDs []string `json:"group_ids,omitempty"`
 
 	// Task-Zusammenfassung (für Task-Badge in der Liste): Gesamt = Tasks mit
 	// mindestens einem Lauf, Failing = letzter Lauf mit exit_code != 0.
@@ -155,6 +164,10 @@ type Device struct {
 
 	// Anzahl erkannter Schwachstellen (CVE/OSV) – für Badge in der Liste + Dashboard.
 	VulnCount int `json:"vuln_count"`
+	// Davon mit bekannter behobener Version (Fixed != "") – ohne das sagt VulnCount
+	// allein nichts darüber aus, wie viele Treffer überhaupt lokal behebbar sind
+	// (eine Distribution ohne Fix für eine Lücke ist kein Handlungspunkt).
+	VulnFixableCount int `json:"vuln_fixable_count"`
 
 	// Anzahl wirksamer Checks/Tasks laut zugewiesener Policy (für die Statusmeldung).
 	AssignedChecks int `json:"assigned_checks"`
@@ -560,6 +573,10 @@ type PolicySecurity struct {
 	FIMWhoData          bool     `json:"fim_whodata"`   // Verursacher ermitteln (auditd / SACL+4663)
 	StateMonitor        bool     `json:"state_monitor"` // Systemzustand überwachen
 	Rootcheck           bool     `json:"rootcheck"`     // Rootkit-/Malware-Prüfung
+	// RootcheckIgnore sind Glob-Muster gegen den Fund-Namen (z. B. Interface-Namen bei
+	// „Netzwerkschnittstelle im Promiscuous-Modus"), um bekannte Fehlalarme (Proxmox-
+	// Bridges: fwln*/fwpr*/tap*) nicht bei jedem Scan erneut bestätigen zu müssen.
+	RootcheckIgnore []string `json:"rootcheck_ignore"`
 }
 
 // PolicyFIMRule ist ein überwachter Pfad der Datei-Integritätsüberwachung.
@@ -1104,6 +1121,10 @@ type DashboardSummary struct {
 	DevicesComplianceChecked   int          `json:"devices_compliance_checked"`
 	DevicesWithVulns           int          `json:"devices_with_vulns"`
 	Vulnerabilities            int          `json:"vulnerabilities"`
+	// VulnerabilitiesFixable zählt davon die mit bekannter behobener Version (Fixed !=
+	// ""). Getrennt von Vulnerabilities statt es zu ersetzen, damit vorhandene
+	// Auswertungen/Alarme auf dem Gesamtwert ihr Verhalten behalten.
+	VulnerabilitiesFixable     int          `json:"vulnerabilities_fixable"`
 	RecentEvents               []CheckEvent `json:"recent_events"`
 }
 

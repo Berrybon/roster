@@ -6,6 +6,23 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Neu
+
+- **Geräte nach Tags filtern**: Die linke Leiste der Geräteseite listet die Tags (auch Smart-Tags) mit Geräteanzahl; ein Klick filtert die Liste, Unter-Tags zählen mit. Im Filter gibt es dazu die Bedingung „Tag hat / hat nicht“.
+- **Dashboard: Anzahl der Balken einstellbar**: Bei Balken-Kacheln (z. B. Angriffsquellen nach Land) legt „Anzahl Einträge“ fest, wie viele Werte erscheinen; der Rest wird als „Andere“ zusammengefasst.
+- **Rootkit-Scan: Ausnahmeliste** (#32, Berrybon): Glob-Muster je Richtlinie, z. B. `fwln*`/`tap*`, damit Proxmox-Bridges im Promiscuous-Modus nicht bei jedem Scan als Fund auftauchen.
+- **CVE-Abgleich: Kennzahl „behebbar“** (#30, Berrybon): Die API liefert je Gerät und in der Übersicht zusätzlich, wie viele Treffer eine behobene Version haben.
+- **iOS-App für den App Store vorbereitet**: Store-Texte (DE/EN), Datenschutzerklärung der App auf der Doku-Seite (roster-rmm.dev/de/privacy), automatische Screenshots im Simulator und ein Workflow „iOS App Store“, der Build, Texte und Screenshots hochlädt und zur Prüfung einreicht. Die App zeigt in „Mehr“ ihre echte Versionsnummer.
+- **Öffentliche Demo mit simulierten Geräten**: Demo-Modus des Servers (`ROSTER_DEMO=true`) mit Hinweis-Banner und Zugangsdaten auf der Login-Seite. Gesperrt ist alles, was vom Server nach außen geht oder andere Besucher aussperrt. Dazu der Simulator `cmd/demo-sim`: 12 erfundene Geräte über das echte Agent-Protokoll, mit Checks, Updates, Docker, Proxmox, Terminal und Dateien, ohne je etwas auszuführen. Einrichtung und täglicher Reset unter `deploy/demo`. Live unter demo.roster-rmm.dev.
+
+### Behoben
+
+- **Dashboard: Letzte Status-Wechsel nutzen die Kachelhöhe**: Die Liste füllt jetzt den Platz, den die Zeile hergibt, statt mit fester Höhe unten in einer hohen Kachel zu hängen. Sie zeigt bis zu 50 Wechsel.
+- **CVE-Abgleich genauer** (#26/#30, Berrybon): Linux Mint, LMDE und andere Ubuntu-/Debian-Derivate werden über `/etc/os-release` ihrem Basis-Release zugeordnet, Ubuntu-LTS und Rocky/Alma mit Release-Version. Geräte ohne bekanntes Ökosystem (z. B. unversioniertes Ubuntu, RHEL) werden nicht mehr gegen alle OSV-Ökosysteme abgeglichen; alte Fehltreffer dort verschwinden beim nächsten Scan. CVSS-v4-Bewertungen werden voll berechnet.
+- **Patching** (#25, Berrybon): Auf Arch kein Teil-Upgrade einzelner Pakete mehr (nur `pacman -Syu`), bei apt kommen neue Kernel auch im sicheren Modus mit, und unter Windows installiert „alle installieren“ keine Treiber, Feature-Upgrades und optionalen Updates mehr – ausdrücklich ausgewählte schon.
+- **Proxmox-Backupzeiten mit Zeitzonen-Versatz**: Meldete ein Agent die Backup-Zeit eines Gasts nicht in UTC, war sie danach nicht mehr lesbar und die Geräteliste brach mit „interner Fehler“ ab. Der Server legt diese Zeiten jetzt in UTC ab.
+- **Knöpfe ohne Wirkung (Löschen, Neustart, Updates installieren, Clients/Standorte anlegen oder löschen …)**: Rückfragen liefen über die Browser-Dialoge `confirm`/`prompt`/`alert`. Hat man im Browser einmal „Weitere Dialoge verhindern“ angehakt, beantwortet er sie stumm mit „Abbrechen“, und der Knopf tat scheinbar nichts. Alle Rückfragen, Eingaben und Hinweise erscheinen jetzt als eigener Dialog in Roster (Enter = OK, Escape = Abbrechen).
+
 ## [0.38.0] - 2026-12-14
 
 ### Neu

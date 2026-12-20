@@ -1630,3 +1630,35 @@ func TestNulBytesInStrings(t *testing.T) {
 		t.Fatalf("zeiger: %v", err)
 	}
 }
+
+func TestDeviceGroupIDs(t *testing.T) {
+	st := newStore(t)
+	ctx := context.Background()
+	d1 := &model.Device{ID: store.NewID(), Hostname: "web01", OS: "linux"}
+	d2 := &model.Device{ID: store.NewID(), Hostname: "pc02", OS: "windows"}
+	st.CreateDevice(ctx, d1, auth.HashToken("t1"))
+	st.CreateDevice(ctx, d2, auth.HashToken("t2"))
+	st.UpdateInventory(ctx, d1.ID, shared.Inventory{Hostname: "web01", OS: "linux"})
+	st.UpdateInventory(ctx, d2.ID, shared.Inventory{Hostname: "pc02", OS: "windows"})
+	static := &model.Group{ID: store.NewID(), Name: "prod"}
+	smart := &model.Group{ID: store.NewID(), Name: "linux", Rule: `{"match":"all","conditions":[{"field":"os","op":"eq","value":"linux"}]}`}
+	if err := st.CreateGroup(ctx, static); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.CreateGroup(ctx, smart); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SetDeviceGroups(ctx, d2.ID, []string{static.ID}); err != nil {
+		t.Fatal(err)
+	}
+	m, err := st.DeviceGroupIDs(ctx, time.Now().Add(-time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(m[d1.ID]) != 1 || m[d1.ID][0] != smart.ID {
+		t.Fatalf("d1: %v", m[d1.ID])
+	}
+	if len(m[d2.ID]) != 1 || m[d2.ID][0] != static.ID {
+		t.Fatalf("d2: %v", m[d2.ID])
+	}
+}

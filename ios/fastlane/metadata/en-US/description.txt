@@ -1,0 +1,16 @@
+Roster RMM is the companion app for Roster, the self-hosted open-source software for inventory, monitoring and remote management of Windows, Linux, macOS and FreeBSD devices.
+
+Keep an eye on your fleet on the go and step in when something breaks:
+
+• Overview: devices online/offline, problems and recent check events
+• Device list with search and quick filters (check failures, offline, online)
+• Device details: status, operating system, client, checks and Docker containers
+• Take action: reboot, run a script, re-run a check, Wake-on-LAN, update scan, start and stop Docker containers
+• Live terminal on the device (cmd on Windows, shell on Linux/macOS) through the agent, with no open ports on the device
+• Sign-in with two-factor code. The access token is kept in the iOS Keychain, and the app can additionally be locked with Face ID
+
+Requires your own Roster server (version 0.10 or later). Server and agents are free and open source: https://roster-rmm.dev
+
+The app talks only to your server. No ads, no tracking, no analytics.
+
+The app interface is currently in German.

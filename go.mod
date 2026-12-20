@@ -17,6 +17,7 @@ require (
 	github.com/jupiterrider/purego-sdl3 v0.0.0-20260514083405-8523da70a041
 	github.com/kardianos/service v1.2.4
 	github.com/minio/selfupdate v0.6.0
+	github.com/pandatix/go-cvss v0.6.4
 	github.com/pressly/goose/v3 v3.27.1
 	github.com/shirou/gopsutil/v4 v4.26.5
 	golang.org/x/crypto v0.54.0

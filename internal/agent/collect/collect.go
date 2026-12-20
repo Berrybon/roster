@@ -89,6 +89,7 @@ func Collect(ctx context.Context, agentVersion string) shared.Inventory {
 	}
 	inv.KernelInstalled = kernelInstalled()
 	inv.OSBuild, inv.OSCodename, inv.OSEdition = OSDetails(ctx)
+	inv.OSID, inv.OSIDLike, inv.OSVersionID, inv.OSBaseCodename = OSDistro(ctx)
 	inv.Repos = Repos(ctx)
 	inv.AutoUpdates = AutoUpdates(ctx)
 

@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"path"
 	"sort"
 	"strings"
 	"time"
@@ -21,8 +22,35 @@ type Finding struct {
 	Item  string
 }
 
-// Run führt alle Rootkit-Prüfungen der Plattform aus.
-func Run(ctx context.Context) []Finding { return run(ctx) }
+// Run führt alle Rootkit-Prüfungen der Plattform aus und lässt Funde weg, deren Element
+// (z. B. ein Interface-Name) auf eines der Ignore-Glob-Muster passt – für bekannte
+// Fehlalarme wie Proxmox-Bridge-Interfaces im Promiscuous-Modus (fwln*/fwpr*/tap*).
+func Run(ctx context.Context, ignore []string) []Finding {
+	findings := run(ctx)
+	if len(ignore) == 0 {
+		return findings
+	}
+	out := make([]Finding, 0, len(findings))
+	for _, f := range findings {
+		if !ignoreMatch(ignore, f.Item) {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+func ignoreMatch(patterns []string, item string) bool {
+	for _, pat := range patterns {
+		pat = strings.TrimSpace(pat)
+		if pat == "" {
+			continue
+		}
+		if ok, _ := path.Match(pat, item); ok {
+			return true
+		}
+	}
+	return false
+}
 
 // Events bündelt Befunde je Prüfung zu einem Ereignis (bis zu 10 Elemente genannt, Rest
 // gezählt); RecordID je Prüfung, Elementmenge und Tag – ein Vorfall pro Prüfung und Tag,

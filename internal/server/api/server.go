@@ -82,6 +82,7 @@ func (s *Server) routes() http.Handler {
 	r.Use(s.logSlowRequests)
 
 	r.Route("/api/v1", func(r chi.Router) {
+		r.Use(s.demoGuard) // nur im Demo-Modus aktiv (api/demo.go)
 		// --- Realtime: Wake-Poll + Terminal-WebSockets (KEIN Request-Timeout) ---
 		r.Group(func(r chi.Router) {
 			r.Group(func(r chi.Router) {

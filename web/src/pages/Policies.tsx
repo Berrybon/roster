@@ -7,6 +7,7 @@ import { BackupSection } from "../components/BackupSection";
 import { NotificationSection } from "../components/NotificationSection";
 import { SecuritySection } from "../components/SecuritySection";
 import type { Policy, PolicyCheck, PolicyTask, Script, ClientTree, Device, GeneralSettings, ProxmoxHost, ProxmoxGuest } from "../types";
+import { ask, askText } from "../dialogs";
 
 const WD = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 
@@ -140,7 +141,7 @@ export function Policies() {
           <h1>{t("Richtlinien")}</h1>
           <p className="muted">{t("Profile mit Checks, Tasks, Backups, Benachrichtigungen und Sicherheitsüberwachung – zuweisbar an Client, Standort oder Gerät (mit Vererbung).")}</p>
         </div>
-        <button className="btn primary" onClick={() => { const n = prompt(t("Name der Richtlinie?")); if (n) createPolicy.mutate(n); }}>+ {t("Neu anlegen")}</button>
+        <button className="btn primary" onClick={async () => { const n = await askText(t("Name der Richtlinie?")); if (n) createPolicy.mutate(n); }}>+ {t("Neu anlegen")}</button>
       </header>
 
       <section className="card">
@@ -429,7 +430,7 @@ function PolicyEditor({
       <div className="card">
         <div className="page-head" style={{ marginBottom: 0 }}>
           <h2 style={{ margin: 0 }}>{policy.name}</h2>
-          <button className="btn danger sm" onClick={() => confirm(t("Richtlinie löschen?")) && delPolicy.mutate()}>{t("Löschen")}</button>
+          <button className="btn danger sm" onClick={async () => await ask(t("Richtlinie löschen?")) && delPolicy.mutate()}>{t("Löschen")}</button>
         </div>
         <div className="tabs" style={{ marginTop: 10, marginBottom: 0 }}>
           {PTABS.map((tb) => (

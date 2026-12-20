@@ -1,0 +1,14 @@
+Roster RMM ist die App zu Roster, der selbst gehosteten Open-Source-Software für Inventar, Monitoring und Fernwartung von Windows-, Linux-, macOS- und FreeBSD-Geräten.
+
+Damit hast du deine Flotte auch unterwegs im Blick und kannst eingreifen, wenn etwas klemmt:
+
+• Übersicht: Geräte online/offline, Probleme und letzte Check-Ereignisse
+• Geräteliste mit Suche und Schnellfiltern (Check-Fehler, offline, online)
+• Gerätedetails: Status, Betriebssystem, Kunde, Checks und Docker-Container
+• Eingreifen: Neustart, Skript ausführen, Check neu ausführen, Wake-on-LAN, Update-Suche, Docker-Container starten und stoppen
+• Live-Terminal auf dem Gerät (cmd unter Windows, Shell unter Linux/macOS) über den Agent – ohne offene Ports auf dem Gerät
+• Anmeldung mit Zwei-Faktor-Code. Das Zugriffstoken liegt im iOS-Schlüsselbund, die App lässt sich zusätzlich per Face ID sperren
+
+Voraussetzung ist ein eigener Roster-Server (ab Version 0.10). Server und Agents sind kostenlos und Open Source: https://roster-rmm.dev
+
+Die App spricht ausschließlich mit deinem Server. Sie enthält keine Werbung, kein Tracking und keine Analyse.
