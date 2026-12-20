@@ -186,3 +186,27 @@ func TestTransferPolicies(t *testing.T) {
 		t.Fatal("fortgesetzter download")
 	}
 }
+
+// Vom Gerät gelieferte Namen/relative Pfade dürfen beim Download nicht aus dem
+// lokalen Zielordner herausführen.
+func TestPlanRejectsTraversalToLocal(t *testing.T) {
+	for _, rel := range []string{"..", "../x", "a/../../x", "/etc/passwd", ""} {
+		if localSafe(rel) {
+			t.Errorf("localSafe(%q) = true", rel)
+		}
+	}
+	for _, rel := range []string{"x.txt", "a/b/c.txt", "a..b", "..x"} {
+		if !localSafe(rel) {
+			t.Errorf("localSafe(%q) = false", rel)
+		}
+	}
+	fm := &fileManager{fsUnsupported: true}
+	dst := t.TempDir()
+	if _, err := fm.plan(context.Background(), []fmEntry{{name: "../boese.txt", path: "/x", size: 1}}, dst, true, false); err == nil {
+		t.Fatal("Name mit ../ nicht abgelehnt")
+	}
+	// Uploads (Ziel = Gerät) bleiben unverändert erlaubt.
+	if _, err := fm.plan(context.Background(), []fmEntry{{name: "ok.txt", path: "/x", size: 1}}, "/ziel", false, true); err != nil && strings.Contains(err.Error(), "unzulässig") {
+		t.Fatal(err)
+	}
+}

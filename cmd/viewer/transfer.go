@@ -329,6 +329,12 @@ func (fm *fileManager) plan(ctx context.Context, items []fmEntry, dstDir string,
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
+		// Namen und relative Pfade kommen bei Downloads vom Gerät – ein manipulierter
+		// Agent dürfte sonst per „../“ oder absolutem Pfad außerhalb des Zielordners
+		// auf dem Techniker-Rechner schreiben.
+		if !dstRemote && !localSafe(it.name) {
+			return nil, fmt.Errorf("unzulässiger Name %q", it.name)
+		}
 		dstTop := joinFor(dstDir, it.name, dstRemote)
 		if !it.dir {
 			jobs = append(jobs, xferJob{src: it.path, dst: dstTop, size: it.size})
@@ -340,6 +346,9 @@ func (fm *fileManager) plan(ctx context.Context, items []fmEntry, dstDir string,
 			return nil, fmt.Errorf("%s auflisten: %v", it.name, err)
 		}
 		for _, e := range entries {
+			if !dstRemote && !localSafe(e.Rel) {
+				return nil, fmt.Errorf("%s: unzulässiger Pfad %q", it.name, e.Rel)
+			}
 			if strings.HasSuffix(e.Rel, shared.FilePartSuffix) {
 				continue // eigene Teildateien nie mitkopieren
 			}
@@ -450,6 +459,13 @@ func walkLocal(root string) ([]shared.FileWalkEntry, error) {
 		return nil
 	})
 	return out, err
+}
+
+// localSafe prüft einen vom Gerät gelieferten relativen „a/b/c“-Pfad (bzw. Namen),
+// bevor er an einen lokalen Zielordner gehängt wird: nicht leer, nicht absolut, kein
+// Laufwerk/UNC, kein „..“ – er bleibt also innerhalb des Zielordners.
+func localSafe(rel string) bool {
+	return filepath.IsLocal(filepath.FromSlash(rel))
 }
 
 // joinRel hängt einen relativen „a/b/c“-Pfad an (Geräteseite mit deren Trennzeichen).
