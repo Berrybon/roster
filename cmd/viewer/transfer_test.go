@@ -200,7 +200,7 @@ func TestPlanRejectsTraversalToLocal(t *testing.T) {
 			t.Errorf("localSafe(%q) = false", rel)
 		}
 	}
-	fm := &fileManager{}
+	fm := &fileManager{fsUnsupported: true}
 	dst := t.TempDir()
 	if _, err := fm.plan(context.Background(), []fmEntry{{name: "../boese.txt", path: "/x", size: 1}}, dst, true, false); err == nil {
 		t.Fatal("Name mit ../ nicht abgelehnt")
