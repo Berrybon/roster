@@ -173,6 +173,8 @@ More screenshots of every feature are in the [documentation](https://roster-rmm.
   over-licensing and expiry.
 - **Prometheus endpoint** – `/api/v1/metrics` with per-device status, checks, patches,
   vulnerabilities, warranty and licenses; scraped with an API token.
+- **REST API** – everything the web UI does, as JSON under `/api/v1` with API tokens;
+  documented at [roster-rmm.dev/api](https://roster-rmm.dev/api/).
 - **Self-backup** – daily automatic backup of Roster itself, download on demand,
   `roster-server backup` / `restore` (also SQLite → PostgreSQL migration).
 - **RBAC** – Viewer, Technician, Admin plus custom roles; limit users to clients/sites.
@@ -414,6 +416,8 @@ Einstieg, alle Funktionen, Konfiguration und Sicherheit (auch auf
   Alarm bei Über-Lizenzierung und Ablauf.
 - **Prometheus-Endpunkt** – `/api/v1/metrics` mit Status, Checks, Patches,
   Schwachstellen, Garantie und Lizenzen je Gerät; Abruf per API-Token.
+- **REST-API** – alles, was die Weboberfläche kann, als JSON unter `/api/v1` mit API-Tokens;
+  dokumentiert unter [roster-rmm.dev/de/api](https://roster-rmm.dev/de/api/).
 - **Selbstsicherung** – tägliche Sicherung von Roster selbst, Download auf Knopfdruck,
   `roster-server backup` / `restore` (auch Umzug SQLite → PostgreSQL).
 - **RBAC** – Viewer, Techniker, Admin plus eigene Rollen; Benutzer auf Firmen/Standorte beschränkbar.

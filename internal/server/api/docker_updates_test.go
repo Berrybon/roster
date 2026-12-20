@@ -51,7 +51,7 @@ func TestDockerUpdates(t *testing.T) {
 		{ContainerID: "a1", Name: "app", Image: "ghcr.io/org/app:1", State: "running", Compose: "stack"},
 	}))
 	must(st.ReplaceDockerImages(ctx, "d2", []shared.DockerImage{{Repository: "nginx", Tag: "1.27", ImageID: "x", Update: "available"}}))
-	must(st.ReplaceDockerContainers(ctx, "d2", []shared.DockerContainer{{ContainerID: "n2", Name: "proxy", Image: "nginx:1.27", State: "running"}}))
+	must(st.ReplaceDockerContainers(ctx, "d2", []shared.DockerContainer{{ContainerID: "n2", Name: "proxy", Image: "docker.io/library/nginx:1.27", State: "running"}}))
 
 	for _, u := range []struct {
 		id   string
@@ -119,6 +119,9 @@ func TestDockerUpdates(t *testing.T) {
 	c := appUpdateSettings{Enabled: true, Time: "03:00", Exclude: []string{"nginx*"}}
 	if c.dockerSelected(store.DockerUpdateTarget{Image: "nginx:1.27", Name: "proxy"}) || !c.dockerSelected(store.DockerUpdateTarget{Image: "ghcr.io/org/app:1", Name: "app"}) {
 		t.Fatal("muster")
+	}
+	if !(appUpdateSettings{Include: []string{"postgres*"}}).dockerSelected(store.DockerUpdateTarget{Image: "docker.io/library/postgres:18", Name: "db"}) {
+		t.Error("Muster postgres* soll docker.io/library/postgres:18 treffen")
 	}
 	if code, _ := call("tech", "PUT", "/api/v1/settings/docker-updates", `{"enabled":true,"time":"03:00","exclude":["nginx*"]}`); code != 403 {
 		t.Fatalf("tech settings: %d", code)

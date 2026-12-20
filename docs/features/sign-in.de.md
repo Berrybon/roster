@@ -50,6 +50,8 @@ Verzeichnis bzw. beim Anbieter.
 | Benutzerfilter | `(&(objectClass=user)(sAMAccountName={username}))` |
 | Attribute | `sAMAccountName`, `mail`, `memberOf` (für OpenLDAP z. B. `uid`, `mail`, `memberOf`) |
 
+![Einstellungen für Verzeichnis und SSO](../screenshots/external-auth.png){ .shadow }
+
 Active Directory nimmt Passwörter nur verschlüsselt an: Nutze `ldaps://` oder `ldap://` mit
 **StartTLS**. „Zertifikat nicht prüfen“ ist nur für Tests gedacht.
 

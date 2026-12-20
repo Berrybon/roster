@@ -41,6 +41,8 @@ Der Agent fragt deshalb bei jeder Update-Suche zusätzlich **winget** und – fa
 **Chocolatey** nach veralteten Programmen. Unter Linux erledigt das der Paketmanager; solche
 Updates stehen dort unter „Ausstehend“.
 
+![Programm-Updates über die Flotte](../screenshots/patches-apps.png){ .shadow }
+
 - **Patches → Programme** zeigt jedes veraltete Programm mit Paket-ID, neuer Version und
   Geräteanzahl (im eigenen Daten-Scope). Aufklappen listet die Geräte; **Update installieren** gilt für
   ein Gerät, **Überall aktualisieren** für alle Geräte im eigenen Bereich.
@@ -109,6 +111,8 @@ mit Komma) und optional Ausschlüsse – etwa `Microsoft 365*, Microsoft Office 
 außer `Viewer, Proofing, Language Pack`. Beim Eingeben zeigt eine Vorschau, welche
 Programme auf wie vielen Geräten getroffen werden.
 
+![Lizenzübersicht](../screenshots/licenses.png){ .shadow }
+
 Gezählt wird **je Gerät** mit mindestens einem passenden Programm. Die Übersicht zeigt
 „installiert / gekauft“ mit Auslastungsbalken, Ablaufdatum, Lieferant und – aufgeklappt –
 die Geräte mit Version und letztem Kontakt. Benutzer mit Standort-Einschränkung sehen nur
@@ -130,12 +134,18 @@ rolle eines davon in einer Aktion auf ein **Gerät, eine Firma, einen Standort o
 - **Aktualisieren** hebt vorhandene Installationen auf die neueste Version. Vorsicht bei
   Treiberpaketen wie den Proxmox-Gasttreibern (virtio-win): Deren Installationsprogramm kann
   den Netzwerktreiber entfernen, bevor der neue läuft. Erst an einem Gerät testen.
+- **Chocolatey bei Bedarf installieren** (nur bei Paketen mit Chocolatey-Kennung): Fehlt
+  Chocolatey auf einem Windows-Gerät und kann winget das Paket nicht übernehmen, installiert der
+  Agent zuerst den Chocolatey-Client – über das offizielle Skript von chocolatey.org, als SYSTEM.
+  Standardmäßig aus; ohne die Option meldet der Agent nur, dass Chocolatey fehlt.
 
 **Paket aus der Softwareliste übernehmen:** Im Gerät unter *Software* legt **📦 Als Paket** aus
 einem installierten Programm direkt ein Katalogpaket an. Unter Windows sucht der Agent dazu die
 winget-Kennung (unter den installierten Paketen, sonst im winget-Katalog) und passende
 Chocolatey-Pakete; du wählst den Treffer und speicherst. Unter Linux/macOS ist der Name in der
 Softwareliste schon die Paketkennung und wird für den Paketmanager der Distribution eingetragen.
+**Anlegen und installieren …** speichert das Paket und öffnet gleich die Sammelaktion damit –
+du wählst nur noch die Geräte.
 
 !!! note "Windows Server ohne winget"
     Windows Server bringt winget nicht mit. Der Dialog sagt das dann und sucht nur bei

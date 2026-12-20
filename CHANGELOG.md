@@ -6,6 +6,24 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-14
+
+### Added
+
+- **REST API documented**: new docs page “REST API” (roster-rmm.dev/api) covering API-token authentication, permissions, error format, the main endpoints and examples. Thanks to chstoltz (#24).
+- **Install Chocolatey if needed**: new option in the “Install software” bulk action (only for packages with a Chocolatey ID). If Chocolatey is missing on a Windows device and winget cannot handle the package, the agent first installs the Chocolatey client using the official script. Off by default. Thanks to Mega2945 (#20).
+- **“Create and install …”** in the “As package” dialog: saves the package and opens the bulk action with it right away to install it on selected devices (#20).
+
+### Fixed
+
+- **Docker: image update not shown on the container**: containers with a fully qualified image such as `docker.io/library/postgres:18` or `docker.io/apache/tika:latest` were not matched to their image (`postgres:18`). The update then only showed in the image list, not on the container, in Patches → Docker, in “Update all” and in the `image_updates` check. Image references are now compared in a normalized form (registry, `library/`, missing tag, digest). Automation patterns like `postgres*` also match the long form. Thanks to Mega2945 (#20).
+
+## [0.37.1] - 2026-12-13
+
+### Fixed
+
+- **Favicon not shown**: the SVG file contained `--` inside comments, which XML forbids, so Firefox and other strict browsers rejected it. Thanks to Berrybon (#23).
+
 ## [0.37.0] - 2026-12-12
 
 ### Added
@@ -665,7 +683,9 @@ All notable changes to Roster are documented here. The format follows
 - Proxmox guests via the agent on the PVE host (start/stop, backup status).
 - Temperature sensors with history and `temperature` check.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.37.0...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.38.0...HEAD
+[0.38.0]: https://github.com/boonkerz/roster/compare/v0.37.1...v0.38.0
+[0.37.1]: https://github.com/boonkerz/roster/compare/v0.37.0...v0.37.1
 [0.37.0]: https://github.com/boonkerz/roster/compare/v0.36.1...v0.37.0
 [0.36.1]: https://github.com/boonkerz/roster/compare/v0.36.0...v0.36.1
 [0.36.0]: https://github.com/boonkerz/roster/compare/v0.35.0...v0.36.0

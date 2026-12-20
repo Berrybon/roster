@@ -4,6 +4,7 @@ import { api, ApiError } from "../api";
 import { useI18n } from "../i18n";
 import { pollCmd } from "../pollCmd";
 import type { DeployPackage, Device } from "../types";
+import { BulkActions } from "./BulkActions";
 
 // „Als Paket übernehmen“: legt aus einem Eintrag der Softwareliste ein verteilbares Paket an.
 // Windows: der Agent sucht die winget-/Chocolatey-Kennung; sonst ist der Name schon die
@@ -64,20 +65,27 @@ export function PackageFromSoftware({ device, software, onClose }: { device: Dev
   };
   useEffect(() => { if (isWindows) void search(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // installAfter: nach dem Anlegen gleich die Sammelaktion mit diesem Paket öffnen.
+  const [installAfter, setInstallAfter] = useState(false);
   const save = useMutation({
-    mutationFn: () => api.post<DeployPackage>("/software-packages", form),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["software-packages"] }); },
+    mutationFn: (_install: boolean) => api.post<DeployPackage>("/software-packages", form),
+    onSuccess: (_p, install) => { setInstallAfter(install); qc.invalidateQueries({ queryKey: ["software-packages"] }); },
   });
   const hasID = MGRS.some((m) => form[m].trim() !== "");
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" style={{ width: "min(620px, 100%)" }} onClick={(e) => e.stopPropagation()}>
+      <div className="modal" style={{ width: save.isSuccess && installAfter ? "min(860px, 100%)" : "min(620px, 100%)", maxHeight: "90vh", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
         <header className="modal-head">
           <h2>{t("Als Paket übernehmen")}</h2>
           <button className="modal-close" onClick={onClose} aria-label={t("Schließen")}>×</button>
         </header>
-        {save.isSuccess ? (
+        {save.isSuccess && installAfter ? (
+          <>
+            <p className="form-ok">{t("Paket „{name}“ angelegt. Wähle die Geräte, auf denen es installiert werden soll.", { name: form.name })}</p>
+            <BulkActions initialPackage={save.data.id} />
+          </>
+        ) : save.isSuccess ? (
           <>
             <p className="form-ok">{t("Paket „{name}“ angelegt. Verteilen über Sammelaktion → Software installieren / aktualisieren.", { name: form.name })}</p>
             <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 16 }}><button className="btn primary" onClick={onClose}>{t("Schließen")}</button></div>
@@ -127,7 +135,8 @@ export function PackageFromSoftware({ device, software, onClose }: { device: Dev
           {save.isError && <p className="error small">{save.error instanceof ApiError ? save.error.message : t("Fehler")}</p>}
           <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 16 }}>
             <button className="btn ghost" onClick={onClose}>{t("Abbrechen")}</button>
-            <button className="btn primary" disabled={!form.name.trim() || !hasID || save.isPending} onClick={() => save.mutate()}>{t("Paket anlegen")}</button>
+            <button className="btn" disabled={!form.name.trim() || !hasID || save.isPending} onClick={() => save.mutate(false)}>{t("Paket anlegen")}</button>
+            <button className="btn primary" disabled={!form.name.trim() || !hasID || save.isPending} onClick={() => save.mutate(true)}>{t("Anlegen und installieren …")}</button>
           </div>
         </>)}
       </div>

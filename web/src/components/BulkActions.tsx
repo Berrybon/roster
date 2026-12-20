@@ -7,15 +7,16 @@ import type { ClientTree, Group, Script, DeployPackage, Device } from "../types"
 type TargetType = "devices" | "all" | "client" | "site" | "group";
 
 // BulkActions führt Skripte oder Update-Scans auf mehreren Geräten (Ziel) aus. Mit
-// initialDevices startet es mit diesen Geräten (z. B. der Auswahl aus der Geräteliste).
-export function BulkActions({ initialDevices }: { initialDevices?: string[] } = {}) {
+// initialDevices startet es mit diesen Geräten (z. B. der Auswahl aus der Geräteliste),
+// initialPackage mit „Software installieren“ und diesem Paket (z. B. aus „Als Paket“).
+export function BulkActions({ initialDevices, initialPackage }: { initialDevices?: string[]; initialPackage?: string } = {}) {
   const { t } = useI18n();
   const { data: tree } = useQuery({ queryKey: ["clients"], queryFn: () => api.get<ClientTree>("/clients") });
   const { data: groups } = useQuery({ queryKey: ["groups"], queryFn: () => api.get<Group[]>("/groups") });
   const { data: scripts } = useQuery({ queryKey: ["scripts"], queryFn: () => api.get<Script[]>("/scripts") });
   const { data: packages } = useQuery({ queryKey: ["software-packages"], queryFn: () => api.get<DeployPackage[]>("/software-packages") });
 
-  const [tType, setTType] = useState<TargetType>(initialDevices?.length ? "devices" : "client");
+  const [tType, setTType] = useState<TargetType>(initialDevices?.length || initialPackage ? "devices" : "client");
   const [picked, setPicked] = useState<Set<string>>(() => new Set(initialDevices ?? []));
   const [devSearch, setDevSearch] = useState("");
   const { data: devices } = useQuery({
@@ -29,12 +30,13 @@ export function BulkActions({ initialDevices }: { initialDevices?: string[] } = 
     .some((v) => (v ?? "").toLowerCase().includes(q))) : managed;
   const toggle = (id: string) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const [target, setTarget] = useState("");
-  const [action, setAction] = useState<"script" | "scan" | "install" | "package">("script");
+  const [action, setAction] = useState<"script" | "scan" | "install" | "package">(initialPackage ? "package" : "script");
   const [installMode, setInstallMode] = useState<"all" | "approved" | "security">("all");
   const [aptMode, setAptMode] = useState<"full" | "safe">("full");
   const [phased, setPhased] = useState(false);
   const [scriptId, setScriptId] = useState("");
-  const [packageId, setPackageId] = useState("");
+  const [packageId, setPackageId] = useState(initialPackage ?? "");
+  const [installChoco, setInstallChoco] = useState(false);
   const [packageMode, setPackageMode] = useState<"install" | "update">("install");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -48,7 +50,7 @@ export function BulkActions({ initialDevices }: { initialDevices?: string[] } = 
     mutationFn: () => {
       const body = {
         target_type: tType, target_id: tType === "all" || tType === "devices" ? "" : target,
-        device_ids: tType === "devices" ? [...picked] : undefined, script_id: scriptId, package_id: packageId, package_mode: packageMode,
+        device_ids: tType === "devices" ? [...picked] : undefined, script_id: scriptId, package_id: packageId, package_mode: packageMode, install_choco: installChoco,
         approved: installMode === "approved", security_only: installMode === "security", apt_mode: aptMode, phased,
       };
       const url = action === "script" ? "/bulk/run-script"
@@ -169,6 +171,12 @@ export function BulkActions({ initialDevices }: { initialDevices?: string[] } = 
               <span className="muted small">{packageMode === "install"
                 ? t("Nur Geräte ohne das Paket bekommen es; vorhandene Installationen bleiben unverändert.")
                 : t("Aktualisiert vorhandene Installationen. Vorsicht bei Treiberpaketen (z. B. virtio-win): Das Installationsprogramm kann den Netzwerktreiber entfernen, bevor der neue läuft – erst an einem Gerät testen.")}</span>
+              {(packages ?? []).find((p) => p.id === packageId)?.choco && (
+                <>
+                  <label className="chip" style={{ marginTop: 6, alignSelf: "flex-start" }}><input type="checkbox" checked={installChoco} onChange={(e) => setInstallChoco(e.target.checked)} /> {t("Chocolatey bei Bedarf installieren")}</label>
+                  <span className="muted small">{t("Fehlt Chocolatey auf einem Windows-Gerät und kann winget das Paket nicht übernehmen, installiert der Agent zuerst den Chocolatey-Client (offizielles Skript von chocolatey.org, als SYSTEM).")}</span>
+                </>
+              )}
             </label>
           )}
           {msg && <p className={msg.ok ? "form-ok" : "form-err"}>{msg.text}</p>}

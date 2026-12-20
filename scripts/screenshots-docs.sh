@@ -272,6 +272,73 @@ for h, cid, cname, eng, rows, err in dbs:
 db.commit(); print("demo devices:", list(D))
 PY
 
+# Neuere Funktionen: To-dos, Lebenszyklus/Garantie, installierte Software + Lizenzen,
+# Programm-Updates (winget/Chocolatey) und Docker-Container mit verfügbarem Image-Update.
+echo "→ seed todos/lifecycle/licenses/app+docker updates…"
+python3 - "$DD/demo.db" "$DD/ids.json" <<'PY'
+import json, sqlite3, sys, uuid
+from datetime import datetime, timedelta, timezone
+db = sqlite3.connect(sys.argv[1]); c = db.cursor()
+ids = json.load(open(sys.argv[2])); dev = ids["devId"]
+now = datetime.now(timezone.utc).replace(microsecond=0)
+def ts(**kw): return (now - timedelta(**kw)).strftime("%Y-%m-%dT%H:%M:%SZ")
+def day(d): return (now + timedelta(days=d)).strftime("%Y-%m-%d")
+def uid(): return uuid.uuid4().hex
+D = dict(c.execute("SELECT hostname, id FROM devices WHERE hostname IN ('web-01','db-01','win-01','files-02','mac-studio')").fetchall())
+D["_agent"] = dev
+
+todos = [("_agent", "Update RAID controller firmware to 52.26 (Saturday maintenance window)", day(2), None),
+         ("_agent", "Configure second NIC as a bond", "", None),
+         ("web-01", "Renew the shop.example.com certificate before it expires", day(-1), None),
+         ("files-02", "Migrate to Ubuntu 24.04 – 20.04 is out of support", day(14), None),
+         ("db-01", "Test PostgreSQL 15 → 17", "", ts(days=1))]
+for h, note, due, done in todos:
+    c.execute("INSERT INTO device_todos (id, device_id, note, due_date, created_by, created_at, done_at, done_by) VALUES (?,?,?,?,?,?,?,?)",
+              (uid(), D[h], note, due, "admin", ts(days=3), done, "admin" if done else ""))
+
+life = [("_agent", "INV-2023-0142", 700, 395, "Bechtle", "PO-88412"), ("web-01", "INV-2022-0031", 1000, 95, "Dell", "PO-71020"),
+        ("db-01", "INV-2024-0007", 300, 800, "HPE", "PO-90233"), ("win-01", "INV-2023-0388", 900, 20, "Lenovo", "PO-80114"),
+        ("files-02", "INV-2019-0102", 2100, -350, "Supermicro", "PO-41007"), ("mac-studio", "INV-2022-0219", 1000, 95, "Apple", "PO-70551")]
+for h, tag, bought, left, sup, po in life:
+    c.execute("INSERT INTO device_lifecycle (device_id, asset_tag, purchase_date, warranty_end, supplier, order_ref, notes, alerted_status, updated_at) VALUES (?,?,?,?,?,?,?,?,?)",
+              (D[h], tag, ts(days=bought), (now + timedelta(days=left)).strftime("%Y-%m-%dT00:00:00Z"), sup, po, "", "", ts()))
+
+sw = {"win-01": [("Microsoft 365 Apps for business - de-de", "16.0.17928.20156", "Microsoft Corporation"), ("Adobe Acrobat (64-bit)", "24.003.20112", "Adobe"),
+                 ("Google Chrome", "130.0.6723.70", "Google LLC"), ("Mozilla Firefox (x64 de)", "131.0.3", "Mozilla"), ("7-Zip 23.01 (x64)", "23.01", "Igor Pavlov"),
+                 ("Notepad++ (64-bit x64)", "8.6.9", "Notepad++ Team"), ("TeamViewer", "15.58.4", "TeamViewer")],
+      "mac-studio": [("Microsoft Word", "16.89", "Microsoft"), ("Microsoft Excel", "16.89", "Microsoft"), ("Adobe Acrobat Reader", "24.003.20112", "Adobe")],
+      "web-01": [("TeamViewer Host", "15.58.4", "TeamViewer")], "db-01": [("TeamViewer Host", "15.58.4", "TeamViewer")]}
+for h, rows in sw.items():
+    for name, ver, pub in rows:
+        c.execute("INSERT INTO software (device_id, name, version, publisher) VALUES (?,?,?,?)", (D[h], name, ver, pub))
+lic = [("Microsoft 365 Business Standard", "Microsoft 365*, Microsoft Word*", "", 5, "Bechtle", "PO-88520", (now + timedelta(days=210)).strftime("%Y-%m-%dT00:00:00Z")),
+       ("Adobe Acrobat Pro", "Adobe Acrobat*", "*Reader*", 1, "Adobe", "VIP-2231", (now + timedelta(days=25)).strftime("%Y-%m-%dT00:00:00Z")),
+       ("TeamViewer Business", "TeamViewer*", "", 2, "TeamViewer", "TV-55120", None)]
+for name, pat, exc, seats, sup, po, exp in lic:
+    c.execute("INSERT INTO software_licenses (id, name, pattern, exclude, seats, supplier, order_ref, expires_at, notes, alerted_status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+              (uid(), name, pat, exc, seats, sup, po, exp, "", "", ts(days=60), ts(days=60)))
+
+apps = [("win-01", "winget", "Google.Chrome", "Google Chrome", "130.0.6723.70", "131.0.6778.86"), ("win-01", "winget", "Mozilla.Firefox.de", "Mozilla Firefox (x64 de)", "131.0.3", "133.0"),
+        ("win-01", "winget", "7zip.7zip", "7-Zip", "23.01", "24.08"), ("win-01", "winget", "Notepad++.Notepad++", "Notepad++", "8.6.9", "8.7.1"),
+        ("win-01", "choco", "adobereader", "Adobe Acrobat Reader DC", "2024.003.20112", "2024.004.20220")]
+for h, mgr, aid, name, ver, avail in apps:
+    c.execute("INSERT INTO app_updates (device_id, manager, app_id, name, version, available) VALUES (?,?,?,?,?,?)", (D[h], mgr, aid, name, ver, avail))
+c.execute("UPDATE devices SET apps_checked_at=? WHERE id=?", (ts(hours=2), D["win-01"]))
+
+cont = [("web-01", "c1a0000000a1", "shop-proxy", "nginxproxy/nginx-proxy:1.6", "shop"), ("web-01", "c1a0000000a2", "shop-redis", "redis:7-alpine", "shop"),
+        ("web-01", "c1a0000000a3", "uptime-kuma", "louislam/uptime-kuma:1", ""), ("db-01", "c1a0000000b1", "shop-mariadb", "mariadb:11.4", "shop"),
+        ("db-01", "c1a0000000b2", "shop-mongo", "mongo:7", "shop")]
+for h, cid, name, img, comp in cont:
+    c.execute("INSERT INTO docker_containers (device_id, container_id, name, image, state, status, ports, compose, created, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+              (D[h], cid, name, img, "running", "Up 12 days", "", comp, ts(days=12), ts()))
+imgs = [("web-01", "nginxproxy/nginx-proxy", "1.6", "available"), ("web-01", "redis", "7-alpine", "current"), ("web-01", "louislam/uptime-kuma", "1", "available"),
+        ("db-01", "mariadb", "11.4", "available"), ("db-01", "mongo", "7", "current")]
+for h, repo, tag, st in imgs:
+    c.execute("INSERT INTO docker_images (device_id, repository, tag, image_id, size, created, updated_at, update_status, update_error, update_checked, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+              (D[h], repo, tag, uid()[:12], "180MB", ts(days=40), ts(), st, "", ts(hours=3), ts(days=40)))
+db.commit(); print("todos/lifecycle/licenses/app+docker updates seeded")
+PY
+
 # Demo-Projekt für die Abläufe-Screenshots (Vorschau auf dem lokalen Agent ändert nichts).
 FLOW_DIR="$DD/opt/shop"; mkdir -p "$FLOW_DIR"
 cat > "$FLOW_DIR/docker-compose.yml" <<'YML'
@@ -288,6 +355,16 @@ YML
 export FLOW_DIR
 
 for lang in en de; do
+  # To-do-Notizen sind freier Text: für die deutschen Bilder auf Deutsch umstellen.
+  if [ "$lang" = de ]; then
+    python3 - "$DD/demo.db" <<'PY'
+import sqlite3, sys
+db = sqlite3.connect(sys.argv[1])
+for en, de in [("Update RAID controller firmware to 52.26 (Saturday maintenance window)", "RAID-Controller-Firmware auf 52.26 aktualisieren (Wartungsfenster Samstag)"), ("Configure second NIC as a bond", "Zweite Netzwerkkarte als Bond konfigurieren"), ("Renew the shop.example.com certificate before it expires", "Zertifikat für shop.example.com vor Ablauf erneuern"), ("Migrate to Ubuntu 24.04 – 20.04 is out of support", "Auf Ubuntu 24.04 migrieren – 20.04 ist ohne Support"), ("Test PostgreSQL 15 → 17", "PostgreSQL 15 → 17 testen")]:
+    db.execute("UPDATE device_todos SET note=? WHERE note=?", (de, en))
+db.commit()
+PY
+  fi
   echo "→ capture ($lang) → $OUT …"
   ( cd web && node ../scripts/capture-docs.mjs "http://127.0.0.1:$PORT" "../$OUT" "$lang" )
 done

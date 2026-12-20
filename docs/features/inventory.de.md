@@ -99,6 +99,8 @@ dafür die Spalte **To-dos**, und auf der [Übersicht](dashboard.md) sammelt die
 **To-dos** (über *+ Diagramm*) alle offenen Einträge – überfällige rot. Anlegen und abhaken
 dürfen Rollen, die Geräte bedienen; reine Leserollen sehen die Liste.
 
+![Offene To-dos auf der Übersicht](../screenshots/dashboard-todos.png){ .shadow }
+
 ## Spalten der Liste wählen
 
 Der Button **Spalten** über der Geräteliste öffnet eine Auswahl: Hake die eingebauten Spalten

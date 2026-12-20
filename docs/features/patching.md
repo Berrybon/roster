@@ -39,6 +39,8 @@ every update scan the agent therefore also asks **winget** and — if installed 
 for outdated applications. On Linux the package manager covers this; those updates appear under
 "Pending".
 
+![Application updates across the fleet](../screenshots/patches-apps.png){ .shadow }
+
 - **Patches → Applications** lists every outdated application with package ID, new version and
   device count (within your data scope). Expanding a row lists the devices; **Install update** applies to
   one device, **Update everywhere** to every device in your scope.
@@ -106,6 +108,8 @@ without `*` = "contains", several patterns separated by commas) and optional exc
 e.g. `Microsoft 365*, Microsoft Office Professional*` except `Viewer, Proofing, Language
 Pack`. While typing, a preview shows which programs match on how many devices.
 
+![License overview](../screenshots/licenses.png){ .shadow }
+
 Counting is **per device** with at least one matching program. The overview shows
 "installed / purchased" with a usage bar, expiry date, supplier and – expanded – the
 devices with version and last contact. Users with a site restriction only see their devices;
@@ -127,12 +131,18 @@ roll one out to a **device, company, site or tag** in one action
 - **Update** brings existing installations to the latest version. Careful with driver packages
   such as the Proxmox guest drivers (virtio-win): their installer may remove the network driver
   before the new one runs. Test on one device first.
+- **Install Chocolatey if needed** (only for packages with a Chocolatey ID): if Chocolatey is
+  missing on a Windows device and winget cannot handle the package, the agent first installs the
+  Chocolatey client – using the official script from chocolatey.org, as SYSTEM. Off by default;
+  without it the agent only reports that Chocolatey is missing.
 
 **Create a package from the software list:** on a device's *Software* tab, **📦 As package**
 turns an installed program into a catalog package. On Windows the agent looks up the winget ID
 (among installed packages, otherwise in the winget catalog) and matching Chocolatey packages;
 pick the match and save. On Linux/macOS the name in the software list already is the package
 ID and is filled in for the distribution's package manager.
+**Create and install …** saves the package and opens the bulk action with it right away – you
+only pick the devices.
 
 !!! note "Windows Server without winget"
     Windows Server does not ship winget. The dialog then says so and only searches Chocolatey

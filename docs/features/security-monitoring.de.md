@@ -268,6 +268,8 @@ Geräte und Treffer) sowie der Datenbank-Bestand aller DB-Container.
   (`docker pull`) – sie neu zu erstellen hieße, ihre Startparameter zu kennen. Aktualisiert wird
   nur der Stand unter demselben Tag, nie auf eine neue Version.
 
+![Container mit Image-Update unter Patches → Docker](../screenshots/patches-docker.png){ .shadow }
+
 ## MITRE ATT&CK und Schweregrad je Art
 
 Jeder Vorfall trägt seine ATT&CK-Techniken (z. B. T1110 Brute Force, T1543.003 Windows Service,

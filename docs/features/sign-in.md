@@ -48,6 +48,8 @@ them from the group (with "deny access") or disable them in the directory or at 
 | User filter | `(&(objectClass=user)(sAMAccountName={username}))` |
 | Attributes | `sAMAccountName`, `mail`, `memberOf` (for OpenLDAP e.g. `uid`, `mail`, `memberOf`) |
 
+![Directory and SSO settings](../screenshots/external-auth.png){ .shadow }
+
 Active Directory only accepts passwords over an encrypted connection: use `ldaps://` or
 `ldap://` with **StartTLS**. "Don't verify certificate" is meant for testing only.
 

@@ -258,6 +258,8 @@ the devices and findings) plus the database inventory of all database containers
   image (`docker pull`) – recreating them would require knowing their start parameters. Only the
   build under the same tag is updated, never a new version.
 
+![Containers with an image update under Patches → Docker](../screenshots/patches-docker.png){ .shadow }
+
 ## MITRE ATT&CK and severity per kind
 
 Every incident carries its ATT&CK techniques (e.g. T1110 Brute Force, T1543.003 Windows Service,
