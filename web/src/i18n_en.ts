@@ -1554,6 +1554,8 @@ export const EN: Record<string, string> = {
   "Systemzustand": "System state",
   "Systemzustand: aus": "System state: off",
   "Rootkit-Prüfung": "Rootkit check",
+  "Rootkit-Ausnahmen (ein Glob-Muster je Zeile, z. B. fwln*)": "Rootkit exclusions (one glob pattern per line, e.g. fwln*)",
+  "Funde, deren Element (z. B. Interface-Name) auf eines dieser Muster passt, werden nicht mehr gemeldet. Hilfreich für normale Proxmox-Bridge-Interfaces im Promiscuous-Modus.": "Findings whose item (e.g. an interface name) matches one of these patterns are no longer reported. Useful for normal Proxmox bridge interfaces in promiscuous mode.",
   "Rootkit-Prüfung: aus": "Rootkit check: off",
   "Verursacher von Dateiänderungen ermitteln (auditd / SACL)": "Identify who changed files (auditd / SACL)",
   "Datei-Integrität: Benutzer und Prozess der Änderung ermitteln. Linux: auditd-Watch-Regeln (Paket auditd nötig). Windows: der Agent setzt Erfolgs-SACLs auf die überwachten Pfade und liest Ereignis 4663/4660.": "File integrity: identify user and process of a change. Linux: auditd watch rules (package auditd required). Windows: the agent sets success SACLs on the monitored paths and reads events 4663/4660.",
