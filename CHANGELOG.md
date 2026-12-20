@@ -8,6 +8,8 @@ All notable changes to Roster are documented here. The format follows
 
 ### Added
 
+- **Filter devices by tag**: the left sidebar of the devices page lists the tags (smart tags too) with device counts; a click filters the list, sub-tags included. The filter builder also gets a “tag has / does not have” condition.
+- **Dashboard: number of bars configurable**: for bar tiles (e.g. attack sources by country), “Number of entries” sets how many values are shown; the rest is grouped as “Other”.
 - **Rootkit scan: exclusion list** (#32, Berrybon): glob patterns per policy, e.g. `fwln*`/`tap*`, so Proxmox bridges in promiscuous mode no longer show up as findings on every scan.
 - **CVE matching: “fixable” count** (#30, Berrybon): the API additionally reports, per device and in the overview, how many matches have a fixed version.
 - **iOS app prepared for the App Store**: store texts (DE/EN), the app's privacy policy on the docs site (roster-rmm.dev/privacy), automatic screenshots in the simulator and an “iOS App Store” workflow that uploads build, texts and screenshots and submits for review. The app shows its real version number under “More”.
@@ -15,6 +17,7 @@ All notable changes to Roster are documented here. The format follows
 
 ### Fixed
 
+- **Dashboard: recent status changes use the tile height**: the list now fills the space the row provides instead of hanging at the bottom of a tall tile with a fixed height. It shows up to 50 changes.
 - **More accurate CVE matching** (#26/#30, Berrybon): Linux Mint, LMDE and other Ubuntu/Debian derivatives are mapped to their base release via `/etc/os-release`, Ubuntu LTS and Rocky/Alma with their release version. Devices without a known ecosystem (e.g. unversioned Ubuntu, RHEL) are no longer matched against every OSV ecosystem; old false matches there disappear on the next scan. CVSS v4 ratings are fully computed.
 - **Patching** (#25, Berrybon): no more partial upgrades of single packages on Arch (only `pacman -Syu`), apt now installs new kernels in safe mode too, and on Windows “install all” no longer installs drivers, feature upgrades and optional updates – explicitly selected ones still are.
 - **Proxmox backup times with a time zone offset**: if an agent reported a guest's backup time in a zone other than UTC, it could no longer be read and the device list failed with “internal error”. The server now stores these times in UTC.

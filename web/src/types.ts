@@ -858,6 +858,7 @@ export interface Device {
   checks_total?: number;
   checks_failing?: number;
   failing_checks?: FailingCheck[]; // gerade fehlschlagende Checks (für Filter „Check fehlerhaft“)
+  group_ids?: string[]; // Tags (statisch + Smart), nur in der Geräteliste
   tasks_total?: number;
   tasks_failing?: number;
   vuln_count?: number;
@@ -1113,6 +1114,7 @@ export interface DashWidget {
   chart: DashChart;
   range: DashRange;       // nur für Verlauf
   width?: DashWidth;      // Spalten von 4 (Standard 2 = halbe Zeile)
+  limit?: number;         // Balken: höchstens so viele Einträge (Rest als „Andere“); leer = Standard
 }
 export type DashWidth = 1 | 2 | 3 | 4;
 

@@ -153,6 +153,9 @@ type Device struct {
 	// sich die Geräteliste nach einem bestimmten Check filtern (z. B. „Neustart
 	// ausstehend“) und die Treffer per Sammelaktion behandeln.
 	FailingChecks []FailingCheck `json:"failing_checks,omitempty"`
+	// GroupIDs sind die Tags des Geräts (statisch zugewiesen und per Smart-Regel) – nur in
+	// der Geräteliste gesetzt, für den Tag-Filter.
+	GroupIDs []string `json:"group_ids,omitempty"`
 
 	// Task-Zusammenfassung (für Task-Badge in der Liste): Gesamt = Tasks mit
 	// mindestens einem Lauf, Failing = letzter Lauf mit exit_code != 0.

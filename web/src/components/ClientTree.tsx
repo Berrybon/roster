@@ -11,7 +11,8 @@ export type OrgFilter =
   | { kind: "all" }
   | { kind: "unassigned" }
   | { kind: "client"; id: string }
-  | { kind: "site"; id: string };
+  | { kind: "site"; id: string }
+  | { kind: "tag"; id: string };
 
 export function sameFilter(a: OrgFilter, b: OrgFilter): boolean {
   if (a.kind !== b.kind) return false;
@@ -25,9 +26,11 @@ interface Props {
   selected: OrgFilter;
   onSelect: (f: OrgFilter) => void;
   isAdmin: boolean;
+  // Tags als Baum (Tiefe für die Einrückung) mit Geräteanzahl inkl. Unter-Tags.
+  tags?: { id: string; name: string; depth: number; count: number; smart: boolean }[];
 }
 
-export function ClientTree({ tree, total, selected, onSelect, isAdmin }: Props) {
+export function ClientTree({ tree, total, selected, onSelect, isAdmin, tags = [] }: Props) {
   const { t } = useI18n();
   const qc = useQueryClient();
   // Aufgeklappte Clients über Navigation hinweg merken.
@@ -166,6 +169,21 @@ export function ClientTree({ tree, total, selected, onSelect, isAdmin }: Props) 
 
       {isAdmin && (
         <button className="tree-add" onClick={() => createClient.mutate()}>+ {t("Neuer Client")}</button>
+      )}
+
+      {tags.length > 0 && (
+        <>
+          <div className="tree-heading">{t("Tags")}</div>
+          {tags.map((g) => (
+            <button key={g.id} className={`tree-row root ${isSel({ kind: "tag", id: g.id }) ? "sel" : ""}`}
+              style={{ paddingLeft: 8 + g.depth * 16 }} onClick={() => onSelect({ kind: "tag", id: g.id })}
+              title={g.smart ? t("Smart-Tag (per Regel)") : undefined}>
+              <span className="tree-icon">{g.smart ? "✦" : "#"}</span>
+              <span className="tree-label">{g.name}</span>
+              <span className="tree-count">{g.count}</span>
+            </button>
+          ))}
+        </>
       )}
 
       {fieldsFor && (

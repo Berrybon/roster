@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { useI18n } from "../i18n";
 import { usePref } from "../prefs";
-import type { CustomField, Device } from "../types";
+import type { CustomField, Device, Group } from "../types";
 import { fieldDisplay } from "../export";
 
 export interface FCond { field: string; op: string; value: string; }
 export interface DFilter { match: "all" | "any"; conditions: FCond[]; }
 
-type Kind = "text" | "num" | "enum" | "check";
+type Kind = "text" | "num" | "enum" | "check" | "tag";
 export interface CheckOption { id: string; name: string; }
 interface FieldDef { v: string; label: string; kind: Kind; values?: string[]; labels?: string[]; cf?: CustomField }
 const FIELDS: FieldDef[] = [
@@ -31,12 +31,13 @@ const FIELDS: FieldDef[] = [
   { v: "incidents_open", label: "Offene Vorfälle", kind: "num" },
   { v: "compliance_score", label: "Compliance-Score", kind: "num" },
   { v: "check", label: "Check", kind: "check" }, // Wert = Check-ID, Vergleich fehlerhaft / nicht fehlerhaft
+  { v: "tag", label: "Tag", kind: "tag" }, // Wert = Tag-ID, Unter-Tags zählen mit
 ];
-const OPS: Record<Kind, string[]> = { text: ["contains", "eq", "ne"], num: ["gt", "lt", "eq"], enum: ["eq", "ne"], check: ["failing", "ok"] };
+const OPS: Record<Kind, string[]> = { text: ["contains", "eq", "ne"], num: ["gt", "lt", "eq"], enum: ["eq", "ne"], check: ["failing", "ok"], tag: ["has", "hasnot"] };
 // Benutzerdefinierte Felder haben zusätzlich „gesetzt“ / „nicht gesetzt“ – ein Feld, das ein
 // Collector-Task noch nie geschrieben hat, lässt sich sonst nicht greifen.
 const CF_OPS = ["set", "unset"];
-const OP_LABEL: Record<string, string> = { eq: "=", ne: "≠", contains: "enthält", gt: ">", lt: "<", failing: "fehlerhaft", ok: "nicht fehlerhaft", set: "gesetzt", unset: "nicht gesetzt" };
+const OP_LABEL: Record<string, string> = { eq: "=", ne: "≠", contains: "enthält", gt: ">", lt: "<", failing: "fehlerhaft", ok: "nicht fehlerhaft", set: "gesetzt", unset: "nicht gesetzt", has: "hat", hasnot: "hat nicht" };
 
 // Filterbedingungen auf benutzerdefinierte Felder tragen die Feld-ID mit Präfix (wie die Spalten).
 export const CF_FILTER_PREFIX = "cf:";
@@ -60,8 +61,34 @@ const opsOf = (f: FieldDef) => (f.cf ? [...OPS[f.kind], ...CF_OPS] : OPS[f.kind]
 // FilterCtx liefert dem Filter die Werte benutzerdefinierter Felder (Gerät × Feld-ID).
 export interface FilterCtx { fields: CustomField[]; fieldValue: (devID: string, fieldID: string) => string | undefined; t: (s: string) => string }
 
+// tagScope liefert einen Tag samt allen Unter-Tags (ein Gerät mit „Server/Linux“ hat auch „Server“).
+export function tagScope(groups: Group[], id: string): Set<string> {
+  const out = new Set([id]);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const g of groups) if (g.parent_id && out.has(g.parent_id) && !out.has(g.id)) { out.add(g.id); grew = true; }
+  }
+  return out;
+}
+
+export const hasTag = (d: Device, scope: Set<string>) => (d.group_ids ?? []).some((id) => scope.has(id));
+
+// tagOptions ordnet Tags als Baum (Eltern vor Kindern) mit Tiefe für die Einrückung.
+export function tagOptions(groups: Group[]): { g: Group; depth: number }[] {
+  const out: { g: Group; depth: number }[] = [];
+  const ids = new Set(groups.map((g) => g.id));
+  const walk = (parent: string | undefined, depth: number) => {
+    for (const g of [...groups].sort((a, b) => a.name.localeCompare(b.name))) {
+      const p = g.parent_id && ids.has(g.parent_id) ? g.parent_id : undefined;
+      if (p === parent) { out.push({ g, depth }); walk(g.id, depth + 1); }
+    }
+  };
+  walk(undefined, 0);
+  return out;
+}
+
 // evalFilter prüft, ob ein Gerät die Filterbedingungen erfüllt (clientseitig).
-export function evalFilter(d: Device, f: DFilter, ctx?: FilterCtx): boolean {
+export function evalFilter(d: Device, f: DFilter, ctx?: FilterCtx, groups: Group[] = []): boolean {
   if (!f.conditions.length) return true;
   const rec = d as unknown as Record<string, unknown>;
   const extra = ctx ? fieldDefsFor(ctx.fields, ctx.t) : [];
@@ -82,6 +109,10 @@ export function evalFilter(d: Device, f: DFilter, ctx?: FilterCtx): boolean {
       const dv = (fld.kind === "enum" ? (raw ?? "") : shown).toLowerCase(), cv = c.value.toLowerCase();
       return c.op === "eq" ? dv === cv : c.op === "ne" ? dv !== cv : dv.includes(cv);
     }
+    if (fld.kind === "tag") {
+      const hit = hasTag(d, tagScope(groups, c.value));
+      return c.op === "has" ? hit : !hit;
+    }
     if (fld.kind === "check") {
       const hit = (d.failing_checks ?? []).some((fc) => fc.id === c.value);
       return c.op === "failing" ? hit : !hit;
@@ -99,7 +130,7 @@ export function evalFilter(d: Device, f: DFilter, ctx?: FilterCtx): boolean {
 interface Saved { name: string; filter: DFilter; }
 
 // DeviceFilter ist ein Builder für eigene, benannte Geräte-Filter (clientseitig).
-export function DeviceFilter({ value, onChange, checks = [], fields = [] }: { value: DFilter; onChange: (f: DFilter) => void; checks?: CheckOption[]; fields?: CustomField[] }) {
+export function DeviceFilter({ value, onChange, checks = [], fields = [], tags = [] }: { value: DFilter; onChange: (f: DFilter) => void; checks?: CheckOption[]; fields?: CustomField[]; tags?: Group[] }) {
   const { t } = useI18n();
   const cfDefs = fieldDefsFor(fields, t);
   // Gespeicherte Filter liegen im Benutzerkonto (früher nur im localStorage – wird übernommen).
@@ -141,7 +172,7 @@ export function DeviceFilter({ value, onChange, checks = [], fields = [] }: { va
         const valueless = c.op === "set" || c.op === "unset";
         return (
           <div className="inline-form" key={i} style={{ marginTop: 6 }}>
-            <select value={c.field} onChange={(e) => { const nf = fieldOf(e.target.value, cfDefs); setCond(i, { field: e.target.value, op: OPS[nf.kind][0], value: nf.values ? nf.values[0] : nf.kind === "check" ? (checks[0]?.id ?? "") : "" }); }}>
+            <select value={c.field} onChange={(e) => { const nf = fieldOf(e.target.value, cfDefs); setCond(i, { field: e.target.value, op: OPS[nf.kind][0], value: nf.values ? nf.values[0] : nf.kind === "check" ? (checks[0]?.id ?? "") : nf.kind === "tag" ? (tagOptions(tags)[0]?.g.id ?? "") : "" }); }}>
               {FIELDS.map((ff) => <option key={ff.v} value={ff.v}>{t(ff.label)}</option>)}
               {cfDefs.length > 0 && (
                 <optgroup label={t("Benutzerdefinierte Felder")}>
@@ -152,7 +183,12 @@ export function DeviceFilter({ value, onChange, checks = [], fields = [] }: { va
             <select value={c.op} onChange={(e) => setCond(i, { op: e.target.value })}>
               {opsOf(f).map((o) => <option key={o} value={o}>{t(OP_LABEL[o])}</option>)}
             </select>
-            {valueless ? null : f.kind === "check" ? (
+            {valueless ? null : f.kind === "tag" ? (
+              <select value={c.value} onChange={(e) => setCond(i, { value: e.target.value })} style={{ minWidth: 200 }}>
+                {tags.length === 0 && <option value="">{t("— keine Tags —")}</option>}
+                {tagOptions(tags).map(({ g, depth }) => <option key={g.id} value={g.id}>{"\u00a0\u00a0".repeat(depth) + g.name}</option>)}
+              </select>
+            ) : f.kind === "check" ? (
               <select value={c.value} onChange={(e) => setCond(i, { value: e.target.value })} style={{ minWidth: 200 }}>
                 {checks.length === 0 && <option value="">{t("— keine Checks —")}</option>}
                 {checks.map((ck) => <option key={ck.id} value={ck.id}>{ck.name}</option>)}

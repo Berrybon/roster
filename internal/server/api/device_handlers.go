@@ -52,9 +52,15 @@ func (s *Server) handleListDevices(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	warn, _ := s.warrantySettings(r.Context())
+	tags, err := s.store.DeviceGroupIDs(r.Context(), time.Now().Add(-s.cfg.OfflineAfter))
+	if err != nil {
+		s.mapStoreErr(w, err)
+		return
+	}
 	for i := range devices {
 		devices[i].Status = s.computeStatus(&devices[i])
 		devices[i].FailingChecks = failing[devices[i].ID]
+		devices[i].GroupIDs = tags[devices[i].ID]
 		devices[i].WarrantyStatus = model.WarrantyStatusAt(devices[i].WarrantyEnd, time.Now(), warn)
 	}
 	s.writeJSON(w, http.StatusOK, devices)
@@ -153,7 +159,7 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 	if sum.DevicesComplianceChecked > 0 {
 		sum.ComplianceAvg /= sum.DevicesComplianceChecked
 	}
-	if events, err := s.store.RecentCheckEvents(r.Context(), 20); err == nil {
+	if events, err := s.store.RecentCheckEvents(r.Context(), 50); err == nil {
 		sum.RecentEvents = events
 	}
 	if sec, err := s.securitySummary(r.Context(), filter); err == nil {

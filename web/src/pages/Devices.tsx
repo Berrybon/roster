@@ -2,11 +2,11 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../api";
-import type { Device, Policy, ClientTree as Tree, CustomField } from "../types";
+import type { Device, Policy, ClientTree as Tree, CustomField, Group } from "../types";
 import { ClientTree, OrgFilter } from "../components/ClientTree";
 import { AddComputerDialog } from "../components/AddComputerDialog";
 import { DevicePanel } from "../components/DevicePanel";
-import { DeviceFilter, evalFilter, hasFieldConditions, DFilter, FilterCtx, CheckOption } from "../components/DeviceFilter";
+import { DeviceFilter, evalFilter, hasFieldConditions, DFilter, FilterCtx, CheckOption, tagScope, hasTag, tagOptions } from "../components/DeviceFilter";
 import { useAuth } from "../auth";
 import { useI18n } from "../i18n";
 import { ExportDialog } from "../components/ExportDialog";
@@ -20,8 +20,9 @@ import { ask } from "../dialogs";
 
 export { primaryIPv4, formatBytes } from "../devutil";
 
-function matchesOrg(d: Device, f: OrgFilter): boolean {
+function matchesOrg(d: Device, f: OrgFilter, tagSet?: Set<string>): boolean {
   switch (f.kind) {
+    case "tag": return tagSet ? hasTag(d, tagSet) : false;
     case "all": return true;
     case "unassigned": return !d.site_id;
     case "client": return d.client_id === f.id;
@@ -94,6 +95,7 @@ export function Devices() {
     refetchInterval: 15000,
   });
   const { data: tree } = useQuery({ queryKey: ["clients"], queryFn: () => api.get<Tree>("/clients") });
+  const { data: groups } = useQuery({ queryKey: ["groups"], queryFn: () => api.get<Group[]>("/groups"), retry: false });
   // Alle Policy-Checks (für die Check-Bedingung im Filter); ohne Rechte auf die
   // Richtlinien bleiben die gerade fehlschlagenden Checks aus der Liste als Auswahl.
   const { data: policies } = useQuery({ queryKey: ["policies"], queryFn: () => api.get<Policy[]>("/policies"), retry: false });
@@ -183,7 +185,12 @@ export function Devices() {
     t,
   }), [fieldDefs, fieldMap, t]);
   // Solange die Feldwerte noch laden, bleiben Feldbedingungen außen vor (keine leere Liste).
-  const devices = (data ?? []).filter((d) => matchesOrg(d, org) && matchesHealth(d) && evalFilter(d, filter, fieldVals ? filterCtx : undefined));
+  const tagSet = useMemo(() => (org.kind === "tag" ? tagScope(groups ?? [], org.id) : undefined), [org, groups]);
+  const tagRows = useMemo(() => tagOptions(groups ?? []).map(({ g, depth }) => {
+    const scope = tagScope(groups ?? [], g.id);
+    return { id: g.id, name: g.name, depth, smart: !!g.rule, count: (data ?? []).filter((d) => hasTag(d, scope)).length };
+  }), [groups, data]);
+  const devices = (data ?? []).filter((d) => matchesOrg(d, org, tagSet) && matchesHealth(d) && evalFilter(d, filter, fieldVals ? filterCtx : undefined, groups ?? []));
 
   const online = devices.filter((d) => d.status === "online").length;
 
@@ -246,7 +253,7 @@ export function Devices() {
     <div className="page devices-layout">
       <aside>
         {tree && (
-          <ClientTree tree={tree} total={data?.length ?? 0} selected={org} onSelect={setOrg} isAdmin={isAdmin} />
+          <ClientTree tree={tree} total={data?.length ?? 0} selected={org} onSelect={setOrg} isAdmin={isAdmin} tags={tagRows} />
         )}
       </aside>
 
@@ -282,7 +289,7 @@ export function Devices() {
           </div>
         </header>
 
-        {showFilter && <DeviceFilter value={filter} onChange={setFilter} checks={checkOptions} fields={fieldDefs ?? []} />}
+        {showFilter && <DeviceFilter value={filter} onChange={setFilter} checks={checkOptions} fields={fieldDefs ?? []} tags={groups ?? []} />}
 
         {(sel.size > 0 || bulkMsg) && (
           <div className="bulk-bar">

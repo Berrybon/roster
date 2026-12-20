@@ -96,6 +96,64 @@ func (s *Store) SetDeviceGroups(ctx context.Context, deviceID string, groupIDs [
 	return tx.Commit()
 }
 
+// DeviceGroupIDs liefert je Gerät die IDs seiner Tags: statische Zuordnungen plus
+// Smart Groups, deren Regel auf das Gerät passt (offlineCutoff für Status-Bedingungen).
+func (s *Store) DeviceGroupIDs(ctx context.Context, offlineCutoff time.Time) (map[string][]string, error) {
+	out := map[string][]string{}
+	rows, err := s.db.QueryContext(ctx, `SELECT dg.device_id, dg.group_id FROM device_groups dg JOIN groups g ON g.id = dg.group_id ORDER BY g.name`)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var d, g string
+		if err := rows.Scan(&d, &g); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		out[d] = append(out[d], g)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	srows, err := s.db.QueryContext(ctx, `SELECT id, rule FROM groups WHERE rule <> '' ORDER BY name`)
+	if err != nil {
+		return nil, err
+	}
+	type smart struct{ id, rule string }
+	var smarts []smart
+	for srows.Next() {
+		var sg smart
+		if err := srows.Scan(&sg.id, &sg.rule); err != nil {
+			srows.Close()
+			return nil, err
+		}
+		smarts = append(smarts, sg)
+	}
+	srows.Close()
+	if err := srows.Err(); err != nil {
+		return nil, err
+	}
+	for _, sg := range smarts {
+		where, args, ok := smartWhere(sg.rule, offlineCutoff)
+		if !ok {
+			continue
+		}
+		drows, err := s.db.QueryContext(ctx, s.rebind("SELECT d.id FROM devices d WHERE d.revoked=FALSE AND "+where), args...)
+		if err != nil {
+			continue // fehlerhafte Regel: Tag einfach nicht zuordnen
+		}
+		for drows.Next() {
+			var d string
+			if drows.Scan(&d) == nil && !contains(out[d], sg.id) {
+				out[d] = append(out[d], sg.id)
+			}
+		}
+		drows.Close()
+	}
+	return out, nil
+}
+
 func (s *Store) groupsForDevice(ctx context.Context, deviceID string) ([]model.Group, error) {
 	rows, err := s.db.QueryContext(ctx, s.rebind(`
 		SELECT g.id, g.name, g.description, g.parent_id, 0, g.rule

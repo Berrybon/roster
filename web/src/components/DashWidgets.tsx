@@ -68,7 +68,7 @@ function EventsList({ events }: { events: CheckEvent[] }) {
   const nav = useNavigate();
   if (events.length === 0) return <p className="muted viz-empty">{t("Keine Statuswechsel.")}</p>;
   return (
-    <div className="scroll-list" style={{ maxHeight: 300 }}>
+    <div className="scroll-list">
       <table className="table">
         <tbody>
           {events.map((e) => (
@@ -109,7 +109,7 @@ function Widget({ w, sources, events, onEdit, onRemove }: { w: DashWidget; sourc
     }));
     // Länderverteilungen: viele kleine Werte – als Balken bis 40 Länder zeigen, Rest mit Anzahl benennen.
     const isCountry = w.source === "summary" && COUNTRY_KEYS.includes(w.key);
-    const limit = w.chart === "bar" ? (isCountry ? 40 : 12) : MAX_SERIES;
+    const limit = w.chart === "bar" ? (w.limit && w.limit > 0 ? w.limit : isCountry ? 40 : 12) : MAX_SERIES;
     const folded = topN(items, limit, (sum) => ({ label: isCountry ? t("Andere ({n} Länder)", { n: items.length - limit }) : t("Andere"), value: sum, color: "var(--viz-status-unknown)" }));
     if (statusColored) return folded.sort((a, b) => b.value - a.value);
     if (isCountry) return folded.sort((a, b) => (a.label.startsWith(t("Andere")) ? 1 : b.label.startsWith(t("Andere")) ? -1 : b.value - a.value)).map((d, i) => ({ ...d, color: d.color ?? seriesColor(i) }));
@@ -150,7 +150,7 @@ function Widget({ w, sources, events, onEdit, onRemove }: { w: DashWidget; sourc
         <button className="btn ghost sm" onClick={onEdit} title={t("Bearbeiten")}>✎</button>
         <button className="btn ghost sm" onClick={onRemove} title={t("Entfernen")}>✕</button>
       </header>
-      <div className="dash-widget-body">
+      <div className={`dash-widget-body${w.source === "events" ? " fill" : ""}`}>
       {w.source === "events" ? <EventsList events={events} />
         : w.source === "todos" ? <TodoList canOperate={canOperate} />
         : isLoading ? <p className="muted small viz-empty">{t("Lädt…")}</p>
@@ -217,6 +217,15 @@ function WidgetDialog({ initial, isNew, sources, onSave, onClose }: { initial: D
             </div>
             <div className="muted small" style={{ marginTop: 6 }}>{t(chartHint[w.chart] ?? "")}</div>
           </div>}
+          {!isEvents && w.chart === "bar" && (
+            <label>{t("Anzahl Einträge")}
+              <select value={w.limit ?? 0} onChange={(e) => setW({ ...w, limit: Number(e.target.value) || undefined })}>
+                <option value={0}>{t("Standard ({n})", { n: COUNTRY_KEYS.includes(w.key) && w.source === "summary" ? 40 : 12 })}</option>
+                {[5, 10, 15, 20, 25, 30, 50, 100].map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+              <span className="muted small">{t("Weitere Werte werden als „Andere“ zusammengefasst.")}</span>
+            </label>
+          )}
           {w.chart === "line" && (
             <label>{t("Zeitraum")}
               <select value={w.range} onChange={(e) => setW({ ...w, range: e.target.value as DashRange })}>
