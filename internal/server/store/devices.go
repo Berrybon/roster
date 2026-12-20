@@ -187,6 +187,7 @@ const deviceCols = `d.id, d.hostname, d.os, d.os_version, d.vendor, d.model, d.s
 		AND tr.ran_at = (SELECT MAX(tr2.ran_at) FROM task_results tr2
 			WHERE tr2.device_id=tr.device_id AND tr2.task_id=tr.task_id)),
 	(SELECT COUNT(*) FROM vulnerabilities v WHERE v.device_id=d.id),
+	(SELECT COUNT(*) FROM vulnerabilities v WHERE v.device_id=d.id AND v.fixed <> ''),
 	d.managed, d.software_alerts, d.proxmox_version, d.proxmox_storages, d.security_updates_count,
 	d.auto_updates, d.kernel_running, d.kernel_installed, d.os_build, d.os_codename, d.os_edition,
 	d.os_id, d.os_id_like, d.os_version_id, d.os_base_codename,
@@ -1196,7 +1197,7 @@ func scanDevice(row scanner) (*model.Device, error) {
 		&d.CPUModel, &d.CPUCores, &d.CPUSockets, &d.CPUThreads, &d.PublicIP,
 		&mem, &d.AgentVersion, &d.FirstSeen, &lastSeen, &d.EnrolledAt, &d.Revoked, &users,
 		&updatesCount, &updatesCheckedAt, &d.Notes, &siteID, &siteName, &clientID, &clientName,
-		&d.ChecksTotal, &d.ChecksFailing, &d.TasksTotal, &d.TasksFailing, &d.VulnCount, &d.Managed, &d.SoftwareAlerts,
+		&d.ChecksTotal, &d.ChecksFailing, &d.TasksTotal, &d.TasksFailing, &d.VulnCount, &d.VulnFixableCount, &d.Managed, &d.SoftwareAlerts,
 		&d.ProxmoxVersion, &proxmoxStorages, &securityCount,
 		&d.AutoUpdates, &d.KernelRunning, &d.KernelInstalled, &d.OSBuild, &d.OSCodename, &d.OSEdition,
 		&d.OSID, &d.OSIDLike, &d.OSVersionID, &d.OSBaseCodename,

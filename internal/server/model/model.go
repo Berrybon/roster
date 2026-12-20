@@ -161,6 +161,10 @@ type Device struct {
 
 	// Anzahl erkannter Schwachstellen (CVE/OSV) – für Badge in der Liste + Dashboard.
 	VulnCount int `json:"vuln_count"`
+	// Davon mit bekannter behobener Version (Fixed != "") – ohne das sagt VulnCount
+	// allein nichts darüber aus, wie viele Treffer überhaupt lokal behebbar sind
+	// (eine Distribution ohne Fix für eine Lücke ist kein Handlungspunkt).
+	VulnFixableCount int `json:"vuln_fixable_count"`
 
 	// Anzahl wirksamer Checks/Tasks laut zugewiesener Policy (für die Statusmeldung).
 	AssignedChecks int `json:"assigned_checks"`
@@ -1110,6 +1114,10 @@ type DashboardSummary struct {
 	DevicesComplianceChecked   int          `json:"devices_compliance_checked"`
 	DevicesWithVulns           int          `json:"devices_with_vulns"`
 	Vulnerabilities            int          `json:"vulnerabilities"`
+	// VulnerabilitiesFixable zählt davon die mit bekannter behobener Version (Fixed !=
+	// ""). Getrennt von Vulnerabilities statt es zu ersetzen, damit vorhandene
+	// Auswertungen/Alarme auf dem Gesamtwert ihr Verhalten behalten.
+	VulnerabilitiesFixable     int          `json:"vulnerabilities_fixable"`
 	RecentEvents               []CheckEvent `json:"recent_events"`
 }
 
