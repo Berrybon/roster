@@ -24,7 +24,7 @@ func (s *Server) handleScanCVE(w http.ResponseWriter, r *http.Request) {
 	for _, p := range d.Software {
 		sw = append(sw, cve.SW{Name: p.Name, Version: p.Version})
 	}
-	eco := cve.Ecosystem(d.OS, d.OSVersion)
+	eco := cve.EcosystemForDevice(d.OS, d.OSVersion, d.OSID, d.OSIDLike, d.OSBaseCodename)
 	if eco == "" {
 		s.writeErr(w, http.StatusUnprocessableEntity, "CVE-Abgleich wird für dieses Betriebssystem nicht unterstützt ("+d.OS+" "+d.OSVersion+")")
 		return

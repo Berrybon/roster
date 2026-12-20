@@ -199,7 +199,7 @@ func (p *program) cveScanLoop() {
 			if d.Revoked {
 				continue
 			}
-			eco := cve.Ecosystem(d.OS, d.OSVersion)
+			eco := cve.EcosystemForDevice(d.OS, d.OSVersion, d.OSID, d.OSIDLike, d.OSBaseCodename)
 			if eco == "" {
 				continue // unbekanntes OS: ohne Ökosystem gliche OSV sonst über alle 29 Ökosysteme ab
 			}

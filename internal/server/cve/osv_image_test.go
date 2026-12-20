@@ -83,6 +83,47 @@ func TestHostEcosystem(t *testing.T) {
 	}
 }
 
+func TestEcosystemForDevice(t *testing.T) {
+	type tc struct {
+		os, osVersion, osID, osIDLike, osBaseCodename string
+		want                                          string
+	}
+	for _, c := range []tc{
+		{os: "linuxmint", osVersion: "22.3", want: "Ubuntu:24.04:LTS"}, // Legacy-Pfad, kein osID
+		{osID: "linuxmint", osVersion: "22.3", want: "Ubuntu:24.04:LTS"},
+		// Pop!_OS: osID unbekannt, aber ID_LIKE=ubuntu + Basis-Codename "noble".
+		{osID: "pop", osIDLike: "ubuntu debian", osBaseCodename: "noble", want: "Ubuntu:24.04:LTS"},
+		// Raspbian: ID_LIKE=debian + Basis-Codename "bookworm".
+		{osID: "raspbian", osIDLike: "debian", osBaseCodename: "bookworm", want: "Debian:12"},
+		// Bekanntes Ökosystem über osID gewinnt immer gegen ID_LIKE/Basis-Codename.
+		{os: "debian", osVersion: "12", osID: "raspbian", osIDLike: "debian", osBaseCodename: "trixie", want: "Debian:12"},
+		// Kein ID_LIKE-Hinweis auf Ubuntu/Debian → weiterhin kein Ökosystem.
+		{osID: "fedora", osVersion: "41", want: ""},
+		{osID: "arch", osIDLike: "", osBaseCodename: "", want: ""},
+	} {
+		if got := EcosystemForDevice(c.os, c.osVersion, c.osID, c.osIDLike, c.osBaseCodename); got != c.want {
+			t.Errorf("%+v: got %q, want %q", c, got, c.want)
+		}
+	}
+}
+
+func TestBaseCodenameEcosystem(t *testing.T) {
+	cases := [][2]string{
+		{"noble", "Ubuntu:24.04:LTS"},
+		{"jammy", "Ubuntu:22.04:LTS"},
+		{"oracular", "Ubuntu:24.10"},
+		{"trixie", "Debian:13"},
+		{"bookworm", "Debian:12"},
+		{"unknown-codename", ""},
+		{"", ""},
+	}
+	for _, c := range cases {
+		if got := baseCodenameEcosystem(c[0]); got != c[1] {
+			t.Errorf("%q: got %q, want %q", c[0], got, c[1])
+		}
+	}
+}
+
 // failTransport lässt jeden Request fehlschlagen: Scan mit leerem Ökosystem darf keine
 // HTTP-Anfrage auslösen.
 type failTransport struct{ t *testing.T }

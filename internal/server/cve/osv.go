@@ -117,6 +117,59 @@ func Ecosystem(os, osVersion string) string {
 	return ""
 }
 
+// baseCodenameEcosystem ordnet den Codenamen der Basis-Distribution (UBUNTU_CODENAME/
+// DEBIAN_CODENAME aus /etc/os-release) einem OSV-Ökosystem zu – unabhängig vom eigenen
+// Distributionsnamen. Deckt damit jedes Ubuntu-/Debian-Derivat ab, auch ohne eigene
+// Zeile in Ecosystem() (Pop!_OS, Zorin, elementary, Raspbian, …).
+func baseCodenameEcosystem(codename string) string {
+	switch strings.ToLower(strings.TrimSpace(codename)) {
+	case "noble":
+		return "Ubuntu:24.04:LTS"
+	case "jammy":
+		return "Ubuntu:22.04:LTS"
+	case "focal":
+		return "Ubuntu:20.04:LTS"
+	case "bionic":
+		return "Ubuntu:18.04:LTS"
+	case "oracular":
+		return "Ubuntu:24.10"
+	case "plucky":
+		return "Ubuntu:25.04"
+	case "questing":
+		return "Ubuntu:25.10"
+	case "trixie":
+		return "Debian:13"
+	case "bookworm":
+		return "Debian:12"
+	case "bullseye":
+		return "Debian:11"
+	}
+	return ""
+}
+
+// EcosystemForDevice bestimmt das OSV-Ökosystem eines Geräts: zuerst über die eigene
+// Distributions-ID (osID, osVersion — osID ersetzt os, wenn der Agent ihn meldet),
+// dann über den Legacy-Pfad (os, osVersion, für Agents vor Protokoll-Feld osID), und
+// nur wenn beides kein bekanntes Ökosystem ergibt, über ID_LIKE + Basis-Codename
+// (osBaseCodename) — damit sind Ubuntu-/Debian-Derivate ohne eigene Zeile in
+// Ecosystem() abgedeckt, ohne dass ein falsch geratener Codename ein bekanntes
+// Ökosystem überschreiben kann.
+func EcosystemForDevice(os, osVersion, osID, osIDLike, osBaseCodename string) string {
+	if osID != "" {
+		if eco := Ecosystem(osID, osVersion); eco != "" {
+			return eco
+		}
+	}
+	if eco := Ecosystem(os, osVersion); eco != "" {
+		return eco
+	}
+	idLike := strings.ToLower(osIDLike)
+	if strings.Contains(idLike, "ubuntu") || strings.Contains(idLike, "debian") {
+		return baseCodenameEcosystem(osBaseCodename)
+	}
+	return ""
+}
+
 // ecoMatch: Ökosystem eines OSV-Eintrags passt zur Abfrage – gleich oder genauer
 // (Abfrage „Ubuntu:24.04“ trifft Einträge „Ubuntu:24.04:LTS“).
 func ecoMatch(entry, query string) bool {

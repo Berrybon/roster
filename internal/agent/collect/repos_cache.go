@@ -31,6 +31,7 @@ var (
 	reposCache     ttlCache[[]shared.PackageRepo]
 	autoUpdCache   ttlCache[string]
 	osDetailsCache ttlCache[[3]string]
+	osDistroCache  ttlCache[[4]string]
 	sysInfoTTL     = time.Hour
 )
 
@@ -51,6 +52,16 @@ func OSDetails(ctx context.Context) (build, codename, edition string) {
 		return [3]string{b, c, e}
 	})
 	return v[0], v[1], v[2]
+}
+
+// OSDistro liefert die rohen /etc/os-release-Felder (Linux) für die serverseitige
+// CVE-Ökosystem-Zuordnung von Derivaten ohne eigene Namenstabelle.
+func OSDistro(ctx context.Context) (id, idLike, versionID, baseCodename string) {
+	v := osDistroCache.get(sysInfoTTL, func() [4]string {
+		i, il, vi, bc := osDistroOS(ctx)
+		return [4]string{i, il, vi, bc}
+	})
+	return v[0], v[1], v[2], v[3]
 }
 
 // readFile liest eine Datei als Text; Fehler → leer.

@@ -123,7 +123,13 @@ type Device struct {
 	OSBuild         string        `json:"os_build,omitempty"`
 	OSCodename      string        `json:"os_codename,omitempty"`
 	OSEdition       string        `json:"os_edition,omitempty"`
-	Repos           []PackageRepo `json:"repos,omitempty"`
+	// Rohe /etc/os-release-Felder, für die CVE-Ökosystem-Zuordnung von Ubuntu-/Debian-
+	// Derivaten ohne eigene Namenstabelle (siehe shared.Inventory).
+	OSID           string        `json:"os_id,omitempty"`
+	OSIDLike       string        `json:"os_id_like,omitempty"`
+	OSVersionID    string        `json:"os_version_id,omitempty"`
+	OSBaseCodename string        `json:"os_base_codename,omitempty"`
+	Repos          []PackageRepo `json:"repos,omitempty"`
 	// Support-Ende des Betriebssystems (aus device_eol, kind=os): Status ok|soon|eol|unknown.
 	EOLStatus string     `json:"eol_status,omitempty"`
 	EOLDate   *time.Time `json:"eol_date,omitempty"`
