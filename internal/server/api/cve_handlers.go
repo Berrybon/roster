@@ -26,6 +26,11 @@ func (s *Server) handleScanCVE(w http.ResponseWriter, r *http.Request) {
 	}
 	eco := cve.EcosystemForDevice(d.OS, d.OSVersion, d.OSID, d.OSIDLike, d.OSBaseCodename)
 	if eco == "" {
+		// Fehltreffer aus früheren Scans (Abgleich über alle Ökosysteme) entfernen.
+		if err := s.store.ReplaceVulnerabilities(r.Context(), d.ID, nil); err != nil {
+			s.mapStoreErr(w, err)
+			return
+		}
 		s.writeErr(w, http.StatusUnprocessableEntity, "CVE-Abgleich wird für dieses Betriebssystem nicht unterstützt ("+d.OS+" "+d.OSVersion+")")
 		return
 	}

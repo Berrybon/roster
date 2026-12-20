@@ -201,7 +201,10 @@ func (p *program) cveScanLoop() {
 			}
 			eco := cve.EcosystemForDevice(d.OS, d.OSVersion, d.OSID, d.OSIDLike, d.OSBaseCodename)
 			if eco == "" {
-				continue // unbekanntes OS: ohne Ökosystem gliche OSV sonst über alle 29 Ökosysteme ab
+				// Unbekanntes OS: ohne Ökosystem gliche OSV sonst über alle 29 Ökosysteme ab.
+				// Fehltreffer aus früheren Scans entfernen, sonst blieben sie für immer stehen.
+				_ = p.st.ReplaceVulnerabilities(ctx, d.ID, nil)
+				continue
 			}
 			sw, err := p.st.DeviceSoftware(ctx, d.ID)
 			if err != nil || len(sw) == 0 {
