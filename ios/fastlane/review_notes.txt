@@ -1,0 +1,9 @@
+Roster RMM is a client for a self-hosted Roster server. We run a demo server for review.
+
+Sign in on the first screen:
+- Server: https://demo.roster-rmm.dev
+- User name and password: see the demo account fields.
+
+The demo account has no two-factor authentication. After sign-in, the "Geräte" (Devices) tab lists a demo device. Open it to see details, run actions (e.g. "Updates suchen" = scan for updates, or the refresh icon next to a check) or open the live terminal ("Terminal"). The demo device is an isolated test container.
+
+The app interface is in German.

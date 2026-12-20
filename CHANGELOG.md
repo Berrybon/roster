@@ -6,6 +6,10 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **iOS app prepared for the App Store**: store texts (DE/EN), the app's privacy policy on the docs site (roster-rmm.dev/privacy), automatic screenshots in the simulator and an “iOS App Store” workflow that uploads build, texts and screenshots and submits for review. The app shows its real version number under “More”.
+
 ### Fixed
 
 - **Buttons without effect (delete, reboot, install updates, create or delete clients/sites …)**: confirmations went through the browser's `confirm`/`prompt`/`alert` dialogs. Once “Prevent this page from creating additional dialogs” was ticked, the browser silently answered them with “Cancel” and the button seemed to do nothing. All confirmations, inputs and notices now appear as Roster's own dialog (Enter = OK, Escape = Cancel).

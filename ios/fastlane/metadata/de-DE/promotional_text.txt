@@ -1,0 +1,1 @@
+Status deiner Geräte, fehlgeschlagene Checks und ein Live-Terminal – direkt von deinem eigenen Roster-Server.

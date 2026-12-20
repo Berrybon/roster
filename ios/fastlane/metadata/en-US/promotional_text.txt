@@ -1,0 +1,1 @@
+Device status, failing checks and a live terminal, straight from your own Roster server.

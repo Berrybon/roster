@@ -4,31 +4,34 @@ default_platform(:ios)
 # Schlüssel) wird im CI-Schritt vor fastlane in einen Wegwerf-Keychain importiert.
 # `sigh` erzeugt/lädt nur das App-Store-PROFIL über den API-Key (kein neues
 # Zertifikat → kein 3-Zertifikate-Limit). Danach manuell signiert bauen + hochladen.
+APP_ID = "de.thomas-peterson.roster"
+
 platform :ios do
-  desc "Signieren, bauen und zu TestFlight laden"
-  lane :beta do
-    api_key = app_store_connect_api_key(
+  private_lane :asc_key do
+    app_store_connect_api_key(
       key_id: ENV.fetch("ASC_KEY_ID"),
       issuer_id: ENV.fetch("ASC_ISSUER_ID"),
       key_filepath: ENV.fetch("ASC_KEY_PATH"),
       in_house: false
     )
+  end
 
+  # Signiert und baut die IPA mit der angegebenen Build-Nummer.
+  private_lane :build_signed do |options|
+    api_key = options[:api_key]
     team_id = ENV.fetch("IOS_TEAM_ID")
-    app_id  = "de.thomas-peterson.roster"
 
-    sigh(api_key: api_key, app_identifier: app_id, platform: "ios", readonly: false)
+    sigh(api_key: api_key, app_identifier: APP_ID, platform: "ios", readonly: false)
     profile = lane_context[SharedValues::SIGH_NAME]
     UI.user_error!("sigh lieferte keinen Profilnamen") unless profile
     UI.message "Profil: #{profile}"
 
-    xcodeproj = File.expand_path("../Roster.xcodeproj", __dir__)
     update_code_signing_settings(
       use_automatic_signing: false,
-      path: xcodeproj,
+      path: File.expand_path("../Roster.xcodeproj", __dir__),
       team_id: team_id,
       code_sign_identity: "Apple Distribution",
-      bundle_identifier: app_id,
+      bundle_identifier: APP_ID,
       profile_name: profile,
       targets: ["Roster"]
     )
@@ -38,19 +41,60 @@ platform :ios do
       scheme: "Roster",
       configuration: "Release",
       export_method: "app-store",
-      xcargs: "CURRENT_PROJECT_VERSION=#{ENV.fetch('GITHUB_RUN_NUMBER', '1')}",
+      xcargs: "CURRENT_PROJECT_VERSION=#{options[:build_number]}",
       export_options: {
         method: "app-store",
         teamID: team_id,
         signingStyle: "manual",
         signingCertificate: "Apple Distribution",
-        provisioningProfiles: { app_id => profile }
+        provisioningProfiles: { APP_ID => profile }
       }
     )
+  end
 
-    upload_to_testflight(
+  # Nächste freie Build-Nummer: höchste bisher hochgeladene + 1 (die Workflows haben
+  # getrennte Run-Nummern, darum nicht GITHUB_RUN_NUMBER).
+  private_lane :next_build_number do |options|
+    latest_testflight_build_number(api_key: options[:api_key], app_identifier: APP_ID, initial_build_number: 0) + 1
+  end
+
+  desc "Signieren, bauen und zu TestFlight laden"
+  lane :beta do
+    api_key = asc_key
+    build_signed(api_key: api_key, build_number: next_build_number(api_key: api_key))
+    upload_to_testflight(api_key: api_key, skip_waiting_for_build_processing: true)
+  end
+
+  desc "Bauen, Texte + Screenshots hochladen und zur App-Store-Prüfung einreichen"
+  lane :release do
+    api_key = asc_key
+    build_signed(api_key: api_key, build_number: next_build_number(api_key: api_key))
+
+    upload_to_app_store(
       api_key: api_key,
-      skip_waiting_for_build_processing: true
+      app_identifier: APP_ID,
+      platform: "ios",
+      metadata_path: "./fastlane/metadata",
+      screenshots_path: "./fastlane/screenshots",
+      overwrite_screenshots: true,
+      force: true,                       # keine HTML-Vorschau/Rückfrage im CI
+      run_precheck_before_submit: false, # precheck kann mit API-Key keine IAPs prüfen
+      submit_for_review: ENV["SUBMIT_FOR_REVIEW"] == "true",
+      automatic_release: true,
+      reject_if_possible: true,          # eine wartende ältere Einreichung ersetzen
+      app_review_information: {
+        first_name: ENV.fetch("REVIEW_FIRST_NAME"),
+        last_name: ENV.fetch("REVIEW_LAST_NAME"),
+        email_address: ENV.fetch("REVIEW_EMAIL"),
+        phone_number: ENV.fetch("REVIEW_PHONE"),
+        demo_user: ENV.fetch("DEMO_USER"),
+        demo_password: ENV.fetch("DEMO_PASSWORD"),
+        notes: File.read(File.expand_path("review_notes.txt", __dir__))
+      },
+      submission_information: {
+        add_id_info_uses_idfa: false,
+        export_compliance_uses_encryption: false
+      }
     )
   end
 end

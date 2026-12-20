@@ -6,6 +6,10 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Neu
+
+- **iOS-App für den App Store vorbereitet**: Store-Texte (DE/EN), Datenschutzerklärung der App auf der Doku-Seite (roster-rmm.dev/de/privacy), automatische Screenshots im Simulator und ein Workflow „iOS App Store“, der Build, Texte und Screenshots hochlädt und zur Prüfung einreicht. Die App zeigt in „Mehr“ ihre echte Versionsnummer.
+
 ### Behoben
 
 - **Knöpfe ohne Wirkung (Löschen, Neustart, Updates installieren, Clients/Standorte anlegen oder löschen …)**: Rückfragen liefen über die Browser-Dialoge `confirm`/`prompt`/`alert`. Hat man im Browser einmal „Weitere Dialoge verhindern“ angehakt, beantwortet er sie stumm mit „Abbrechen“, und der Knopf tat scheinbar nichts. Alle Rückfragen, Eingaben und Hinweise erscheinen jetzt als eigener Dialog in Roster (Enter = OK, Escape = Abbrechen).
