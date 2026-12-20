@@ -80,6 +80,20 @@ func osDetailsOS(_ context.Context) (build, codename, edition string) {
 	return "", codename, osReleaseField(rel, "VARIANT")
 }
 
+// osDistroOS liest die rohen /etc/os-release-Felder für die Ökosystem-Zuordnung von
+// Derivaten ohne eigene Namenstabelle (Pop!_OS, Zorin, elementary, Raspbian, LMDE, …).
+// baseCodename ist bewusst UBUNTU_CODENAME/DEBIAN_CODENAME, nicht VERSION_CODENAME:
+// das nennt bei Derivaten den eigenen Codenamen (Mint "zena"), nicht den der Basis
+// ("noble").
+func osDistroOS(_ context.Context) (id, idLike, versionID, baseCodename string) {
+	rel := readFile("/etc/os-release")
+	baseCodename = osReleaseField(rel, "UBUNTU_CODENAME")
+	if baseCodename == "" {
+		baseCodename = osReleaseField(rel, "DEBIAN_CODENAME")
+	}
+	return osReleaseField(rel, "ID"), osReleaseField(rel, "ID_LIKE"), osReleaseField(rel, "VERSION_ID"), baseCodename
+}
+
 // kernelInstalled liefert den neuesten installierten Kernel (Verzeichnisse unter /lib/modules).
 func kernelInstalled() string {
 	entries, err := os.ReadDir("/lib/modules")

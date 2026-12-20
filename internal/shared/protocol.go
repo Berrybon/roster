@@ -313,6 +313,16 @@ type Inventory struct {
 	OSCodename      string `json:"os_codename,omitempty"`      // Linux VERSION_CODENAME, Windows DisplayVersion
 	OSEdition       string `json:"os_edition,omitempty"`       // Windows: Pro/Enterprise/Server …
 
+	// Rohe /etc/os-release-Felder (Linux) für eine saubere Derivat-Erkennung, ohne für
+	// jede Distribution eine eigene Tabelle zu brauchen (Pop!_OS, Zorin, elementary,
+	// Raspbian, LMDE, …). OSID = ID, OSIDLike = ID_LIKE, OSVersionID = VERSION_ID,
+	// OSBaseCodename = UBUNTU_CODENAME bzw. DEBIAN_CODENAME (nicht VERSION_CODENAME,
+	// das bei Derivaten den eigenen statt den Basis-Codenamen nennt).
+	OSID           string `json:"os_id,omitempty"`
+	OSIDLike       string `json:"os_id_like,omitempty"`
+	OSVersionID    string `json:"os_version_id,omitempty"`
+	OSBaseCodename string `json:"os_base_codename,omitempty"`
+
 	CollectedAt time.Time `json:"collected_at"`
 }
 

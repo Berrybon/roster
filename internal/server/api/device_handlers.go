@@ -147,6 +147,7 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 		if d.VulnCount > 0 {
 			sum.DevicesWithVulns++
 			sum.Vulnerabilities += d.VulnCount
+			sum.VulnerabilitiesFixable += d.VulnFixableCount
 		}
 	}
 	if sum.DevicesComplianceChecked > 0 {

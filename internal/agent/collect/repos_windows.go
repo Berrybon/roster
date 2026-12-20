@@ -66,4 +66,8 @@ func osDetailsOS(ctx context.Context) (build, codename, edition string) {
 	return build, codename, edition
 }
 
+func osDistroOS(_ context.Context) (id, idLike, versionID, baseCodename string) {
+	return "", "", "", "" // kein /etc/os-release unter Windows
+}
+
 func kernelInstalled() string { return "" }
