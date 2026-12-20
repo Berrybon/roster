@@ -16,17 +16,17 @@ import (
 // Richtlinien vereinigt (Regeln: Union; Schalter: ODER; Intervalle: Minimum).
 
 func defaultPolicySecurity() model.PolicySecurity {
-	return model.PolicySecurity{FIMIntervalMin: 60, ComplianceProfile: "server", ComplianceDisabled: []string{}, ComplianceIntervalH: 24}
+	return model.PolicySecurity{FIMIntervalMin: 60, ComplianceProfile: "server", ComplianceDisabled: []string{}, ComplianceIntervalH: 24, RootcheckIgnore: []string{}}
 }
 
 // securityOf liest die Schalter einer Richtlinie (Standardwerte, wenn keine Zeile existiert).
 func (s *Store) securityOf(ctx context.Context, policyID string) (model.PolicySecurity, error) {
 	sec := defaultPolicySecurity()
-	var disabled string
+	var disabled, rootIgnore string
 	err := s.db.QueryRowContext(ctx, s.rebind(`
-		SELECT fim_interval_min, auth_monitor, compliance_enabled, compliance_profile, compliance_disabled, compliance_interval_h, fim_whodata, state_monitor, rootcheck
+		SELECT fim_interval_min, auth_monitor, compliance_enabled, compliance_profile, compliance_disabled, compliance_interval_h, fim_whodata, state_monitor, rootcheck, rootcheck_ignore
 		FROM policy_security WHERE policy_id=?`), policyID).Scan(&sec.FIMIntervalMin, &sec.AuthMonitor, &sec.ComplianceEnabled,
-		&sec.ComplianceProfile, &disabled, &sec.ComplianceIntervalH, &sec.FIMWhoData, &sec.StateMonitor, &sec.Rootcheck)
+		&sec.ComplianceProfile, &disabled, &sec.ComplianceIntervalH, &sec.FIMWhoData, &sec.StateMonitor, &sec.Rootcheck, &rootIgnore)
 	if errors.Is(err, sql.ErrNoRows) {
 		return sec, nil
 	}
@@ -37,16 +37,21 @@ func (s *Store) securityOf(ctx context.Context, policyID string) (model.PolicySe
 	if sec.ComplianceDisabled == nil {
 		sec.ComplianceDisabled = []string{}
 	}
+	sec.RootcheckIgnore = ignoreSplit(rootIgnore)
+	if sec.RootcheckIgnore == nil {
+		sec.RootcheckIgnore = []string{}
+	}
 	return sec, nil
 }
 
 // SetPolicySecurity speichert die Schalter (Upsert).
 func (s *Store) SetPolicySecurity(ctx context.Context, policyID string, sec model.PolicySecurity) error {
 	disabled := kindsJoin(sec.ComplianceDisabled)
+	rootIgnore := ignoreJoin(sec.RootcheckIgnore)
 	res, err := s.db.ExecContext(ctx, s.rebind(`
 		UPDATE policy_security SET fim_interval_min=?, auth_monitor=?, compliance_enabled=?, compliance_profile=?,
-			compliance_disabled=?, compliance_interval_h=?, fim_whodata=?, state_monitor=?, rootcheck=? WHERE policy_id=?`),
-		sec.FIMIntervalMin, sec.AuthMonitor, sec.ComplianceEnabled, sec.ComplianceProfile, disabled, sec.ComplianceIntervalH, sec.FIMWhoData, sec.StateMonitor, sec.Rootcheck, policyID)
+			compliance_disabled=?, compliance_interval_h=?, fim_whodata=?, state_monitor=?, rootcheck=?, rootcheck_ignore=? WHERE policy_id=?`),
+		sec.FIMIntervalMin, sec.AuthMonitor, sec.ComplianceEnabled, sec.ComplianceProfile, disabled, sec.ComplianceIntervalH, sec.FIMWhoData, sec.StateMonitor, sec.Rootcheck, rootIgnore, policyID)
 	if err != nil {
 		return err
 	}
@@ -57,9 +62,9 @@ func (s *Store) SetPolicySecurity(ctx context.Context, policyID string, sec mode
 			return ErrNotFound
 		}
 		_, err = s.db.ExecContext(ctx, s.rebind(`
-			INSERT INTO policy_security (policy_id, fim_interval_min, auth_monitor, compliance_enabled, compliance_profile, compliance_disabled, compliance_interval_h, fim_whodata, state_monitor, rootcheck)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
-			policyID, sec.FIMIntervalMin, sec.AuthMonitor, sec.ComplianceEnabled, sec.ComplianceProfile, disabled, sec.ComplianceIntervalH, sec.FIMWhoData, sec.StateMonitor, sec.Rootcheck)
+			INSERT INTO policy_security (policy_id, fim_interval_min, auth_monitor, compliance_enabled, compliance_profile, compliance_disabled, compliance_interval_h, fim_whodata, state_monitor, rootcheck, rootcheck_ignore)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+			policyID, sec.FIMIntervalMin, sec.AuthMonitor, sec.ComplianceEnabled, sec.ComplianceProfile, disabled, sec.ComplianceIntervalH, sec.FIMWhoData, sec.StateMonitor, sec.Rootcheck, rootIgnore)
 	}
 	return err
 }
@@ -146,8 +151,9 @@ func (s *Store) effectiveSecurity(ctx context.Context, policyIDs []string) (*sha
 	whoData := false
 	var compDisabled map[string]int
 	compCount := 0
+	rootIgnoreSeen := map[string]bool{}
 	rows, err := s.db.QueryContext(ctx, s.rebind(`
-		SELECT ps.fim_interval_min, ps.auth_monitor, ps.compliance_enabled, ps.compliance_profile, ps.compliance_disabled, ps.compliance_interval_h, ps.fim_whodata, ps.state_monitor, ps.rootcheck
+		SELECT ps.fim_interval_min, ps.auth_monitor, ps.compliance_enabled, ps.compliance_profile, ps.compliance_disabled, ps.compliance_interval_h, ps.fim_whodata, ps.state_monitor, ps.rootcheck, ps.rootcheck_ignore
 		FROM policy_security ps JOIN policies p ON p.id = ps.policy_id WHERE ps.policy_id IN (`+in+`) ORDER BY p.name`), args...)
 	if err != nil {
 		return nil, err
@@ -155,8 +161,8 @@ func (s *Store) effectiveSecurity(ctx context.Context, policyIDs []string) (*sha
 	for rows.Next() {
 		var fi, ci int
 		var auth, comp, who, state, root bool
-		var profile, disabled string
-		if err := rows.Scan(&fi, &auth, &comp, &profile, &disabled, &ci, &who, &state, &root); err != nil {
+		var profile, disabled, rootIgnore string
+		if err := rows.Scan(&fi, &auth, &comp, &profile, &disabled, &ci, &who, &state, &root, &rootIgnore); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -166,6 +172,12 @@ func (s *Store) effectiveSecurity(ctx context.Context, policyIDs []string) (*sha
 		spec.AuthMonitor = spec.AuthMonitor || auth
 		spec.StateMonitor = spec.StateMonitor || state
 		spec.Rootcheck = spec.Rootcheck || root
+		for _, pat := range ignoreSplit(rootIgnore) {
+			if pat != "" && !rootIgnoreSeen[pat] {
+				rootIgnoreSeen[pat] = true
+				spec.RootcheckIgnore = append(spec.RootcheckIgnore, pat)
+			}
+		}
 		whoData = whoData || who
 		if comp {
 			compCount++

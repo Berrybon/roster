@@ -52,3 +52,23 @@ func TestEvents(t *testing.T) {
 		t.Fatalf("%+v", mw)
 	}
 }
+
+func TestIgnoreMatch(t *testing.T) {
+	cases := []struct {
+		patterns []string
+		item     string
+		want     bool
+	}{
+		{nil, "fwln110i0", false},
+		{[]string{"fwln*"}, "fwln110i0", true},
+		{[]string{"fwln*", "fwpr*", "tap*"}, "fwpr113p0", true},
+		{[]string{"fwln*"}, "enp1s0f1np1", false},
+		{[]string{"  ", "fwln*"}, "fwln110i0", true}, // leere Zeilen (z. B. aus dem Textfeld) werden übersprungen
+		{[]string{"enp1s0f1np1"}, "enp1s0f1np1", true},
+	}
+	for _, c := range cases {
+		if got := ignoreMatch(c.patterns, c.item); got != c.want {
+			t.Errorf("ignoreMatch(%v, %q) = %v, want %v", c.patterns, c.item, got, c.want)
+		}
+	}
+}

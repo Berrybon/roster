@@ -176,6 +176,10 @@ type SecuritySpec struct {
 	StateMonitor bool `json:"state_monitor,omitempty"`
 	// Rootcheck: tägliche Rootkit-Prüfung und Malware-Scan FIM-geänderter Dateien.
 	Rootcheck bool `json:"rootcheck,omitempty"`
+	// RootcheckIgnore sind Glob-Muster gegen den Fund-Namen (z. B. Interface-Namen), die
+	// der Agent von den Rootkit-Funden ausnimmt (bekannte Fehlalarme wie Bridge-Interfaces
+	// im Promiscuous-Modus).
+	RootcheckIgnore []string `json:"rootcheck_ignore,omitempty"`
 }
 
 // LogSource ist ein zusätzliches Protokoll für die Angriffserkennung.

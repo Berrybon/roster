@@ -477,6 +477,7 @@ export interface PolicySecurity {
   fim_whodata: boolean;   // Verursacher ermitteln (auditd / SACL+4663)
   state_monitor: boolean; // Systemzustand überwachen
   rootcheck: boolean;     // Rootkit-/Malware-Prüfung
+  rootcheck_ignore: string[]; // Glob-Muster gegen Fund-Namen (z. B. Interface-Namen), die ausgenommen werden
 }
 
 export interface PolicyFIMRule {
