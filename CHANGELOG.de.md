@@ -14,6 +14,7 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ### Neu
 
+- **Softwareliste zeigt vorhandene Pakete**: Einträge, die schon als verteilbares Paket eingetragen sind, zeigen „✓ Paket: <Name>“ statt des Knopfs „Als Paket“ – erkannt über den Namen, die Paketkennung oder einen Anzeigenamen, der mit dem Paketnamen beginnt („7-Zip 24.08 (x64)“ → „7-Zip“). Danke an Mega2945 (#33).
 - **Erlaubte Prozesse und Skripte**: Unter Einstellungen → Sicherheit lassen sich Textstücke (z. B. ein Skriptpfad) je Zeile eintragen. Meldungen „Verdächtiger Prozess“ und „Verdächtiges PowerShell-Skript“, die eines davon enthalten, entfallen – für gewollte Skripte, die regelmäßig laufen. Geprüft wird auf dem Server, es wirkt also ohne Agent-Update. Danke an Mega2945 (#33).
 - **Ausstehender Neustart am Gerät sichtbar**: Der Agent meldet bei jedem Check-in, ob ein Neustart aussteht (Windows: Windows Update, Komponentenwartung und umbenannte Dateien; Linux: reboot-required, needs-restarting oder neuerer Kernel). Das zeigt ein Hinweis im Gerätekopf, die neue Spalte „Neustart ausstehend“ der Geräteliste (standardmäßig sichtbar) und eine Filterbedingung – ganz ohne eigenen Neustart-Check. Wirkt mit dem neuen Agent. Danke an Mega2945 (#33).
 

@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
-import type { Device, Group, ClientTree, Script, CheckEvent, CheckResult, TaskResult, SoftwareEvent, DeviceSoftwareAlerts, PatchEvent } from "../types";
+import type { Device, Group, ClientTree, Script, CheckEvent, CheckResult, TaskResult, SoftwareEvent, DeviceSoftwareAlerts, PatchEvent, DeployPackage } from "../types";
 import { PatchHistoryTable } from "./PatchHistoryTable";
 import { DeviceFim } from "./DeviceFim";
 import { DeviceAuth, DeviceIncidents } from "./DeviceAuth";
@@ -58,6 +58,11 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
   const isAdmin = user?.role === "admin";
   const canOperate = user?.role === "admin" || user?.role === "technician";
   const [tab, setTab] = useState<Tab>("summary");
+  const { data: deployPkgs } = useQuery({
+    queryKey: ["software-packages"], queryFn: () => api.get<DeployPackage[]>("/software-packages"),
+    enabled: canPackages && tab === "software", staleTime: 60000,
+  });
+  const pkgFor = useMemo(() => packageMatcher(deployPkgs ?? []), [deployPkgs]);
   // Direktsprung in einen Tab (z.B. Klick auf Checks/Tasks in der Geräteliste).
   useEffect(() => {
     if (focusTab) setTab(focusTab as Tab);
@@ -654,7 +659,12 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
                   <tbody>
                     {device.software!.filter((s) => s.name.toLowerCase().includes(swFilter.toLowerCase())).map((s, i) => (
                       <tr key={i}><td>{s.name}</td><td className="muted mono">{s.version || "—"}</td><td className="muted">{s.publisher || "—"}</td>
-                        {canPackages && <td style={{ whiteSpace: "nowrap", textAlign: "right" }}><button className="btn ghost sm" title={t("Als verteilbares Paket anlegen")} onClick={() => setPkgFrom(s)}>📦 {t("Als Paket")}</button></td>}
+                        {canPackages && <td style={{ whiteSpace: "nowrap", textAlign: "right" }}>{(() => {
+                          const pk = pkgFor(s.name);
+                          return pk
+                            ? <span className="badge badge-online" title={t("Als verteilbares Paket „{name}“ eingetragen (Einstellungen → Software-Pakete).", { name: pk.name })}>✓ {t("Paket")}: {pk.name}</span>
+                            : <button className="btn ghost sm" title={t("Als verteilbares Paket anlegen")} onClick={() => setPkgFrom(s)}>📦 {t("Als Paket")}</button>;
+                        })()}</td>}
                       </tr>
                     ))}
                   </tbody>
@@ -896,4 +906,18 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
       </div>
     </div>
   );
+}
+
+// packageMatcher ordnet Einträge der Softwareliste den verteilbaren Paketen zu: gleicher
+// Name, gleiche Paketkennung (apt/dnf/pacman/… melden den Paketnamen) oder ein Anzeigename,
+// der mit dem Paketnamen beginnt („7-Zip 24.08 (x64)“ → Paket „7-Zip“).
+function packageMatcher(pkgs: DeployPackage[]) {
+  const norm = (s: string) => s.toLowerCase().trim();
+  return (name: string): DeployPackage | undefined => {
+    const n = norm(name);
+    if (!n) return undefined;
+    return pkgs.find((p) => norm(p.name) === n)
+      ?? pkgs.find((p) => [p.apt, p.dnf, p.pacman, p.apk, p.brew, p.winget, p.choco].some((id) => id && norm(id) === n))
+      ?? pkgs.find((p) => { const pn = norm(p.name); return pn.length >= 3 && n.startsWith(pn) && /^[\s(\-–_.,0-9]/.test(n.slice(pn.length)); });
+  };
 }
