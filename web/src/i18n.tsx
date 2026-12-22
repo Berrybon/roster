@@ -23,10 +23,11 @@ let currentLang: Lang = (typeof localStorage !== "undefined" && (localStorage.ge
 // Wurde die Sprache seit dem Laden der Seite ausdrücklich umgeschaltet (z. B. auf der
 // Login-Seite)? Dann gewinnt diese Wahl beim Anmelden gegen die beim Benutzer
 // gespeicherte Sprache (siehe LangSync).
-let langChosen = false;
+// Im sessionStorage, weil die Anmeldung die Seite neu lädt.
+const LANG_CHOSEN = "roster-lang-chosen";
 export function takeLangChosen(): boolean {
-  const v = langChosen;
-  langChosen = false;
+  const v = sessionStorage.getItem(LANG_CHOSEN) === "1";
+  sessionStorage.removeItem(LANG_CHOSEN);
   return v;
 }
 export function gt(key: string, vars?: Vars): string {
@@ -45,7 +46,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(() => currentLang);
   useEffect(() => { document.documentElement.lang = currentLang; }, []);
   const setLang = useCallback((l: Lang, explicit = true) => {
-    if (explicit) langChosen = true;
+    if (explicit) sessionStorage.setItem(LANG_CHOSEN, "1");
     localStorage.setItem("roster-lang", l);
     currentLang = l;
     setLangState(l);
@@ -63,7 +64,7 @@ export function useI18n() {
 export function LangSwitch() {
   const { lang, setLang } = useI18n();
   return (
-    <button className="lang-switch" onClick={() => setLang(lang === "de" ? "en" : "de")}
+    <button type="button" className="lang-switch" onClick={() => setLang(lang === "de" ? "en" : "de")}
       title={lang === "de" ? "Switch to English" : "Auf Deutsch umschalten"}>
       {lang === "de" ? "EN" : "DE"}
     </button>

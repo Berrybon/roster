@@ -63,6 +63,7 @@ export function ThemeToggle() {
   const toLight = theme === "dark";
   return (
     <button
+      type="button"
       className="theme-toggle"
       onClick={toggle}
       title={toLight ? "Zu hellem Design wechseln" : "Zu dunklem Design wechseln"}
