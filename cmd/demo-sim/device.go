@@ -574,6 +574,11 @@ func (d *device) handle(ctx context.Context, c shared.Command) {
 		ok("Task wird neu gestartet")
 	case "run_script":
 		exit, out := runScript(d, str("shell"), str("script"))
+		if pl, ok := p["platforms"].([]any); ok && len(pl) > 0 && !slices.ContainsFunc(pl, func(v any) bool { s, _ := v.(string); return s == d.Platform }) {
+			exit, out = -1, "Nicht unterstützt auf diesem Betriebssystem ("+d.Platform+")"
+		} else if strings.Contains(str("script"), "Microsoft.WinGet.Client") {
+			exit, out = 0, "winget ist bereits installiert: C:\\Program Files\\WindowsApps\\Microsoft.DesktopAppInstaller_1.9.25200.0_x64__8wekyb3d8bbwe\\winget.exe"
+		}
 		later(time.Duration(1+rand.IntN(3))*time.Second, func() { d.addResult(c.ID, exit, out) })
 	case "run_flow":
 		// Nicht flow.Run: das liest selbst in der Vorschau das echte Dateisystem (find_files).

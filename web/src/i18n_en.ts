@@ -2121,4 +2121,9 @@ export const EN: Record<string, string> = {
   "Installation eingereiht": "Installation queued",
   "läuft – gestartet {t}": "running – started {t}",
   "eingereiht {t} – wartet auf den nächsten Check-in des Agents": "queued {t} – waiting for the agent's next check-in",
+  "winget installieren (Windows)": "Install winget (Windows)",
+  "Installiert winget (App Installer) über das PowerShell-Modul Microsoft.WinGet.Client – für Windows Server 2019/2022 und Windows 10 ab 1809, die es nicht mitbringen. Geräte mit winget und Nicht-Windows-Geräte bleiben unverändert. Das Ergebnis steht je Gerät unter „Ausführen“.": "Installs winget (App Installer) via the PowerShell module Microsoft.WinGet.Client – for Windows Server 2019/2022 and Windows 10 1809 or later that don't ship it. Devices that already have winget and non-Windows devices are left unchanged. The result is shown per device under \"Run\".",
+  "Windows Server bringt winget nicht mit.": "Windows Server does not ship winget.",
+  "winget-Installation eingereiht – danach erneut suchen. Ergebnis unter „Ausführen“.": "winget installation queued – search again afterwards. Result under \"Run\".",
+  "winget jetzt installieren": "Install winget now",
 };
