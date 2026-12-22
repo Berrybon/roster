@@ -90,3 +90,18 @@ func TestLogCursorMigration(t *testing.T) {
 		t.Fatalf("set: %+v", c)
 	}
 }
+
+// Prozesse des Agents selbst (net localgroup für die Admin-Inventur, Roster-Skripte) sind
+// keine Funde; ein gleichnamiges fremdes agent.exe schon.
+func TestWindowsSuspiciousOwnAgent(t *testing.T) {
+	old := ownExe
+	defer func() { ownExe = old }()
+	ownExe = `c:\program files\roster\agent.exe`
+	net, cmd := `C:\Windows\System32\net.exe`, `net localgroup Administrators`
+	if _, got := suspiciousProcess(net, cmd, `C:\Program Files\Roster\agent.exe`); got {
+		t.Error("eigener Agent als Elternprozess wurde gemeldet")
+	}
+	if _, got := suspiciousProcess(net, cmd, `C:\Users\Public\agent.exe`); !got {
+		t.Error("fremdes agent.exe als Elternprozess wurde nicht gemeldet")
+	}
+}

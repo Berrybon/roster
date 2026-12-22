@@ -6,6 +6,10 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Behoben
+
+- **Windows: Agent meldete sich selbst als verdächtigen Prozess**: `net localgroup Administrators` (Admin-Inventur) und andere Prozesse, die der Roster-Agent selbst startet, erschienen als „Verdächtiger Prozess“. Prozesse, deren Elternprozess der laufende Agent ist (voller Pfad), werden nicht mehr gemeldet. Danke an Mega2945 (#33).
+
 ## [0.39.0] - 2026-12-20
 
 ### Neu

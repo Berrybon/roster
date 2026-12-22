@@ -6,6 +6,10 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Windows: the agent flagged itself as a suspicious process**: `net localgroup Administrators` (admin inventory) and other processes the Roster agent starts itself showed up as "Suspicious process". Processes whose parent is the running agent (full path) are no longer reported. Thanks to Mega2945 (#33).
+
 ## [0.39.0] - 2026-12-20
 
 ### Added
