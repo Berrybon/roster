@@ -140,7 +140,7 @@ function SecurityMonitoring() {
   const [draft, setDraft] = useState<SecuritySettings | null>(null);
   const [err, setErr] = useState("");
   const cur: SecuritySettings = draft ?? data ?? { bf_threshold: 10, bf_window_min: 10, new_ip_alert: true, new_ip_ignore_private: false, learn_days: 7, never_block: [], response_cooldown_min: 30,
-    invalid_user_max: 5, scan_threshold: 20, scan_distinct: 5, auto_block: false, auto_block_minutes: 10080, fleet_block: false, subnet_ips: 0, block_private: false, severity: {}, threat_enabled: true, threat_block: true, threat_feeds: [], threat_block_minutes: 10080, portscan_ports: 10 };
+    invalid_user_max: 5, scan_threshold: 20, scan_distinct: 5, auto_block: false, auto_block_minutes: 10080, fleet_block: false, subnet_ips: 0, block_private: false, severity: {}, threat_enabled: true, threat_block: true, threat_feeds: [], threat_block_minutes: 10080, portscan_ports: 10, process_allow: [] };
   const { data: threatStatus } = useQuery<ThreatStatus>({ queryKey: ["threat-status"], queryFn: () => api.get("/security/threat") });
   const { data: kinds } = useQuery<IncidentKindInfo[]>({ queryKey: ["incident-kinds"], queryFn: () => api.get("/security/kinds"), staleTime: 600000 });
   const save = useMutation({
@@ -182,6 +182,12 @@ function SecurityMonitoring() {
         </div>
         <label className="field"><span>{t("Nie sperren (Active Response) – IPs/CIDRs, kommagetrennt, z. B. 192.168.1.0/24, 10.0.0.5")}</span>
           <input value={cur.never_block.join(", ")} onChange={(e) => upd({ never_block: e.target.value.split(",").map((x) => x.trim()).filter(Boolean) })} placeholder="192.168.0.0/16" />
+        </label>
+        <label className="field"><span>{t("Erlaubte Prozesse und Skripte – ein Textstück je Zeile, z. B. Skriptpfad oder Teil der Befehlszeile")}</span>
+          <textarea className="notes-input" rows={3} value={(cur.process_allow ?? []).join("\n")}
+            onChange={(e) => upd({ process_allow: e.target.value.split("\n") })}
+            placeholder={"C:\\Scripts\\backup-check.ps1\nnet localgroup administrators"} />
+          <span className="muted small">{t("„Verdächtiger Prozess“ und „Verdächtiges PowerShell-Skript“ werden nicht gemeldet, wenn die Meldung eines dieser Textstücke enthält (Groß-/Kleinschreibung egal). Gilt für alle Geräte, ab dem nächsten Ereignis.")}</span>
         </label>
         <h3 className="muted small" style={{ marginTop: 10 }}>{t("Bedrohungsdaten")}</h3>
         <p className="muted small">{t("Der Server lädt täglich öffentliche Blocklisten (Spamhaus DROP, blocklist.de, Feodo Tracker, CINS Army, Tor-Exit-Nodes). Quell-IPs daraus werden markiert und erzeugen beim ersten Fehlversuch oder Scan-Treffer den Vorfall „Bekannte Angriffsquelle“.")}</p>

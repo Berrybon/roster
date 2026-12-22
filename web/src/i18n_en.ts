@@ -2114,4 +2114,6 @@ export const EN: Record<string, string> = {
   "Live-Demo": "Live demo",
   "Anmeldung mit {u} / {p}. Alle Geräte sind simuliert.": "Sign in with {u} / {p}. All devices are simulated.",
   "In der Demo nicht verfügbar": "Not available in the demo",
+  "Erlaubte Prozesse und Skripte – ein Textstück je Zeile, z. B. Skriptpfad oder Teil der Befehlszeile": "Allowed processes and scripts – one text fragment per line, e.g. a script path or part of the command line",
+  "„Verdächtiger Prozess“ und „Verdächtiges PowerShell-Skript“ werden nicht gemeldet, wenn die Meldung eines dieser Textstücke enthält (Groß-/Kleinschreibung egal). Gilt für alle Geräte, ab dem nächsten Ereignis.": "\"Suspicious process\" and \"Suspicious PowerShell script\" are not reported if the message contains one of these fragments (case-insensitive). Applies to all devices, from the next event on.",
 };

@@ -14,6 +14,7 @@ All notable changes to Roster are documented here. The format follows
 
 ### Added
 
+- **Allowed processes and scripts**: in Settings → Security, text fragments (e.g. a script path) can be listed one per line. "Suspicious process" and "Suspicious PowerShell script" events containing one of them are no longer reported – for wanted scripts that run regularly. Checked on the server, so it works without an agent update. Thanks to Mega2945 (#33).
 - **Pending reboot visible per device**: the agent reports a pending reboot with every check-in (Windows: Windows Update, component servicing and pending file renames; Linux: reboot-required, needs-restarting or a newer kernel). It shows as a badge in the device header, as the new device-list column "Reboot pending" (shown by default) and as a filter condition – no reboot check needed any more. Takes effect with the new agent. Thanks to Mega2945 (#33).
 
 ## [0.39.0] - 2026-12-20
