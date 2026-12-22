@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-22
+
 ### Behoben
 
 - **Sprache sprang bei der Anmeldung um**: Wer Benutzername und Passwort mit Enter abschickte, löste damit auch den Sprachknopf der Login-Seite aus – die Oberfläche wechselte die Sprache. Außerdem wird die Sprache jetzt beim Benutzer gespeichert und nach dem Anmelden übernommen, auch in einem anderen Browser oder unter anderer Adresse. Wer auf der Login-Seite umschaltet, behält diese Wahl. Danke an Mega2945 (#33).
@@ -716,7 +718,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 - Proxmox-Gäste über den Agent auf dem PVE-Host (Start/Stop, Backup-Status).
 - Temperatursensoren mit Verlauf und Check `temperature`.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.39.0...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.40.0...HEAD
+[0.40.0]: https://github.com/boonkerz/roster/compare/v0.39.0...v0.40.0
 [0.39.0]: https://github.com/boonkerz/roster/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/boonkerz/roster/compare/v0.37.1...v0.38.0
 [0.37.1]: https://github.com/boonkerz/roster/compare/v0.37.0...v0.37.1
