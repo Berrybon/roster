@@ -8,6 +8,7 @@ All notable changes to Roster are documented here. The format follows
 
 ### Fixed
 
+- **Device list kept its scroll position when switching client/site**: after scrolling down in one site and picking another, the list stayed at the same height. It now starts at the top. Thanks to Mega2945 (#33).
 - **Windows: the agent flagged itself as a suspicious process**: `net localgroup Administrators` (admin inventory) and other processes the Roster agent starts itself showed up as "Suspicious process". Processes whose parent is the running agent (full path) are no longer reported. Thanks to Mega2945 (#33).
 
 ## [0.39.0] - 2026-12-20

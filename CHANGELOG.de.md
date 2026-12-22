@@ -8,6 +8,7 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ### Behoben
 
+- **Geräteliste behielt beim Wechsel von Client/Standort die Scrollposition**: Wer in einem Standort nach unten gescrollt hatte und einen anderen wählte, landete an derselben Stelle. Die Liste beginnt jetzt oben. Danke an Mega2945 (#33).
 - **Windows: Agent meldete sich selbst als verdächtigen Prozess**: `net localgroup Administrators` (Admin-Inventur) und andere Prozesse, die der Roster-Agent selbst startet, erschienen als „Verdächtiger Prozess“. Prozesse, deren Elternprozess der laufende Agent ist (voller Pfad), werden nicht mehr gemeldet. Danke an Mega2945 (#33).
 
 ## [0.39.0] - 2026-12-20
