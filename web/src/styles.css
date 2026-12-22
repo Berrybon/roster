@@ -667,3 +667,9 @@ a.btn { text-align: center; text-decoration: none; font-size: 13.333px; display:
 .demo-banner { background: color-mix(in srgb, var(--accent, #6366f1) 14%, var(--surface)); border-bottom: 1px solid var(--border); padding: 7px 32px; font-size: 13px; }
 .demo-banner a { margin-left: 4px; }
 .demo-login { background: color-mix(in srgb, var(--accent, #6366f1) 12%, transparent); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; font-size: 13px; line-height: 1.4; }
+
+/* Laufende Installationen im Patches-Tab des Geräts */
+.install-status { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 12px; padding: 10px 12px; border: 1px solid var(--border); border-left: 3px solid var(--warn, #d97706); border-radius: var(--radius); background: var(--surface); }
+.install-progress { margin: 4px 0 0 18px; white-space: pre-wrap; color: var(--muted); }
+.spinner-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--warn, #d97706); animation: spinner-dot 1.2s ease-in-out infinite; }
+@keyframes spinner-dot { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }

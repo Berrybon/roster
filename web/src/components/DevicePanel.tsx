@@ -74,7 +74,11 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
   const [phased, setPhased] = useState(false);
   const [notes, setNotes] = useState<string | null>(null); // null = noch nicht bearbeitet
 
-  const { data: device } = useQuery({ queryKey: ["device", id], queryFn: () => api.get<Device>(`/devices/${id}`), refetchInterval: 15000 });
+  const { data: device } = useQuery({
+    queryKey: ["device", id], queryFn: () => api.get<Device>(`/devices/${id}`),
+    // Während eine Installation läuft, öfter nachsehen, damit Status und Ergebnis zeitnah erscheinen.
+    refetchInterval: (q) => (runningInstalls(q.state.data).length > 0 ? 5000 : 15000),
+  });
   const { data: groups } = useQuery({ queryKey: ["groups"], queryFn: () => api.get<Group[]>("/groups") });
   const { data: tree } = useQuery({ queryKey: ["clients"], queryFn: () => api.get<ClientTree>("/clients") });
   const { data: scripts } = useQuery({ queryKey: ["scripts"], queryFn: () => api.get<Script[]>("/scripts"), enabled: canOperate });
@@ -150,6 +154,7 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
   });
 
   if (!device) return <div className="muted" style={{ padding: 20 }}>{t("Lädt…")}</div>;
+  const installs = runningInstalls(device);
   // Geräte ohne Agent (z. B. aus dem Netzwerk-Scan) bekommen ein eigenes Panel.
   if (device.managed === false) return <UnmanagedDevicePanel device={device} />;
 
@@ -237,6 +242,12 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
         <div className="panel-title">
           <strong>{device.hostname || "(unbenannt)"}</strong>
           <StatusBadge status={device.status} />
+          {installs.length > 0 && (
+            <button type="button" className="badge badge-warn" style={{ border: 0, cursor: "pointer" }} onClick={() => setTab("updates")}
+              title={installs.map((c) => `${c.label}: ${c.status === "sent" ? t("läuft") : t("wartet")}`).join("\n")}>
+              ⏳ {installs.some((c) => c.status === "sent") ? t("Installation läuft") : t("Installation eingereiht")}{installs.length > 1 ? ` (${installs.length})` : ""}
+            </button>
+          )}
           {device.reboot_pending === "yes" && (
             <span className="badge badge-warn" title={t("Das Gerät meldet einen ausstehenden Neustart, z. B. nach Updates.")}>⟳ {t("Neustart ausstehend")}</span>
           )}
@@ -712,7 +723,19 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
                 </div>
               )}
             </div>
-            {installUpdates.isSuccess && <p className="muted small">{t("Installation eingereiht – Ergebnis erscheint unter „Ausführen“. Der Agent meldet es nach Abschluss.")}</p>}
+            {installs.length > 0 ? (
+              <div className="install-status">
+                {installs.map((c) => (
+                  <div key={c.id}>
+                    <span className="spinner-dot" /> <strong>{c.label}</strong>{" "}
+                    <span className="muted small">
+                      {c.status === "sent" ? t("läuft – gestartet {t}", { t: relTime(c.created_at) }) : t("eingereiht {t} – wartet auf den nächsten Check-in des Agents", { t: relTime(c.created_at) })}
+                    </span>
+                    {c.output && <pre className="mono small install-progress">{c.output.trim().split("\n").slice(-3).join("\n")}</pre>}
+                  </div>
+                ))}
+              </div>
+            ) : installUpdates.isSuccess && <p className="muted small">{t("Installation eingereiht – Ergebnis erscheint unter „Ausführen“. Der Agent meldet es nach Abschluss.")}</p>}
             <p className="muted small" style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "center" }}>
               <span>{t("Automatische Updates")}: <AutoUpdatesBadge status={device.auto_updates} /></span>
               {device.kernel_running && <span>{t("Kernel")}: <KernelBadge running={device.kernel_running} installed={device.kernel_installed} />{device.kernel_installed && device.kernel_installed !== device.kernel_running && <> · {t("installiert")} <span className="mono">{device.kernel_installed}</span></>}</span>}
@@ -920,4 +943,11 @@ function packageMatcher(pkgs: DeployPackage[]) {
       ?? pkgs.find((p) => [p.apt, p.dnf, p.pacman, p.apk, p.brew, p.winget, p.choco].some((id) => id && norm(id) === n))
       ?? pkgs.find((p) => { const pn = norm(p.name); return pn.length >= 3 && n.startsWith(pn) && /^[\s(\-–_.,0-9]/.test(n.slice(pn.length)); });
   };
+}
+
+// Befehle, die Software/Updates installieren; laufen sie noch (wartet/abgeholt), zeigt das
+// Panel eine Statusmeldung.
+const INSTALL_TYPES = new Set(["install_updates", "install_package", "update_apps", "docker_update"]);
+function runningInstalls(d?: Device) {
+  return (d?.commands ?? []).filter((c) => INSTALL_TYPES.has(c.type) && (c.status === "pending" || c.status === "sent"));
 }

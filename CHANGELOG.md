@@ -14,6 +14,7 @@ All notable changes to Roster are documented here. The format follows
 
 ### Added
 
+- **Status while installing**: while updates, software packages, program updates (winget/choco) or Docker images are being installed on a device, the device header shows "⏳ Installation running" (or "queued" until the agent picks it up) and the Patches tab shows what is running, with the latest progress lines. The panel refreshes every 5 s meanwhile. Thanks to Mega2945 (#33).
 - **Software list shows existing packages**: entries already registered as a deployable package show "✓ Package: <name>" instead of the "As package" button – matched by name, package ID or a display name starting with the package name ("7-Zip 24.08 (x64)" → "7-Zip"). Thanks to Mega2945 (#33).
 - **Allowed processes and scripts**: in Settings → Security, text fragments (e.g. a script path) can be listed one per line. "Suspicious process" and "Suspicious PowerShell script" events containing one of them are no longer reported – for wanted scripts that run regularly. Checked on the server, so it works without an agent update. Thanks to Mega2945 (#33).
 - **Pending reboot visible per device**: the agent reports a pending reboot with every check-in (Windows: Windows Update, component servicing and pending file renames; Linux: reboot-required, needs-restarting or a newer kernel). It shows as a badge in the device header, as the new device-list column "Reboot pending" (shown by default) and as a filter condition – no reboot check needed any more. Takes effect with the new agent. Thanks to Mega2945 (#33).
