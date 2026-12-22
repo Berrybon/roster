@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, ReactNode, useCallback } from "react";
+import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from "react";
 import { EN } from "./i18n_en";
 
 export type Lang = "de" | "en";
@@ -19,21 +19,33 @@ function translate(lang: Lang, key: string, vars?: Vars): string {
 
 // Modul-globale Sprache – für reine Funktionen (z.B. relTime), die keinen Hook nutzen.
 let currentLang: Lang = (typeof localStorage !== "undefined" && (localStorage.getItem("roster-lang") as Lang)) || "de";
+
+// Wurde die Sprache seit dem Laden der Seite ausdrücklich umgeschaltet (z. B. auf der
+// Login-Seite)? Dann gewinnt diese Wahl beim Anmelden gegen die beim Benutzer
+// gespeicherte Sprache (siehe LangSync).
+let langChosen = false;
+export function takeLangChosen(): boolean {
+  const v = langChosen;
+  langChosen = false;
+  return v;
+}
 export function gt(key: string, vars?: Vars): string {
   return translate(currentLang, key, vars);
 }
 
 interface I18nCtx {
   lang: Lang;
-  setLang: (l: Lang) => void;
+  setLang: (l: Lang, explicit?: boolean) => void;
   t: (key: string, vars?: Vars) => string;
 }
 
 const Ctx = createContext<I18nCtx>({ lang: "de", setLang: () => {}, t: (k) => k });
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>(() => (localStorage.getItem("roster-lang") as Lang) || "de");
-  const setLang = useCallback((l: Lang) => {
+  const [lang, setLangState] = useState<Lang>(() => currentLang);
+  useEffect(() => { document.documentElement.lang = currentLang; }, []);
+  const setLang = useCallback((l: Lang, explicit = true) => {
+    if (explicit) langChosen = true;
     localStorage.setItem("roster-lang", l);
     currentLang = l;
     setLangState(l);

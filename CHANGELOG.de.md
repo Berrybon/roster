@@ -8,6 +8,7 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ### Behoben
 
+- **Sprache nach der Anmeldung**: Die Sprache der Oberfläche wird jetzt beim Benutzer gespeichert und nach dem Anmelden übernommen, auch in einem anderen Browser oder unter anderer Adresse. Wer auf der Login-Seite umschaltet, behält diese Wahl. Danke an Mega2945 (#33).
 - **Geräteliste behielt beim Wechsel von Client/Standort die Scrollposition**: Wer in einem Standort nach unten gescrollt hatte und einen anderen wählte, landete an derselben Stelle. Die Liste beginnt jetzt oben. Danke an Mega2945 (#33).
 - **Windows: Agent meldete sich selbst als verdächtigen Prozess**: `net localgroup Administrators` (Admin-Inventur) und andere Prozesse, die der Roster-Agent selbst startet, erschienen als „Verdächtiger Prozess“. Prozesse, deren Elternprozess der laufende Agent ist (voller Pfad), werden nicht mehr gemeldet. Danke an Mega2945 (#33).
 
