@@ -27,6 +27,7 @@ const FIELDS: FieldDef[] = [
   { v: "os_codename", label: "OS-Codename", kind: "text" },
   { v: "os_edition", label: "OS-Edition", kind: "text" },
   { v: "kernel_running", label: "Kernel", kind: "text" },
+  { v: "reboot_pending", label: "Neustart ausstehend", kind: "enum", values: ["yes", "no"], labels: ["Ja", "Nein"] },
   { v: "eol_status", label: "Support-Ende", kind: "enum", values: ["ok", "soon", "eol", "unknown"] },
   { v: "incidents_open", label: "Offene Vorfälle", kind: "num" },
   { v: "compliance_score", label: "Compliance-Score", kind: "num" },
@@ -195,7 +196,7 @@ export function DeviceFilter({ value, onChange, checks = [], fields = [], tags =
               </select>
             ) : f.kind === "enum" ? (
               <select value={c.value} onChange={(e) => setCond(i, { value: e.target.value })}>
-                {f.values!.map((v, k) => <option key={v} value={v}>{f.labels?.[k] ?? v}</option>)}
+                {f.values!.map((v, k) => <option key={v} value={v}>{f.labels?.[k] !== undefined ? t(f.labels[k]) : v}</option>)}
               </select>
             ) : (
               <input value={c.value} type={f.kind === "num" ? "number" : "text"} placeholder={f.kind === "num" ? "0" : t("Wert")} onChange={(e) => setCond(i, { value: e.target.value })} />

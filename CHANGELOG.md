@@ -12,6 +12,10 @@ All notable changes to Roster are documented here. The format follows
 - **Device list kept its scroll position when switching client/site**: after scrolling down in one site and picking another, the list stayed at the same height. It now starts at the top. Thanks to Mega2945 (#33).
 - **Windows: the agent flagged itself as a suspicious process**: `net localgroup Administrators` (admin inventory) and other processes the Roster agent starts itself showed up as "Suspicious process". Processes whose parent is the running agent (full path) are no longer reported. Thanks to Mega2945 (#33).
 
+### Added
+
+- **Pending reboot visible per device**: the agent reports a pending reboot with every check-in (Windows: Windows Update, component servicing and pending file renames; Linux: reboot-required, needs-restarting or a newer kernel). It shows as a badge in the device header, as the new device-list column "Reboot pending" (shown by default) and as a filter condition – no reboot check needed any more. Takes effect with the new agent. Thanks to Mega2945 (#33).
+
 ## [0.39.0] - 2026-12-20
 
 ### Added

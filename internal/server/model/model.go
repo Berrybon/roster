@@ -127,6 +127,7 @@ type Device struct {
 	// Derivaten ohne eigene Namenstabelle (siehe shared.Inventory).
 	OSID           string        `json:"os_id,omitempty"`
 	OSIDLike       string        `json:"os_id_like,omitempty"`
+	RebootPending  string        `json:"reboot_pending,omitempty"` // "yes" | "no" | "" (unbekannt), vom Agent je Check-in
 	OSVersionID    string        `json:"os_version_id,omitempty"`
 	OSBaseCodename string        `json:"os_base_codename,omitempty"`
 	Repos          []PackageRepo `json:"repos,omitempty"`

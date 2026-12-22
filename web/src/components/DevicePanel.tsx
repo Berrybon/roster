@@ -232,6 +232,9 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
         <div className="panel-title">
           <strong>{device.hostname || "(unbenannt)"}</strong>
           <StatusBadge status={device.status} />
+          {device.reboot_pending === "yes" && (
+            <span className="badge badge-warn" title={t("Das Gerät meldet einen ausstehenden Neustart, z. B. nach Updates.")}>⟳ {t("Neustart ausstehend")}</span>
+          )}
           <span className="muted">{device.os} {device.os_version} · Agent {device.agent_version || "—"}</span>
           {device.logged_in_users && device.logged_in_users.length > 0 && (
             <span className="muted">· {device.logged_in_users.join(", ")}</span>

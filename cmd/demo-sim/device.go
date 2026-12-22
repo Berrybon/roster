@@ -29,6 +29,7 @@ type device struct {
 	id, token   string
 	bootAt      time.Time
 	downUntil   time.Time // Neustart: bis dahin kein Checkin
+	rebootDue   bool      // ausstehender Neustart (nach Updates; zum Start bei HH-FS01)
 	updates     []shared.UpdateItem
 	apps        []shared.AppUpdate
 	checkedAt   time.Time
@@ -63,6 +64,7 @@ func newDevice(s spec, sim *simulator) *device {
 		taskLast:   map[string]time.Time{},
 		checkinNow: make(chan struct{}, 1),
 		nextAuth:   time.Now().Add(time.Duration(rand.IntN(120)) * time.Second),
+		rebootDue:  s.Key == "hh-fs01",
 	}
 	if s.Proxmox != nil {
 		d.guests = slices.Clone(pveGuests)
@@ -276,6 +278,9 @@ func (d *device) inventory() (shared.Inventory, *shared.MetricsSample) {
 	}
 	inv.OSUpdates = &shared.OSUpdateInfo{Count: len(d.updates), SecurityCount: sec, CheckedAt: d.checkedAt.UTC(), Items: d.updates,
 		Apps: d.apps, AppsChecked: d.Platform == "windows"}
+	if d.Platform != "darwin" {
+		inv.RebootPending = map[bool]string{true: "yes", false: "no"}[d.rebootDue]
+	}
 	switch d.Platform {
 	case "windows":
 		inv.AutoUpdates = "download"
@@ -729,6 +734,7 @@ func (d *device) handle(ctx context.Context, c shared.Command) {
 			d.mu.Lock()
 			d.downUntil = time.Now().Add(70 * time.Second)
 			d.bootAt = d.downUntil
+			d.rebootDue = false
 			d.mu.Unlock()
 		})
 	case "av_status":
@@ -783,6 +789,9 @@ func (d *device) installUpdates(ctx context.Context, cmdID string, p map[string]
 	d.mu.Lock()
 	d.updates = keep
 	d.checkedAt = time.Now()
+	if len(todo) > 0 {
+		d.rebootDue = true
+	}
 	src := map[string]string{"windows": "wua", "darwin": "softwareupdate"}[d.Platform]
 	if src == "" {
 		src = "apt"

@@ -866,6 +866,7 @@ export interface Device {
   auto_updates?: "" | "enabled" | "security" | "download" | "notify" | "disabled";
   kernel_running?: string;
   kernel_installed?: string;
+  reboot_pending?: "" | "yes" | "no"; // vom Agent je Check-in, "" = unbekannt
   os_build?: string;
   os_codename?: string;
   os_edition?: string;

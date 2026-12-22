@@ -32,6 +32,7 @@ var (
 	autoUpdCache   ttlCache[string]
 	osDetailsCache ttlCache[[3]string]
 	osDistroCache  ttlCache[[4]string]
+	rebootCache    ttlCache[string]
 	sysInfoTTL     = time.Hour
 )
 
@@ -71,4 +72,20 @@ func readFile(path string) string {
 		return ""
 	}
 	return string(b)
+}
+
+// RebootState liefert "yes"/"no" für einen ausstehenden Neustart, "" wenn das System es
+// nicht verrät. Zehn Minuten gecacht: `needs-restarting -r` kann dauern, und nach einem
+// Neustart startet der Agent ohnehin mit leerem Cache.
+func RebootState() string {
+	return rebootCache.get(10*time.Minute, func() string {
+		pending, known := RebootPending()
+		switch {
+		case !known:
+			return ""
+		case pending:
+			return "yes"
+		}
+		return "no"
+	})
 }

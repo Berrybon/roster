@@ -327,6 +327,11 @@ type Inventory struct {
 	OSVersionID    string `json:"os_version_id,omitempty"`
 	OSBaseCodename string `json:"os_base_codename,omitempty"`
 
+	// RebootPending: "yes" = Neustart ausstehend (Windows Update/CBS/umbenannte Dateien,
+	// Linux reboot-required/needs-restarting/Kernel), "no" = keiner, "" = nicht ermittelbar
+	// bzw. älterer Agent.
+	RebootPending string `json:"reboot_pending,omitempty"`
+
 	CollectedAt time.Time `json:"collected_at"`
 }
 

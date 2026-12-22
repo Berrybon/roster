@@ -235,6 +235,7 @@ export const EN: Record<string, string> = {
   "Prozess läuft": "Process running",
   "Uptime (Neustart überfällig)": "Uptime (reboot overdue)",
   "Neustart ausstehend": "Reboot pending",
+  "Das Gerät meldet einen ausstehenden Neustart, z. B. nach Updates.": "The device reports a pending reboot, e.g. after updates.",
   "Host (z.B. example.com)": "Host (e.g. example.com)",
   "min. Tage": "min. days",
   "max. Tage": "max. days",
