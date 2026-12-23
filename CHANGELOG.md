@@ -6,6 +6,8 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-23
+
 ### Fixed
 
 - **Compliance: Windows Firewall rules ignored GPO settings**: "Windows Firewall on for all profiles" and "Firewall logs dropped packets" read only the local firewall store, so settings enforced by Group Policy were reported as failed. The agent now reads the effective state (`-PolicyStore ActiveStore`). Thanks to Mega2945 (#35).
@@ -734,7 +736,8 @@ All notable changes to Roster are documented here. The format follows
 - Proxmox guests via the agent on the PVE host (start/stop, backup status).
 - Temperature sensors with history and `temperature` check.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.40.0...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.41.0...HEAD
+[0.41.0]: https://github.com/boonkerz/roster/compare/v0.40.0...v0.41.0
 [0.40.0]: https://github.com/boonkerz/roster/compare/v0.39.0...v0.40.0
 [0.39.0]: https://github.com/boonkerz/roster/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/boonkerz/roster/compare/v0.37.1...v0.38.0
