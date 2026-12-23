@@ -88,8 +88,10 @@ func init() {
 		}
 		return fail("Administrator aktiv und nicht umbenannt")
 	}
+	// ActiveStore = wirksamer Zustand inkl. Gruppenrichtlinien; ohne -PolicyStore liest das Cmdlet nur den
+	// lokalen Store, in dem per GPO gesetzte Werte fehlen (Discussion #35).
 	evaluators["firewall_all_profiles"] = func(e Env) Result {
-		out, ok := ps(e, `(Get-NetFirewallProfile | ForEach-Object { "$($_.Name)=$($_.Enabled)" }) -join ';'`)
+		out, ok := ps(e, `(Get-NetFirewallProfile -PolicyStore ActiveStore | ForEach-Object { "$($_.Name)=$($_.Enabled)" }) -join ';'`)
 		if !ok || out == "" {
 			return errRes("Firewall-Profile nicht lesbar")
 		}
