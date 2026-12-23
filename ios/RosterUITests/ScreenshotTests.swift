@@ -24,15 +24,9 @@ final class ScreenshotTests: XCTestCase {
         // Anmelden, falls noch kein Token im Schlüsselbund liegt.
         let login = app.buttons["Anmelden"]
         if login.waitForExistence(timeout: 5) {
-            let server = app.textFields["https://roster.example.com"]
-            server.tap()
-            server.typeText(env["DEMO_URL"] ?? "")
-            let user = app.textFields["Benutzername"]
-            user.tap()
-            user.typeText(env["DEMO_USER"] ?? "")
-            let pass = app.secureTextFields["Passwort"]
-            pass.tap()
-            pass.typeText(env["DEMO_PASSWORD"] ?? "")
+            fill(app.textFields["https://roster.example.com"], env["DEMO_URL"] ?? "")
+            fill(app.textFields["Benutzername"], env["DEMO_USER"] ?? "")
+            fill(app.secureTextFields["Passwort"], env["DEMO_PASSWORD"] ?? "")
             login.tap()
         }
 
@@ -66,6 +60,24 @@ final class ScreenshotTests: XCTestCase {
         app.typeText("uptime && df -h /\n")
         sleep(3)
         shot(app, "04-terminal")
+    }
+
+    /// Tippt in ein Feld, erst wenn es den Tastaturfokus hat – auf langsamen Simulatoren
+    /// (Intel-Runner) kommt der Fokus nach dem Tap verzögert, typeText schlägt sonst fehl.
+    private func fill(_ field: XCUIElement, _ text: String) {
+        XCTAssertTrue(field.waitForExistence(timeout: 20))
+        for _ in 0..<5 {
+            field.tap()
+            let deadline = Date().addingTimeInterval(4)
+            while Date() < deadline {
+                if (field.value(forKey: "hasKeyboardFocus") as? Bool) == true {
+                    field.typeText(text)
+                    return
+                }
+                usleep(200_000)
+            }
+        }
+        field.typeText(text) // letzter Versuch, liefert die aussagekräftige Fehlermeldung
     }
 
     private func shot(_ app: XCUIApplication, _ name: String) {
