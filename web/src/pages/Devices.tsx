@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import type { ReactElement, ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, cloneElement, isValidElement } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../api";
@@ -28,6 +29,12 @@ function matchesOrg(d: Device, f: OrgFilter, tagSet?: Set<string>): boolean {
     case "client": return d.client_id === f.id;
     case "site": return d.site_id === f.id;
   }
+}
+
+// labelCell hängt die Spaltenüberschrift als data-label an die Zelle; die Kartenansicht auf
+// schmalen Bildschirmen (styles.css, .table.selectable) zeigt sie vor dem Wert an.
+function labelCell(cell: ReactNode, label: string): ReactNode {
+  return isValidElement(cell) ? cloneElement(cell as ReactElement<{ "data-label"?: string }>, { "data-label": label }) : cell;
 }
 
 export function Devices() {
@@ -64,6 +71,8 @@ export function Devices() {
   const isAdmin = user?.role === "admin";
 
   // Höhe des oberen (Listen-)Panels – per Trenner ziehbar, in localStorage gemerkt.
+  // Schmale Bildschirme: Firmen-/Tag-Baum ist einklappbar (Desktop zeigt ihn immer).
+  const [treeOpen, setTreeOpen] = useState(false);
   const [listH, setListH] = useState<number>(() => {
     const v = Number(localStorage.getItem("roster-devices-list-h"));
     return v >= 150 ? v : 380;
@@ -258,9 +267,12 @@ export function Devices() {
 
   return (
     <div className="page devices-layout">
-      <aside>
+      <aside className={`devices-aside${treeOpen ? " open" : ""}`}>
+        <button type="button" className="btn ghost org-toggle" aria-expanded={treeOpen} onClick={() => setTreeOpen((o) => !o)}>
+          <span>{t("Firmen & Tags")}</span>
+        </button>
         {tree && (
-          <ClientTree tree={tree} total={data?.length ?? 0} selected={org} onSelect={setOrg} isAdmin={isAdmin} tags={tagRows} />
+          <ClientTree tree={tree} total={data?.length ?? 0} selected={org} onSelect={(f) => { setOrg(f); setTreeOpen(false); }} isAdmin={isAdmin} tags={tagRows} />
         )}
       </aside>
 
@@ -283,7 +295,7 @@ export function Devices() {
             </p>
           </div>
           <div className="head-actions">
-            <input className="search" placeholder={t("Suche: Hostname, IP, OS, Software, Custom Fields…")} value={q} onChange={(e) => setQ(e.target.value)} style={{ minWidth: 280 }} />
+            <input className="search" placeholder={t("Suche: Hostname, IP, OS, Software, Custom Fields…")} value={q} onChange={(e) => setQ(e.target.value)} />
             {failingChecks.length > 0 && (
               <select value={healthCheck ? health : ""} onChange={(e) => setHealth(e.target.value)} title={t("Nur Geräte anzeigen, bei denen dieser Check fehlschlägt")}>
                 <option value="">{t("Fehlerhafter Check…")}</option>
@@ -344,10 +356,10 @@ export function Devices() {
                 <tbody>
                   {devices.map((d) => (
                     <tr key={d.id} className={selectedId === d.id ? "row-selected" : ""} onClick={() => setSelectedId(d.id)}>
-                      <td className="sel" onClick={(e) => e.stopPropagation()}>
+                      <td className="sel" data-label="" onClick={(e) => e.stopPropagation()}>
                         {selectable(d) && <input type="checkbox" checked={sel.has(d.id)} onChange={() => toggleOne(d.id)} />}
                       </td>
-                      {columns.map((c) => <Fragment key={c.key}>{c.render(d, colCtx)}</Fragment>)}
+                      {columns.map((c) => <Fragment key={c.key}>{labelCell(c.render(d, colCtx), c.label)}</Fragment>)}
                     </tr>
                   ))}
                   {devices.length === 0 && (
