@@ -3,6 +3,7 @@
 # Dateien unter RosterApp/ hinzufügen, SwiftTerm per SPM einbinden.
 name: Roster
 options:
+  developmentLanguage: de
   bundleIdPrefix: de.thomas-peterson
   deploymentTarget:
     iOS: "16.0"
