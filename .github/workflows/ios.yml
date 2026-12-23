@@ -9,34 +9,23 @@ on:
     paths:
       - 'ios/**'
       - '.github/workflows/ios.yml'
+      - '.github/workflows/_ios.yml'
   workflow_dispatch:
 
+# Die kostenlosen Apple-Chip-Macs (macos-latest) sind zeitweise ausgebucht; GitHub bricht
+# den Job dann nach 15 Minuten ohne Runner ab. In dem Fall (oder bei einem anderen Abbruch)
+# läuft derselbe Job automatisch noch einmal auf einem Intel-Mac (eigener Rechner-Pool).
 jobs:
-  build:
-    runs-on: macos-latest
-    defaults:
-      run:
-        working-directory: ios
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+  arm:
+    uses: ./.github/workflows/_ios.yml
+    with:
+      runner: macos-latest
+    secrets: inherit
 
-      - name: Xcode auswählen
-        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1
-        with:
-          xcode-version: latest-stable
-
-      - name: XcodeGen installieren
-        run: brew install xcodegen
-
-      - name: Xcode-Projekt generieren
-        run: xcodegen generate
-
-      - name: Bauen inkl. UI-Tests (Simulator, ohne Signierung)
-        run: |
-          set -o pipefail
-          xcodebuild build-for-testing \
-            -project Roster.xcodeproj \
-            -scheme Roster \
-            -destination 'generic/platform=iOS Simulator' \
-            -skipPackagePluginValidation \
-            CODE_SIGNING_ALLOWED=NO
+  intel:
+    needs: arm
+    if: ${{ always() && (needs.arm.result == 'cancelled' || needs.arm.result == 'failure') }}
+    uses: ./.github/workflows/_ios.yml
+    with:
+      runner: macos-15-intel
+    secrets: inherit
