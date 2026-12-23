@@ -8,7 +8,7 @@ All notable changes to Roster are documented here. The format follows
 
 ### Changed
 
-- **Responsive navigation**: on narrow screens (below 860 px, phones and tablets) the top bar collapses into a menu button; navigation, account, sign-out, language and theme open as a list below it and close again after choosing a page. Headers, search and tab bars wrap or scroll instead of pushing the page sideways. The desktop layout is unchanged. First step towards a fully responsive interface.
+- **Responsive navigation**: on narrow screens (below 1380 px: phones, tablets and narrow windows) the top bar collapses into a menu button; navigation, account, sign-out, language and theme open as a list below it and close again after choosing a page. Headers, search and tab bars wrap or scroll instead of pushing the page sideways. Between 1380 and 1560 px the top bar is slightly more compact; wider screens are unchanged. First step towards a fully responsive interface.
 
 ## [0.40.0] - 2026-12-22
 
