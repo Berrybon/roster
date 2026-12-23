@@ -12,6 +12,9 @@ on:
       submit:
         type: boolean
         default: true
+      screenshots:
+        type: boolean
+        default: false
 
 jobs:
   appstore:
@@ -34,6 +37,9 @@ jobs:
       REVIEW_EMAIL: ${{ secrets.REVIEW_EMAIL }}
       REVIEW_PHONE: ${{ secrets.REVIEW_PHONE }}
       SUBMIT_FOR_REVIEW: ${{ inputs.submit }}
+      # Intel-Runner sind langsam: fastlane wartet sonst nur 3–24 s auf xcodebuild -showBuildSettings.
+      FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: "60"
+      FASTLANE_XCODEBUILD_SETTINGS_RETRIES: "4"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -48,7 +54,11 @@ jobs:
       - name: Xcode-Projekt generieren
         run: xcodegen generate
 
+      # Standard: die im Repo liegenden Screenshots (ios/fastlane/screenshots, z. B. vom
+      # iPhone 16 Pro Max) hochladen. Neu erzeugen nur auf Wunsch – der UI-Test im
+      # Simulator ist auf den Intel-Runnern langsam und störanfällig.
       - name: Screenshots erzeugen (Simulator 6,9")
+        if: ${{ inputs.screenshots }}
         run: |
           set -euo pipefail
           # Neuestes verfügbares „Pro Max“ (6,9" = 1320×2868 ab iPhone 16 Pro Max).
@@ -82,7 +92,7 @@ jobs:
           cp -R "$OUT" fastlane/screenshots/en-US
 
       - name: Screenshots als Artefakt
-        if: always()
+        if: ${{ always() && inputs.screenshots }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: screenshots

@@ -23,6 +23,10 @@ on:
         description: "Zur Prüfung einreichen (sonst nur hochladen)"
         type: boolean
         default: true
+      screenshots:
+        description: "Screenshots im Simulator neu erzeugen (sonst die aus ios/fastlane/screenshots)"
+        type: boolean
+        default: false
 
 # Die kostenlosen Apple-Chip-Macs (macos-latest) sind zeitweise ausgebucht; GitHub bricht
 # den Job dann nach 15 Minuten ohne Runner ab und überspringt auch abhängige Jobs – ein
@@ -34,4 +38,5 @@ jobs:
     with:
       runner: ${{ inputs.runner || 'macos-15-intel' }}
       submit: ${{ inputs.submit }}
+      screenshots: ${{ inputs.screenshots }}
     secrets: inherit
