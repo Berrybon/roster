@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../api";
@@ -45,6 +45,13 @@ export function Devices() {
   useEffect(() => {
     sessionStorage.setItem("roster-org", JSON.stringify(org));
   }, [org]);
+  // Beim Wechsel von Client/Standort/Tag oben in der Liste anfangen, statt die
+  // Scrollposition der vorigen Auswahl zu behalten.
+  const listRef = useRef<HTMLDivElement>(null);
+  const orgKey = JSON.stringify(org);
+  useEffect(() => {
+    listRef.current?.scrollTo({ top: 0 });
+  }, [orgKey]);
   // Ausgewähltes Gerät (für das untere Detail-Panel) ebenfalls merken.
   const [selectedId, setSelectedId] = useState<string | null>(() => sessionStorage.getItem("roster-selected") || null);
   useEffect(() => {
@@ -322,7 +329,7 @@ export function Devices() {
 
         {data && (
           <div className="devices-split">
-            <div className="devices-table-wrap" style={{ height: listH, maxHeight: "none" }}>
+            <div className="devices-table-wrap" ref={listRef} style={{ height: listH, maxHeight: "none" }}>
               <table className="table selectable">
                 <thead>
                   <tr>

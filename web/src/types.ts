@@ -627,6 +627,7 @@ export interface SecuritySettings {
   threat_block: boolean;   // gelistete IPs beim ersten Ereignis flottenweit sperren
   threat_feeds: string[];  // Feed-IDs, leer = alle
   portscan_ports: number;  // verschiedene Zielports je IP im Fenster bis zum Vorfall „Portscan“
+  process_allow: string[]; // Textstücke: „Verdächtiger Prozess/Skript“ mit diesem Inhalt nicht melden
 }
 
 export interface ThreatFeedStatus { id: string; name: string; url: string; enabled: boolean; entries: number; fetched_at?: string; error?: string }
@@ -866,6 +867,7 @@ export interface Device {
   auto_updates?: "" | "enabled" | "security" | "download" | "notify" | "disabled";
   kernel_running?: string;
   kernel_installed?: string;
+  reboot_pending?: "" | "yes" | "no"; // vom Agent je Check-in, "" = unbekannt
   os_build?: string;
   os_codename?: string;
   os_edition?: string;

@@ -22,6 +22,7 @@ const (
 	SettingSecNewIPIgnorePriv    = "sec_new_ip_ignore_priv" // "1" = private IPs ignorieren
 	SettingSecLearnDays          = "sec_learn_days"         // Lernphase (Standard 7)
 	SettingSecNeverBlock         = "sec_never_block"        // CIDRs, nie sperren (Phase 8)
+	SettingSecProcessAllow       = "sec_process_allow"      // Textstücke je Zeile: verdächtige Prozesse/Skripte, die nicht gemeldet werden
 	SettingSecResponseCooldown   = "sec_response_cooldown_min"
 	SettingSecInvalidUserMax     = "sec_invalid_user_max"     // Fehlversuche mit unbekanntem Benutzer je IP in 24 h (0 = aus)
 	SettingSecScanThreshold      = "sec_scan_threshold"       // verdächtige Anfragen je IP im Fenster (Standard 20)

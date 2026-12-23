@@ -6,6 +6,24 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-22
+
+### Behoben
+
+- **Sprache sprang bei der Anmeldung um**: Wer Benutzername und Passwort mit Enter abschickte, löste damit auch den Sprachknopf der Login-Seite aus – die Oberfläche wechselte die Sprache. Außerdem wird die Sprache jetzt beim Benutzer gespeichert und nach dem Anmelden übernommen, auch in einem anderen Browser oder unter anderer Adresse. Wer auf der Login-Seite umschaltet, behält diese Wahl. Danke an Mega2945 (#33).
+- **Geräteliste behielt beim Wechsel von Client/Standort die Scrollposition**: Wer in einem Standort nach unten gescrollt hatte und einen anderen wählte, landete an derselben Stelle. Die Liste beginnt jetzt oben. Danke an Mega2945 (#33).
+- **Windows: Agent meldete sich selbst als verdächtigen Prozess**: `net localgroup Administrators` (Admin-Inventur) und andere Prozesse, die der Roster-Agent selbst startet, erschienen als „Verdächtiger Prozess“. Prozesse, deren Elternprozess der laufende Agent ist (voller Pfad), werden nicht mehr gemeldet. Danke an Mega2945 (#33).
+
+### Neu
+
+- **winget aus Roster installieren**: Findet die Suche bei „Als Paket“ auf einem Windows-Gerät kein winget, installiert „winget jetzt installieren“ es direkt; für viele Geräte gibt es die Sammelaktion „winget installieren (Windows)“. Das fest hinterlegte Skript (Windows Server 2019/2022, Windows 10 ab 1809) nutzt das PowerShell-Modul Microsoft.WinGet.Client und lässt Geräte mit winget unverändert. Danke an Mega2945 (#33).
+- **Statusmeldung während der Installation**: Solange auf einem Gerät Updates, Software-Pakete, Programm-Updates (winget/choco) oder Docker-Images installiert werden, zeigt der Gerätekopf „⏳ Installation läuft“ (bzw. „eingereiht“, bis der Agent sie abholt) und der Patches-Reiter, was gerade läuft, mit den letzten Fortschrittszeilen. Das Panel aktualisiert sich währenddessen alle 5 s. Danke an Mega2945 (#33).
+- **Softwareliste zeigt vorhandene Pakete**: Einträge, die schon als verteilbares Paket eingetragen sind, zeigen „✓ Paket: <Name>“ statt des Knopfs „Als Paket“ – erkannt über den Namen, die Paketkennung oder einen Anzeigenamen, der mit dem Paketnamen beginnt („7-Zip 24.08 (x64)“ → „7-Zip“). Danke an Mega2945 (#33).
+- **Erlaubte Prozesse und Skripte**: Unter Einstellungen → Sicherheit lassen sich Textstücke (z. B. ein Skriptpfad) je Zeile eintragen. Meldungen „Verdächtiger Prozess“ und „Verdächtiges PowerShell-Skript“, die eines davon enthalten, entfallen – für gewollte Skripte, die regelmäßig laufen. Geprüft wird auf dem Server, es wirkt also ohne Agent-Update. Danke an Mega2945 (#33).
+- **Ausstehender Neustart am Gerät sichtbar**: Der Agent meldet bei jedem Check-in, ob ein Neustart aussteht (Windows: Windows Update, Komponentenwartung und umbenannte Dateien; Linux: reboot-required, needs-restarting oder neuerer Kernel). Das zeigt ein Hinweis im Gerätekopf, die neue Spalte „Neustart ausstehend“ der Geräteliste (standardmäßig sichtbar) und eine Filterbedingung – ganz ohne eigenen Neustart-Check. Wirkt mit dem neuen Agent. Danke an Mega2945 (#33).
+
+## [0.39.0] - 2026-12-20
+
 ### Neu
 
 - **Geräte nach Tags filtern**: Die linke Leiste der Geräteseite listet die Tags (auch Smart-Tags) mit Geräteanzahl; ein Klick filtert die Liste, Unter-Tags zählen mit. Im Filter gibt es dazu die Bedingung „Tag hat / hat nicht“.
@@ -700,7 +718,9 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 - Proxmox-Gäste über den Agent auf dem PVE-Host (Start/Stop, Backup-Status).
 - Temperatursensoren mit Verlauf und Check `temperature`.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.38.0...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.40.0...HEAD
+[0.40.0]: https://github.com/boonkerz/roster/compare/v0.39.0...v0.40.0
+[0.39.0]: https://github.com/boonkerz/roster/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/boonkerz/roster/compare/v0.37.1...v0.38.0
 [0.37.1]: https://github.com/boonkerz/roster/compare/v0.37.0...v0.37.1
 [0.37.0]: https://github.com/boonkerz/roster/compare/v0.36.1...v0.37.0

@@ -6,6 +6,24 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-22
+
+### Fixed
+
+- **Language flipped on login**: submitting username and password with Enter also triggered the language button on the login page, so the interface switched language. In addition, the language is now stored per user and applied after signing in, also in another browser or under another address. Switching the language on the login page wins over the stored one. Thanks to Mega2945 (#33).
+- **Device list kept its scroll position when switching client/site**: after scrolling down in one site and picking another, the list stayed at the same height. It now starts at the top. Thanks to Mega2945 (#33).
+- **Windows: the agent flagged itself as a suspicious process**: `net localgroup Administrators` (admin inventory) and other processes the Roster agent starts itself showed up as "Suspicious process". Processes whose parent is the running agent (full path) are no longer reported. Thanks to Mega2945 (#33).
+
+### Added
+
+- **Install winget from Roster**: when the "As package" search finds no winget on a Windows device, "Install winget now" installs it right away; for many devices there is the bulk action "Install winget (Windows)". The fixed script (Windows Server 2019/2022, Windows 10 1809+) uses the PowerShell module Microsoft.WinGet.Client and leaves devices that already have winget unchanged. Thanks to Mega2945 (#33).
+- **Status while installing**: while updates, software packages, program updates (winget/choco) or Docker images are being installed on a device, the device header shows "⏳ Installation running" (or "queued" until the agent picks it up) and the Patches tab shows what is running, with the latest progress lines. The panel refreshes every 5 s meanwhile. Thanks to Mega2945 (#33).
+- **Software list shows existing packages**: entries already registered as a deployable package show "✓ Package: <name>" instead of the "As package" button – matched by name, package ID or a display name starting with the package name ("7-Zip 24.08 (x64)" → "7-Zip"). Thanks to Mega2945 (#33).
+- **Allowed processes and scripts**: in Settings → Security, text fragments (e.g. a script path) can be listed one per line. "Suspicious process" and "Suspicious PowerShell script" events containing one of them are no longer reported – for wanted scripts that run regularly. Checked on the server, so it works without an agent update. Thanks to Mega2945 (#33).
+- **Pending reboot visible per device**: the agent reports a pending reboot with every check-in (Windows: Windows Update, component servicing and pending file renames; Linux: reboot-required, needs-restarting or a newer kernel). It shows as a badge in the device header, as the new device-list column "Reboot pending" (shown by default) and as a filter condition – no reboot check needed any more. Takes effect with the new agent. Thanks to Mega2945 (#33).
+
+## [0.39.0] - 2026-12-20
+
 ### Added
 
 - **Filter devices by tag**: the left sidebar of the devices page lists the tags (smart tags too) with device counts; a click filters the list, sub-tags included. The filter builder also gets a “tag has / does not have” condition.
@@ -700,7 +718,9 @@ All notable changes to Roster are documented here. The format follows
 - Proxmox guests via the agent on the PVE host (start/stop, backup status).
 - Temperature sensors with history and `temperature` check.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.38.0...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.40.0...HEAD
+[0.40.0]: https://github.com/boonkerz/roster/compare/v0.39.0...v0.40.0
+[0.39.0]: https://github.com/boonkerz/roster/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/boonkerz/roster/compare/v0.37.1...v0.38.0
 [0.37.1]: https://github.com/boonkerz/roster/compare/v0.37.0...v0.37.1
 [0.37.0]: https://github.com/boonkerz/roster/compare/v0.36.1...v0.37.0

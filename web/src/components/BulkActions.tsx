@@ -31,7 +31,7 @@ export function BulkActions({ initialDevices, initialPackage }: { initialDevices
     .some((v) => (v ?? "").toLowerCase().includes(q))) : managed;
   const toggle = (id: string) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const [target, setTarget] = useState("");
-  const [action, setAction] = useState<"script" | "scan" | "install" | "package">(initialPackage ? "package" : "script");
+  const [action, setAction] = useState<"script" | "scan" | "install" | "package" | "winget">(initialPackage ? "package" : "script");
   const [installMode, setInstallMode] = useState<"all" | "approved" | "security">("all");
   const [aptMode, setAptMode] = useState<"full" | "safe">("full");
   const [phased, setPhased] = useState(false);
@@ -57,6 +57,7 @@ export function BulkActions({ initialDevices, initialPackage }: { initialDevices
       const url = action === "script" ? "/bulk/run-script"
         : action === "install" ? "/bulk/install-updates"
         : action === "package" ? "/bulk/install-package"
+        : action === "winget" ? "/bulk/install-winget"
         : "/bulk/scan-updates";
       return api.post<{ queued: number }>(url, body);
     },
@@ -123,13 +124,17 @@ export function BulkActions({ initialDevices, initialPackage }: { initialDevices
           )}
           <label className="field">
             <span>{t("Aktion")}</span>
-            <select value={action} onChange={(e) => setAction(e.target.value as "script" | "scan" | "install" | "package")}>
+            <select value={action} onChange={(e) => setAction(e.target.value as "script" | "scan" | "install" | "package" | "winget")}>
               <option value="script">{t("Skript ausführen")}</option>
               <option value="scan">{t("Updates prüfen")}</option>
               <option value="install">{t("Updates durchführen")}</option>
               <option value="package">{t("Software installieren / aktualisieren")}</option>
+              <option value="winget">{t("winget installieren (Windows)")}</option>
             </select>
           </label>
+          {action === "winget" && (
+            <p className="muted small">{t("Installiert winget (App Installer) über das PowerShell-Modul Microsoft.WinGet.Client – für Windows Server 2019/2022 und Windows 10 ab 1809, die es nicht mitbringen. Geräte mit winget und Nicht-Windows-Geräte bleiben unverändert. Das Ergebnis steht je Gerät unter „Ausführen“.")}</p>
+          )}
           {action === "script" && (
             <label className="field">
               <span>{t("Skript")}</span>

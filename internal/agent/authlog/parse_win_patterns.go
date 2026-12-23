@@ -1,10 +1,23 @@
 package authlog
 
 import (
+	"os"
 	"path"
 	"regexp"
 	"strings"
 )
+
+// ownExe ist der Pfad des laufenden Agents (klein geschrieben). Prozesse, die der Agent
+// selbst startet (z. B. `net localgroup Administrators` für die Admin-Inventur oder
+// Skripte aus Roster), sind keine Angriffe und werden nicht gemeldet. Verglichen wird der
+// volle Pfad, nicht nur der Dateiname – ein fremdes „agent.exe“ fällt nicht darunter.
+var ownExe = func() string {
+	p, err := os.Executable()
+	if err != nil {
+		return ""
+	}
+	return strings.ToLower(p)
+}()
 
 // winSuspiciousExe: Programme, deren Start (ggf. nur mit bestimmten Argumenten) als
 // verdächtig gilt – Living-off-the-Land-Werkzeuge und typische Angreiferbefehle.
@@ -64,6 +77,9 @@ func suspiciousProcess(exe, cmdline, parent string) (string, bool) {
 	cmd := strings.ToLower(reWS.ReplaceAllString(cmdline, " "))
 	pbase := strings.ToLower(path.Base(strings.ReplaceAll(parent, "\\", "/")))
 	if base == "" {
+		return "", false
+	}
+	if ownExe != "" && strings.ToLower(parent) == ownExe {
 		return "", false
 	}
 	if children, ok := winSuspiciousParent[pbase]; ok {

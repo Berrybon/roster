@@ -48,6 +48,25 @@ type securitySettings struct {
 	// Treffer – jede erneute Sperre kostet je Gerät einen Befehl und einen Eintrag.
 	ThreatBlockMinutes int `json:"threat_block_minutes"`
 	PortscanPorts      int `json:"portscan_ports"` // verschiedene Zielports (Firewall-Drops) je IP im Fenster
+	// ProcessAllow: Textstücke (z. B. Skriptpfad oder Befehlszeile); „Verdächtiger Prozess“-
+	// und „Verdächtiges PowerShell-Skript“-Ereignisse, deren Meldung eines davon enthält
+	// (Groß-/Kleinschreibung egal), werden verworfen – für bekannte, gewollte Skripte.
+	ProcessAllow []string `json:"process_allow"`
+}
+
+// processAllowed meldet, ob ein Ereignis „verdächtiger Prozess/PowerShell-Skript“ auf der
+// Ausnahmeliste steht.
+func processAllowed(e shared.AuthEvent, allow []string) bool {
+	if e.Kind != "suspicious_process" && e.Kind != "powershell_suspicious" {
+		return false
+	}
+	d := strings.ToLower(e.Detail)
+	for _, a := range allow {
+		if a = strings.ToLower(strings.TrimSpace(a)); a != "" && strings.Contains(d, a) {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *Server) securitySettings(ctx context.Context) securitySettings {
@@ -106,6 +125,14 @@ func (s *Server) securitySettings(ctx context.Context) securitySettings {
 	if v, _ := s.store.GetSetting(ctx, store.SettingSecNewIPIgnorePriv); v == "1" {
 		cfg.NewIPIgnorePriv = true
 	}
+	cfg.ProcessAllow = []string{}
+	if v, _ := s.store.GetSetting(ctx, store.SettingSecProcessAllow); v != "" {
+		for _, l := range strings.Split(v, "\n") {
+			if l = strings.TrimSpace(l); l != "" {
+				cfg.ProcessAllow = append(cfg.ProcessAllow, l)
+			}
+		}
+	}
 	if v, _ := s.store.GetSetting(ctx, store.SettingSecNeverBlock); strings.TrimSpace(v) != "" {
 		for _, c := range strings.Split(v, ",") {
 			if c = strings.TrimSpace(c); c != "" {
@@ -149,6 +176,21 @@ func (s *Server) handleSetSecuritySettings(w http.ResponseWriter, r *http.Reques
 		}
 		cidrs = append(cidrs, c)
 	}
+	var allow []string
+	for _, a := range req.ProcessAllow {
+		if a = strings.TrimSpace(a); a == "" {
+			continue
+		}
+		if len(a) < 4 || len(a) > 300 {
+			s.writeErr(w, http.StatusBadRequest, "Ausnahme für Prozesse: 4 bis 300 Zeichen je Eintrag: "+a)
+			return
+		}
+		allow = append(allow, a)
+	}
+	if len(allow) > 200 {
+		s.writeErr(w, http.StatusBadRequest, "höchstens 200 Ausnahmen für Prozesse")
+		return
+	}
 	b2s := func(b bool) string {
 		if b {
 			return "1"
@@ -156,7 +198,8 @@ func (s *Server) handleSetSecuritySettings(w http.ResponseWriter, r *http.Reques
 		return "0"
 	}
 	set := map[string]string{
-		store.SettingSecBFThreshold: strconv.Itoa(req.BFThreshold), store.SettingSecBFWindowMin: strconv.Itoa(req.BFWindowMin),
+		store.SettingSecProcessAllow: strings.Join(allow, "\n"),
+		store.SettingSecBFThreshold:  strconv.Itoa(req.BFThreshold), store.SettingSecBFWindowMin: strconv.Itoa(req.BFWindowMin),
 		store.SettingSecNewIPAlert: b2s(req.NewIPAlert), store.SettingSecNewIPIgnorePriv: b2s(req.NewIPIgnorePriv),
 		store.SettingSecLearnDays: strconv.Itoa(req.LearnDays), store.SettingSecNeverBlock: strings.Join(cidrs, ","),
 		store.SettingSecResponseCooldown: strconv.Itoa(req.ResponseCooldown),
@@ -214,6 +257,17 @@ func (s *Server) handleIncidentKinds(w http.ResponseWriter, r *http.Request) {
 // processAuthEvents speichert die Anmeldeereignisse eines Checkins, leitet Vorfälle ab,
 // meldet sie (warning/critical) und lernt erfolgreiche (Benutzer, IP)-Paare.
 func (s *Server) processAuthEvents(ctx context.Context, device *model.Device, events []shared.AuthEvent) []model.SecurityIncident {
+	if allow := s.securitySettings(ctx).ProcessAllow; len(allow) > 0 {
+		kept := events[:0:0]
+		for _, e := range events {
+			if !processAllowed(e, allow) {
+				kept = append(kept, e)
+			}
+		}
+		if events = kept; len(events) == 0 {
+			return nil
+		}
+	}
 	fresh, err := s.store.InsertAuthEvents(ctx, device.ID, events)
 	if err != nil {
 		s.log.Error("auth-ereignisse speichern", "err", err)

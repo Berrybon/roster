@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
-import type { Device, Group, ClientTree, Script, CheckEvent, CheckResult, TaskResult, SoftwareEvent, DeviceSoftwareAlerts, PatchEvent } from "../types";
+import type { Device, Group, ClientTree, Script, CheckEvent, CheckResult, TaskResult, SoftwareEvent, DeviceSoftwareAlerts, PatchEvent, DeployPackage } from "../types";
 import { PatchHistoryTable } from "./PatchHistoryTable";
 import { DeviceFim } from "./DeviceFim";
 import { DeviceAuth, DeviceIncidents } from "./DeviceAuth";
@@ -58,6 +58,11 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
   const isAdmin = user?.role === "admin";
   const canOperate = user?.role === "admin" || user?.role === "technician";
   const [tab, setTab] = useState<Tab>("summary");
+  const { data: deployPkgs } = useQuery({
+    queryKey: ["software-packages"], queryFn: () => api.get<DeployPackage[]>("/software-packages"),
+    enabled: canPackages && tab === "software", staleTime: 60000,
+  });
+  const pkgFor = useMemo(() => packageMatcher(deployPkgs ?? []), [deployPkgs]);
   // Direktsprung in einen Tab (z.B. Klick auf Checks/Tasks in der Geräteliste).
   useEffect(() => {
     if (focusTab) setTab(focusTab as Tab);
@@ -69,7 +74,11 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
   const [phased, setPhased] = useState(false);
   const [notes, setNotes] = useState<string | null>(null); // null = noch nicht bearbeitet
 
-  const { data: device } = useQuery({ queryKey: ["device", id], queryFn: () => api.get<Device>(`/devices/${id}`), refetchInterval: 15000 });
+  const { data: device } = useQuery({
+    queryKey: ["device", id], queryFn: () => api.get<Device>(`/devices/${id}`),
+    // Während eine Installation läuft, öfter nachsehen, damit Status und Ergebnis zeitnah erscheinen.
+    refetchInterval: (q) => (runningInstalls(q.state.data).length > 0 ? 5000 : 15000),
+  });
   const { data: groups } = useQuery({ queryKey: ["groups"], queryFn: () => api.get<Group[]>("/groups") });
   const { data: tree } = useQuery({ queryKey: ["clients"], queryFn: () => api.get<ClientTree>("/clients") });
   const { data: scripts } = useQuery({ queryKey: ["scripts"], queryFn: () => api.get<Script[]>("/scripts"), enabled: canOperate });
@@ -145,6 +154,7 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
   });
 
   if (!device) return <div className="muted" style={{ padding: 20 }}>{t("Lädt…")}</div>;
+  const installs = runningInstalls(device);
   // Geräte ohne Agent (z. B. aus dem Netzwerk-Scan) bekommen ein eigenes Panel.
   if (device.managed === false) return <UnmanagedDevicePanel device={device} />;
 
@@ -232,6 +242,15 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
         <div className="panel-title">
           <strong>{device.hostname || "(unbenannt)"}</strong>
           <StatusBadge status={device.status} />
+          {installs.length > 0 && (
+            <button type="button" className="badge badge-warn" style={{ border: 0, cursor: "pointer" }} onClick={() => setTab("updates")}
+              title={installs.map((c) => `${c.label}: ${c.status === "sent" ? t("läuft") : t("wartet")}`).join("\n")}>
+              ⏳ {installs.some((c) => c.status === "sent") ? t("Installation läuft") : t("Installation eingereiht")}{installs.length > 1 ? ` (${installs.length})` : ""}
+            </button>
+          )}
+          {device.reboot_pending === "yes" && (
+            <span className="badge badge-warn" title={t("Das Gerät meldet einen ausstehenden Neustart, z. B. nach Updates.")}>⟳ {t("Neustart ausstehend")}</span>
+          )}
           <span className="muted">{device.os} {device.os_version} · Agent {device.agent_version || "—"}</span>
           {device.logged_in_users && device.logged_in_users.length > 0 && (
             <span className="muted">· {device.logged_in_users.join(", ")}</span>
@@ -651,7 +670,12 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
                   <tbody>
                     {device.software!.filter((s) => s.name.toLowerCase().includes(swFilter.toLowerCase())).map((s, i) => (
                       <tr key={i}><td>{s.name}</td><td className="muted mono">{s.version || "—"}</td><td className="muted">{s.publisher || "—"}</td>
-                        {canPackages && <td style={{ whiteSpace: "nowrap", textAlign: "right" }}><button className="btn ghost sm" title={t("Als verteilbares Paket anlegen")} onClick={() => setPkgFrom(s)}>📦 {t("Als Paket")}</button></td>}
+                        {canPackages && <td style={{ whiteSpace: "nowrap", textAlign: "right" }}>{(() => {
+                          const pk = pkgFor(s.name);
+                          return pk
+                            ? <span className="badge badge-online" title={t("Als verteilbares Paket „{name}“ eingetragen (Einstellungen → Software-Pakete).", { name: pk.name })}>✓ {t("Paket")}: {pk.name}</span>
+                            : <button className="btn ghost sm" title={t("Als verteilbares Paket anlegen")} onClick={() => setPkgFrom(s)}>📦 {t("Als Paket")}</button>;
+                        })()}</td>}
                       </tr>
                     ))}
                   </tbody>
@@ -699,7 +723,19 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
                 </div>
               )}
             </div>
-            {installUpdates.isSuccess && <p className="muted small">{t("Installation eingereiht – Ergebnis erscheint unter „Ausführen“. Der Agent meldet es nach Abschluss.")}</p>}
+            {installs.length > 0 ? (
+              <div className="install-status">
+                {installs.map((c) => (
+                  <div key={c.id}>
+                    <span className="spinner-dot" /> <strong>{c.label}</strong>{" "}
+                    <span className="muted small">
+                      {c.status === "sent" ? t("läuft – gestartet {t}", { t: relTime(c.created_at) }) : t("eingereiht {t} – wartet auf den nächsten Check-in des Agents", { t: relTime(c.created_at) })}
+                    </span>
+                    {c.output && <pre className="mono small install-progress">{c.output.trim().split("\n").slice(-3).join("\n")}</pre>}
+                  </div>
+                ))}
+              </div>
+            ) : installUpdates.isSuccess && <p className="muted small">{t("Installation eingereiht – Ergebnis erscheint unter „Ausführen“. Der Agent meldet es nach Abschluss.")}</p>}
             <p className="muted small" style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "center" }}>
               <span>{t("Automatische Updates")}: <AutoUpdatesBadge status={device.auto_updates} /></span>
               {device.kernel_running && <span>{t("Kernel")}: <KernelBadge running={device.kernel_running} installed={device.kernel_installed} />{device.kernel_installed && device.kernel_installed !== device.kernel_running && <> · {t("installiert")} <span className="mono">{device.kernel_installed}</span></>}</span>}
@@ -893,4 +929,25 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
       </div>
     </div>
   );
+}
+
+// packageMatcher ordnet Einträge der Softwareliste den verteilbaren Paketen zu: gleicher
+// Name, gleiche Paketkennung (apt/dnf/pacman/… melden den Paketnamen) oder ein Anzeigename,
+// der mit dem Paketnamen beginnt („7-Zip 24.08 (x64)“ → Paket „7-Zip“).
+function packageMatcher(pkgs: DeployPackage[]) {
+  const norm = (s: string) => s.toLowerCase().trim();
+  return (name: string): DeployPackage | undefined => {
+    const n = norm(name);
+    if (!n) return undefined;
+    return pkgs.find((p) => norm(p.name) === n)
+      ?? pkgs.find((p) => [p.apt, p.dnf, p.pacman, p.apk, p.brew, p.winget, p.choco].some((id) => id && norm(id) === n))
+      ?? pkgs.find((p) => { const pn = norm(p.name); return pn.length >= 3 && n.startsWith(pn) && /^[\s(\-–_.,0-9]/.test(n.slice(pn.length)); });
+  };
+}
+
+// Befehle, die Software/Updates installieren; laufen sie noch (wartet/abgeholt), zeigt das
+// Panel eine Statusmeldung.
+const INSTALL_TYPES = new Set(["install_updates", "install_package", "update_apps", "docker_update"]);
+function runningInstalls(d?: Device) {
+  return (d?.commands ?? []).filter((c) => INSTALL_TYPES.has(c.type) && (c.status === "pending" || c.status === "sent"));
 }

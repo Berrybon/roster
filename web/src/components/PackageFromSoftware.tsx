@@ -41,6 +41,20 @@ export function PackageFromSoftware({ device, software, onClose }: { device: Dev
   const [searchErr, setSearchErr] = useState("");
   const [mgrs, setMgrs] = useState<{ winget: boolean; choco: boolean } | null>(null); // null = ältere Agent-Version
 
+  const [wingetBusy, setWingetBusy] = useState(false);
+  const [wingetQueued, setWingetQueued] = useState(false);
+  const installWinget = async () => {
+    setWingetBusy(true);
+    try {
+      await api.post(`/devices/${device.id}/install-winget`);
+      setWingetQueued(true);
+    } catch (e) {
+      setSearchErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setWingetBusy(false);
+    }
+  };
+
   const search = async () => {
     setSearching(true); setSearchErr("");
     try {
@@ -103,8 +117,10 @@ export function PackageFromSoftware({ device, software, onClose }: { device: Dev
                   {mgrs.choco
                     ? t("winget ist auf diesem Gerät nicht installiert – es wurde nur bei Chocolatey gesucht.")
                     : t("Weder winget noch Chocolatey ist auf diesem Gerät installiert.")}{" "}
-                  {t("Windows Server bringt winget nicht mit. Nachinstallieren z. B. per PowerShell als Administrator:")}
-                  <code style={{ display: "block", marginTop: 4 }}>Install-Module Microsoft.WinGet.Client -Force; Repair-WinGetPackageManager -AllUsers</code>
+                  {t("Windows Server bringt winget nicht mit.")}{" "}
+                  {wingetQueued
+                    ? <span>{t("winget-Installation eingereiht – danach erneut suchen. Ergebnis unter „Ausführen“.")}</span>
+                    : <button type="button" className="btn ghost sm" disabled={wingetBusy} onClick={() => void installWinget()}>⬇ {t("winget jetzt installieren")}</button>}
                 </p>
               )}
               {candidates && candidates.length === 0 && !searching && <p className="muted small">{t("Keine Kennung gefunden – trage sie selbst ein (z. B. aus winget search).")}</p>}

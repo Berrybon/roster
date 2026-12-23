@@ -65,12 +65,12 @@ func (s *Store) UpdateInventory(ctx context.Context, deviceID string, inv shared
 			cpu_model=?, cpu_cores=?, cpu_sockets=?, cpu_threads=?, memory_bytes=?, agent_version=?,
 			public_ip=?, disks=?, physical_disks=?, gpus=?, logged_in_users=?, last_seen=?,
 			auto_updates=?, kernel_running=?, kernel_installed=?, os_build=?, os_codename=?, os_edition=?,
-			os_id=?, os_id_like=?, os_version_id=?, os_base_codename=? WHERE id=?`),
+			os_id=?, os_id_like=?, os_version_id=?, os_base_codename=?, reboot_pending=? WHERE id=?`),
 		inv.Hostname, inv.OS, inv.OSVersion, inv.Vendor, inv.Model, inv.Serial,
 		inv.CPUModel, inv.CPUCores, inv.CPUSockets, inv.CPUThreads, int64(inv.MemoryBytes), inv.AgentVersion,
 		inv.PublicIP, string(disksJSON), string(physJSON), string(gpusJSON), join(inv.LoggedInUsers), now,
 		inv.AutoUpdates, inv.KernelRunning, inv.KernelInstalled, inv.OSBuild, inv.OSCodename, inv.OSEdition,
-		inv.OSID, inv.OSIDLike, inv.OSVersionID, inv.OSBaseCodename, deviceID); err != nil {
+		inv.OSID, inv.OSIDLike, inv.OSVersionID, inv.OSBaseCodename, inv.RebootPending, deviceID); err != nil {
 		return err
 	}
 
@@ -190,7 +190,7 @@ const deviceCols = `d.id, d.hostname, d.os, d.os_version, d.vendor, d.model, d.s
 	(SELECT COUNT(*) FROM vulnerabilities v WHERE v.device_id=d.id AND v.fixed <> ''),
 	d.managed, d.software_alerts, d.proxmox_version, d.proxmox_storages, d.security_updates_count,
 	d.auto_updates, d.kernel_running, d.kernel_installed, d.os_build, d.os_codename, d.os_edition,
-	d.os_id, d.os_id_like, d.os_version_id, d.os_base_codename,
+	d.os_id, d.os_id_like, d.os_version_id, d.os_base_codename, d.reboot_pending,
 	(SELECT e.status FROM device_eol e WHERE e.device_id=d.id AND e.kind='os'),
 	(SELECT e.eol_date FROM device_eol e WHERE e.device_id=d.id AND e.kind='os'),
 	(SELECT COUNT(*) FROM fim_events f WHERE f.device_id=d.id AND f.acknowledged=FALSE),
@@ -1210,7 +1210,7 @@ func scanDevice(row scanner) (*model.Device, error) {
 		&d.ChecksTotal, &d.ChecksFailing, &d.TasksTotal, &d.TasksFailing, &d.VulnCount, &d.VulnFixableCount, &d.Managed, &d.SoftwareAlerts,
 		&d.ProxmoxVersion, &proxmoxStorages, &securityCount,
 		&d.AutoUpdates, &d.KernelRunning, &d.KernelInstalled, &d.OSBuild, &d.OSCodename, &d.OSEdition,
-		&d.OSID, &d.OSIDLike, &d.OSVersionID, &d.OSBaseCodename,
+		&d.OSID, &d.OSIDLike, &d.OSVersionID, &d.OSBaseCodename, &d.RebootPending,
 		&eolStatus, &eolDate, &d.FIMOpen, &d.IncidentsOpen, &compScore, &compAt, &assetTag, &warrantyEnd)
 	if err != nil {
 		return nil, err

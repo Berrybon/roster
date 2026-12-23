@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from "react";
 import { api } from "./api";
 import { useAuth } from "./auth";
+import { Lang, takeLangChosen, useI18n } from "./i18n";
 
 // Benutzereinstellungen der Web-UI, serverseitig je Benutzer gespeichert
 // (GET /auth/me/prefs, PUT /auth/me/prefs/{key}) – Spaltenauswahl, gespeicherte Filter,
@@ -63,4 +64,24 @@ export function usePref<T>(key: string, def: T, legacyKey?: string): [T, (v: T) 
   const value = has ? (prefs[key] as T) : def;
   const setValue = useCallback((v: T) => set(key, v), [key, set]);
   return [value, setValue, loaded];
+}
+
+// LangSync hält die Sprache der Oberfläche beim Benutzer fest (Einstellung „lang“), damit
+// sie nach dem Anmelden – auch in einem anderen Browser oder unter anderer Adresse –
+// wieder stimmt. Wurde auf der Login-Seite umgeschaltet, gewinnt diese Wahl.
+export function LangSync() {
+  const { lang, setLang } = useI18n();
+  const [saved, setSaved, loaded] = usePref<Lang | null>("lang", null);
+  const synced = useRef(false);
+  useEffect(() => {
+    if (!loaded) { synced.current = false; return; }
+    if (!synced.current) {
+      synced.current = true;
+      if (takeLangChosen() || !saved) { if (saved !== lang) setSaved(lang); return; }
+      if (saved !== lang) setLang(saved, false);
+      return;
+    }
+    if (saved !== lang) setSaved(lang);
+  }, [loaded, saved, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
 }

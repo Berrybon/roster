@@ -29,6 +29,7 @@ type device struct {
 	id, token   string
 	bootAt      time.Time
 	downUntil   time.Time // Neustart: bis dahin kein Checkin
+	rebootDue   bool      // ausstehender Neustart (nach Updates; zum Start bei HH-FS01)
 	updates     []shared.UpdateItem
 	apps        []shared.AppUpdate
 	checkedAt   time.Time
@@ -63,6 +64,7 @@ func newDevice(s spec, sim *simulator) *device {
 		taskLast:   map[string]time.Time{},
 		checkinNow: make(chan struct{}, 1),
 		nextAuth:   time.Now().Add(time.Duration(rand.IntN(120)) * time.Second),
+		rebootDue:  s.Key == "hh-fs01",
 	}
 	if s.Proxmox != nil {
 		d.guests = slices.Clone(pveGuests)
@@ -276,6 +278,9 @@ func (d *device) inventory() (shared.Inventory, *shared.MetricsSample) {
 	}
 	inv.OSUpdates = &shared.OSUpdateInfo{Count: len(d.updates), SecurityCount: sec, CheckedAt: d.checkedAt.UTC(), Items: d.updates,
 		Apps: d.apps, AppsChecked: d.Platform == "windows"}
+	if d.Platform != "darwin" {
+		inv.RebootPending = map[bool]string{true: "yes", false: "no"}[d.rebootDue]
+	}
 	switch d.Platform {
 	case "windows":
 		inv.AutoUpdates = "download"
@@ -569,6 +574,11 @@ func (d *device) handle(ctx context.Context, c shared.Command) {
 		ok("Task wird neu gestartet")
 	case "run_script":
 		exit, out := runScript(d, str("shell"), str("script"))
+		if pl, ok := p["platforms"].([]any); ok && len(pl) > 0 && !slices.ContainsFunc(pl, func(v any) bool { s, _ := v.(string); return s == d.Platform }) {
+			exit, out = -1, "Nicht unterstützt auf diesem Betriebssystem ("+d.Platform+")"
+		} else if strings.Contains(str("script"), "Microsoft.WinGet.Client") {
+			exit, out = 0, "winget ist bereits installiert: C:\\Program Files\\WindowsApps\\Microsoft.DesktopAppInstaller_1.9.25200.0_x64__8wekyb3d8bbwe\\winget.exe"
+		}
 		later(time.Duration(1+rand.IntN(3))*time.Second, func() { d.addResult(c.ID, exit, out) })
 	case "run_flow":
 		// Nicht flow.Run: das liest selbst in der Vorschau das echte Dateisystem (find_files).
@@ -729,6 +739,7 @@ func (d *device) handle(ctx context.Context, c shared.Command) {
 			d.mu.Lock()
 			d.downUntil = time.Now().Add(70 * time.Second)
 			d.bootAt = d.downUntil
+			d.rebootDue = false
 			d.mu.Unlock()
 		})
 	case "av_status":
@@ -783,6 +794,9 @@ func (d *device) installUpdates(ctx context.Context, cmdID string, p map[string]
 	d.mu.Lock()
 	d.updates = keep
 	d.checkedAt = time.Now()
+	if len(todo) > 0 {
+		d.rebootDue = true
+	}
 	src := map[string]string{"windows": "wua", "darwin": "softwareupdate"}[d.Platform]
 	if src == "" {
 		src = "apt"
