@@ -10,6 +10,13 @@ All notable changes to Roster are documented here. The format follows
 
 - **Compliance: Windows Firewall rules ignored GPO settings**: "Windows Firewall on for all profiles" and "Firewall logs dropped packets" read only the local firewall store, so settings enforced by Group Policy were reported as failed. The agent now reads the effective state (`-PolicyStore ActiveStore`). Thanks to Mega2945 (#35).
 
+### Changed
+
+- **Responsive navigation**: on narrow screens (below 1380 px: phones, tablets and narrow windows) the top bar collapses into a menu button; navigation, account, sign-out, language and theme open as a list below it and close again after choosing a page. Headers, search and tab bars wrap or scroll instead of pushing the page sideways. Between 1380 and 1560 px the top bar is slightly more compact; wider screens are unchanged. First step towards a fully responsive interface.
+- **Responsive device page**: on narrow screens the client/tag tree collapses behind a "Clients & tags" button, the list and detail view stack vertically, and below 640 px the device list becomes cards with a label per value. Other wide tables scroll sideways inside their frame; key/value lists, grids and the detail panel use a single column. Desktop layout unchanged.
+- **Responsive dialogs and forms**: below 640 px dialogs (settings, tags, bulk actions, vulnerabilities, network scan, …) open full screen with a larger close button; the settings navigation becomes one horizontally scrollable bar; inline forms stack, fields with fixed minimum widths may shrink, and inputs use 16 px text so iOS does not zoom on focus. Desktop layout unchanged.
+- **Responsive terminal, remote control and flow editor**: the terminal gets a key bar (Esc, Tab, Ctrl, Ctrl+C, arrows) on touch devices and narrow screens and a height that follows the viewport; the remote-control toolbar wraps; in the flow editor the building blocks form a scrollable strip and the minimap is hidden on phones. Desktop layout unchanged.
+
 ## [0.40.0] - 2026-12-22
 
 ### Fixed

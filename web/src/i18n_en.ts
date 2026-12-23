@@ -3,6 +3,13 @@
 export const EN: Record<string, string> = {
   // --- Navigation / Shell ---
   "Übersicht": "Overview",
+  "Menü": "Menu",
+  "Sondertasten": "Special keys",
+  "Pfeil hoch": "Arrow up",
+  "Pfeil runter": "Arrow down",
+  "Pfeil links": "Arrow left",
+  "Pfeil rechts": "Arrow right",
+  "Firmen & Tags": "Clients & tags",
   "Geräte": "Devices",
   "Richtlinien": "Policies",
   "Skripte": "Scripts",
