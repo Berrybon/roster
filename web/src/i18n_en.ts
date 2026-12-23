@@ -3,6 +3,7 @@
 export const EN: Record<string, string> = {
   // --- Navigation / Shell ---
   "Übersicht": "Overview",
+  "Menü": "Menu",
   "Geräte": "Devices",
   "Richtlinien": "Policies",
   "Skripte": "Scripts",

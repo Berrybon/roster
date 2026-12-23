@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useRef, useState } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "../auth";
 import { ThemeToggle } from "../theme";
 import { LangSwitch, useI18n } from "../i18n";
@@ -45,8 +45,19 @@ export function Layout({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const isAdmin = user?.role === "admin";
   const canOperate = hasPerm("devices.operate");
-  const [modal, setModal] = useState<ModalKey | null>(null);
+  const [modal, setModalState] = useState<ModalKey | null>(null);
   const [settingsArea, setSettingsArea] = useState<SettingsArea>();
+  // Schmale Bildschirme: Navigation als ausklappbares Menü (Hamburger-Knopf).
+  const [navOpen, setNavOpen] = useState(false);
+  const location = useLocation();
+  const setModal = (m: ModalKey | null) => { setModalState(m); if (m) setNavOpen(false); };
+  useEffect(() => { setNavOpen(false); }, [location.pathname]);
+  useEffect(() => {
+    if (!navOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setNavOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navOpen]);
 
   const openSettings = (area: SettingsArea) => { setSettingsArea(area); setModal("settings"); };
   const { data: secSummary } = useQuery({
@@ -61,7 +72,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
   return (
     <div className="app">
-      <header className="topbar">
+      <header className={`topbar${navOpen ? " nav-open" : ""}`}>
         <div className="brand">
           <span className="brand-mark">▣</span> Roster
           {ver?.version && (
@@ -76,7 +87,9 @@ export function Layout({ children }: { children: ReactNode }) {
             </a>
           )}
         </div>
-        <nav className="topnav">
+        <button type="button" className="nav-toggle" aria-label={t("Menü")} aria-expanded={navOpen}
+          aria-controls="topnav" onClick={() => setNavOpen((o) => !o)}>{navOpen ? "✕" : "☰"}</button>
+        <nav id="topnav" className={`topnav${navOpen ? " open" : ""}`}>
           {hasPerm("page.dashboard") && <NavLink to="/dashboard">{t("Übersicht")}</NavLink>}
           {hasPerm("page.devices") && <NavLink to="/devices">{t("Geräte")}</NavLink>}
           {hasPerm("page.devices") && <NavLink to="/patches">{t("Patches")}</NavLink>}
