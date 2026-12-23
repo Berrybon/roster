@@ -41,7 +41,9 @@ platform :ios do
       scheme: "Roster",
       configuration: "Release",
       export_method: "app-store",
-      xcargs: "CURRENT_PROJECT_VERSION=#{options[:build_number]}",
+      # SwiftTerm bringt ein Build-Plugin mit; ohne Freigabe bricht das Archivieren im CI
+      # ab („Validate plug-in SwiftTermBuildInfoPlugin“).
+      xcargs: "CURRENT_PROJECT_VERSION=#{options[:build_number]} -skipPackagePluginValidation -skipMacroValidation",
       export_options: {
         method: "app-store",
         teamID: team_id,
