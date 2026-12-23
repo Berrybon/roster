@@ -4,6 +4,7 @@ export const EN: Record<string, string> = {
   // --- Navigation / Shell ---
   "Übersicht": "Overview",
   "Menü": "Menu",
+  "Firmen & Tags": "Clients & tags",
   "Geräte": "Devices",
   "Richtlinien": "Policies",
   "Skripte": "Scripts",

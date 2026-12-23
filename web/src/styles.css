@@ -341,6 +341,52 @@ a.btn { text-align: center; text-decoration: none; font-size: 13.333px; display:
 .table.selectable tbody tr { cursor: pointer; }
 .table.selectable tbody tr.row-selected { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .table.selectable tbody tr.row-selected:hover { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.devices-aside .org-toggle { display: none; }
+.head-actions .search { min-width: 280px; }
+
+/* ---- Schmale Bildschirme: Geräte-Seite, Tabellen, Detail-Raster (Breakpoints siehe oben) ---- */
+@media (max-width: 860px) {
+  .devices-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .devices-aside .org-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 40px; text-align: left; }
+  .devices-aside .org-toggle::after { content: ""; width: 7px; height: 7px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); margin-top: -3px; transition: transform .15s; }
+  .devices-aside.open .org-toggle::after { transform: rotate(-135deg); margin-top: 3px; }
+  .devices-aside .org-tree { display: none; position: static; margin-top: 6px; }
+  .devices-aside.open .org-tree { display: flex; }
+  .head-actions { flex-wrap: wrap; }
+  .head-actions .search { min-width: 0; max-width: none; flex: 1 1 100%; }
+  .devices-resizer { display: none; }
+  .devices-table-wrap { height: auto !important; max-height: 60vh !important; }
+  .table:not(.selectable) { display: block; overflow-x: auto; }
+  .treesize, .script-editor, .grid-2 { grid-template-columns: minmax(0, 1fr); }
+  .kv { grid-template-columns: minmax(90px, 36%) minmax(0, 1fr); }
+  .disks, .cards, .temps { grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
+  .temp-row { grid-template-columns: minmax(80px, 1fr) 70px 48px 80px; }
+  .panel-head { padding: 10px 12px; }
+  .panel-body { padding: 12px; }
+  .panel-body select, .panel-body input:not([type=checkbox]):not([type=radio]) { max-width: 100%; }
+}
+/* Telefon: die Geräteliste wird zu Karten. Oben Hostname (mit Firma › Standort), darunter eine Zeile mit
+   Status und Warnungen (Checks, Tasks, CVE, Updates, Neustart, ...), dann die übrigen Felder klein.
+   Reihenfolge/Sichtbarkeit über data-col (Spaltenschlüssel), Beschriftung über data-label. */
+@media (max-width: 640px) {
+  .table.selectable, .table.selectable tbody { display: block; }
+  .table.selectable thead { display: none; }
+  .table.selectable tbody tr { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 14px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .table.selectable tbody td { display: block; padding: 0; border: none; min-width: 0; overflow-wrap: anywhere; order: 30; flex: 1 1 40%; font-size: 13px; }
+  .table.selectable tbody td[data-label]:not([data-label=""])::before { content: attr(data-label); display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .table.selectable tbody td[data-col="hostname"] { order: 0; flex: 1 1 100%; font-size: 15px; padding-right: 34px; }
+  .table.selectable tbody td[data-col="hostname"][data-label]:not([data-label=""])::before { display: none; }
+  .table.selectable tbody td[data-col="status"], .table.selectable tbody td[data-col="checks"], .table.selectable tbody td[data-col="tasks"],
+  .table.selectable tbody td[data-col="cve"], .table.selectable tbody td[data-col="updates"], .table.selectable tbody td[data-col="security_updates"],
+  .table.selectable tbody td[data-col="reboot"], .table.selectable tbody td[data-col="incidents"], .table.selectable tbody td[data-col="compliance"] { order: 10; flex: 0 0 auto; }
+  .table.selectable tbody td[data-col="status"] { order: 5; }
+  .table.selectable tbody td[data-col="users"], .table.selectable tbody td[data-col="ip"], .table.selectable tbody td[data-col="cpu"],
+  .table.selectable tbody td[data-col="ram"], .table.selectable tbody td[data-col="agent"], .table.selectable tbody td[data-col="os"] { display: none; }
+  .table.selectable tbody td[data-col="last_seen"] { order: 11; flex: 0 0 auto; }
+  .table.selectable tbody td.sel { position: absolute; top: 10px; right: 12px; padding: 0; order: 0; flex: none; }
+  .table.selectable tbody td.empty { flex: 1 1 100%; }
+  .table.selectable tbody tr.row-selected { box-shadow: inset 3px 0 0 var(--accent); }
+}
 .devices-detail-wrap { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .devices-detail-wrap.empty-panel { padding: 40px; text-align: center; }
 
