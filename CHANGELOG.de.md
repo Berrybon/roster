@@ -10,6 +10,7 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 - **Responsive Navigation**: Auf schmalen Bildschirmen (unter 1380 px: Smartphone, Tablet und schmale Fenster) klappt die Kopfzeile zu einem Menü-Knopf zusammen; Navigation, Konto, Abmelden, Sprache und Design öffnen sich als Liste darunter und schließen nach der Seitenwahl wieder. Seitenköpfe, Suche und Reiter umbrechen oder scrollen, statt die Seite seitlich zu verschieben. Zwischen 1380 und 1560 px ist die Kopfzeile etwas kompakter, breitere Bildschirme bleiben unverändert. Erster Schritt zu einer durchgehend responsiven Oberfläche.
 - **Responsive Geräte-Seite**: Auf schmalen Bildschirmen klappt der Firmen-/Tag-Baum hinter den Knopf „Firmen & Tags“, Liste und Detailansicht stehen untereinander, und unter 640 px wird die Geräteliste zu Karten mit Beschriftung je Wert. Weitere breite Tabellen scrollen seitlich im Rahmen; Schlüssel/Wert-Listen, Raster und das Detail-Panel nutzen eine Spalte. Desktop-Layout unverändert.
+- **Responsive Dialoge und Formulare**: Unter 640 px öffnen Dialoge (Einstellungen, Tags, Sammelaktion, Schwachstellen, Netzwerk-Scan, …) im Vollbild mit größerem Schließen-Knopf; die Einstellungs-Navigation wird zu einer waagerecht scrollbaren Leiste; Inline-Formulare stapeln sich, Felder mit fester Mindestbreite dürfen schrumpfen, und Eingabefelder nutzen 16 px Schrift, damit iOS beim Fokussieren nicht zoomt. Desktop-Layout unverändert.
 
 ## [0.40.0] - 2026-12-22
 
