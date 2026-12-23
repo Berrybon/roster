@@ -750,3 +750,35 @@ a.btn { text-align: center; text-decoration: none; font-size: 13.333px; display:
   .tabs { overflow-x: auto; flex-wrap: nowrap; }
   .tabs .tab { white-space: nowrap; }
 }
+
+/* ---- Schmale Bildschirme: Dialoge, Einstellungen, Formulare ---- */
+@media (max-width: 860px) {
+  .modal-panel { width: 94vw; height: 90dvh; }
+  .modal-body { padding: 18px 16px; }
+  /* Felder mit fester Mindestbreite (inline) dürfen auf schmalen Bildschirmen schrumpfen. */
+  input[style*="min-width"], select[style*="min-width"], label.field[style*="width"], input[style*="width"] { min-width: 0 !important; max-width: 100%; }
+  label.field[style*="width"] { width: 100% !important; }
+}
+@media (max-width: 640px) {
+  .modal-backdrop { align-items: stretch; }
+  .modal-panel { width: 100vw; height: 100dvh; border-radius: 0; border: none; }
+  .modal-body { padding: 16px 12px; padding-top: 52px; }
+  .modal-close { top: 8px; right: 8px; width: 40px; height: 40px; font-size: 18px; }
+  .modal-overlay { padding: 0; place-items: stretch; }
+  .modal { width: 100%; max-height: none; height: 100dvh; border-radius: 0; border: none; padding: 16px 14px; }
+  .login-card { width: min(340px, calc(100vw - 24px)); padding: 24px 18px; }
+  .login-wrap { height: 100dvh; }
+  /* 16 px verhindert den automatischen Zoom von iOS beim Fokussieren eines Feldes. */
+  input, select, textarea { font-size: 16px; min-height: 40px; }
+  input[type=checkbox], input[type=radio] { min-height: 0; }
+  .btn { min-height: 40px; }
+  .inline-form > *, .inline-form input, .inline-form select { flex: 1 1 100%; }
+  .inline-form > .btn { flex: 1 1 auto; }
+  .scope-editor { padding: 12px; }
+  .scope-head { flex-wrap: wrap; }
+}
+/* Einstellungs-Navigation: eine waagerecht scrollbare Leiste statt mehrzeiligem Umbruch */
+@media (max-width: 720px) {
+  .settings-nav { flex: none; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--border); width: 100%; }
+  .settings-nav-item { white-space: nowrap; flex: 0 0 auto; min-height: 40px; }
+}
