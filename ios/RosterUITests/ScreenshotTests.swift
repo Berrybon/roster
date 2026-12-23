@@ -23,7 +23,7 @@ final class ScreenshotTests: XCTestCase {
 
         // Anmelden, falls noch kein Token im Schlüsselbund liegt.
         let login = app.buttons["Anmelden"]
-        if login.waitForExistence(timeout: 5) {
+        if login.waitForExistence(timeout: 20) {
             fill(app.textFields["https://roster.example.com"], env["DEMO_URL"] ?? "")
             fill(app.textFields["Benutzername"], env["DEMO_USER"] ?? "")
             fill(app.secureTextFields["Passwort"], env["DEMO_PASSWORD"] ?? "")
@@ -31,27 +31,29 @@ final class ScreenshotTests: XCTestCase {
         }
 
         // 1. Übersicht
-        XCTAssertTrue(app.tabBars.buttons["Übersicht"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.tabBars.buttons["Übersicht"].waitForExistence(timeout: 60))
         app.tabBars.buttons["Übersicht"].tap()
         sleep(4)
         shot(app, "01-uebersicht")
 
         // 2. Geräteliste
         app.tabBars.buttons["Geräte"].tap()
-        let firstDevice = app.cells.firstMatch
-        XCTAssertTrue(firstDevice.waitForExistence(timeout: 20))
+        // Konkretes Demo-Gerät statt cells.firstMatch: die Zellen-Abfrage läuft auf
+        // langsamen (Intel-)Simulatoren in ein Zeitlimit.
+        let firstDevice = app.staticTexts["EMPFANG-01"]
+        XCTAssertTrue(firstDevice.waitForExistence(timeout: 60))
         sleep(2)
         shot(app, "02-geraete")
 
         // 3. Gerätedetail
         firstDevice.tap()
-        XCTAssertTrue(app.buttons["Terminal"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Terminal"].waitForExistence(timeout: 60))
         sleep(3)
         shot(app, "03-geraet")
 
         // 4. Terminal: Prompt abwarten, einen harmlosen Befehl zeigen.
         app.buttons["Terminal"].tap()
-        XCTAssertTrue(app.buttons["Schließen"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Schließen"].waitForExistence(timeout: 30))
         sleep(6)
         // Tippen ins Terminal ist Kür: scheitert es, gibt es den Screenshot trotzdem.
         // Nur tippen, wenn die Bildschirmtastatur wirklich da ist – auf langsamen
