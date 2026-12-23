@@ -10,6 +10,10 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 - **Compliance: „Eingebauter Administrator aus/umbenannt“ schlug auf Domänencontrollern fehl**: Ein Domänencontroller hat keine lokalen Konten, die Prüfung erwischte daher das Domänen-Administratorkonto, das sich nicht lokal umbenennen lässt. Auf Domänencontrollern meldet die Regel jetzt „nicht anwendbar“. Danke an Mega2945 (#43).
 
+### Neu
+
+- **Domänencontroller (Active Directory, Windows und Samba)**: Der Agent erkennt Domänencontroller und meldet Domäne, AD-Standort, FSMO-Rollen, globalen Katalog und schreibgeschützte DCs. Angezeigt in der Geräteübersicht, als Spalte *AD-Rolle* und als Filter *Domänencontroller* (auch für Smart Groups). Neuer Check-Typ *Active Directory* mit den Modi Replikation fehlerfrei, AD-Sicherung aktuell, Zeit synchron (PDC/Kerberos) und AD-Dienste laufen. Unter Windows liest er die Werte über das PowerShell-Modul ActiveDirectory und hängt deshalb nicht von der Systemsprache ab. Angeregt von Mega2945 (#43).
+
 ## [0.41.0] - 2026-12-23
 
 ### Behoben

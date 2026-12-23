@@ -27,6 +27,7 @@ const FIELDS: FieldDef[] = [
   { v: "os_codename", label: "OS-Codename", kind: "text" },
   { v: "os_edition", label: "OS-Edition", kind: "text" },
   { v: "kernel_running", label: "Kernel", kind: "text" },
+  { v: "domain_controller", label: "Domänencontroller", kind: "enum", values: ["yes", "no"], labels: ["Ja", "Nein"] },
   { v: "reboot_pending", label: "Neustart ausstehend", kind: "enum", values: ["yes", "no"], labels: ["Ja", "Nein"] },
   { v: "eol_status", label: "Support-Ende", kind: "enum", values: ["ok", "soon", "eol", "unknown"] },
   { v: "incidents_open", label: "Offene Vorfälle", kind: "num" },
@@ -122,7 +123,8 @@ export function evalFilter(d: Device, f: DFilter, ctx?: FilterCtx, groups: Group
       const dv = Number(rec[c.field] ?? 0), cv = Number(c.value || 0);
       return c.op === "gt" ? dv > cv : c.op === "lt" ? dv < cv : dv === cv;
     }
-    const dv = String(rec[c.field] ?? "").toLowerCase(), cv = c.value.toLowerCase();
+    const raw = c.field === "domain_controller" ? (d.domain_controller ? "yes" : "no") : rec[c.field];
+    const dv = String(raw ?? "").toLowerCase(), cv = c.value.toLowerCase();
     return c.op === "eq" ? dv === cv : c.op === "ne" ? dv !== cv : dv.includes(cv);
   };
   return f.match === "any" ? f.conditions.some(test) : f.conditions.every(test);

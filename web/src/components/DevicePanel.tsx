@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { FSMO_LABELS } from "../dcInfo";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
@@ -327,6 +328,14 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
                   {device.os} {device.os_version}{device.os_edition ? ` ${device.os_edition}` : ""}
                   {(device.os_build || device.os_codename) && <span className="muted small"> · {device.os_build || device.os_codename}</span>}
                 </dd>
+                {device.domain_controller && (<><dt>{t("Active Directory")}</dt><dd>
+                  <span className="badge badge-online">{t(device.domain_controller.read_only ? "Schreibgeschützter DC" : "Domänencontroller")}{device.domain_controller.kind === "samba" ? " (Samba)" : ""}</span>
+                  {device.domain_controller.domain && <> {device.domain_controller.domain}</>}
+                  {device.domain_controller.site && <span className="muted small"> · {t("Standort")} {device.domain_controller.site}</span>}
+                  {device.domain_controller.global_catalog && <span className="muted small"> · {t("Globaler Katalog")}</span>}
+                  {(device.domain_controller.roles?.length ?? 0) > 0 && <div className="small">{t("FSMO-Rollen")}: {device.domain_controller.roles!.map((r) => t(FSMO_LABELS[r] ?? r)).join(", ")}</div>}
+                  {device.domain_controller.error && <div className="muted small" title={device.domain_controller.error}>{t("Details nicht lesbar")}: {device.domain_controller.error}</div>}
+                </dd></>)}
                 {device.eol_status && (<><dt>{t("Support-Ende")}</dt><dd><EolBadge status={device.eol_status} date={device.eol_date} /></dd></>)}
                 {device.kernel_running && (<><dt>{t("Kernel")}</dt><dd><KernelBadge running={device.kernel_running} installed={device.kernel_installed} />{device.kernel_installed && device.kernel_installed !== device.kernel_running && <span className="muted small"> · {t("installiert")}: {device.kernel_installed}</span>}</dd></>)}
                 <dt>CPU</dt>

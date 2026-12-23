@@ -93,6 +93,7 @@ func Collect(ctx context.Context, agentVersion string) shared.Inventory {
 	inv.Repos = Repos(ctx)
 	inv.AutoUpdates = AutoUpdates(ctx)
 	inv.RebootPending = RebootState()
+	inv.DomainController = DomainController(ctx)
 
 	return inv
 }

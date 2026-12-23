@@ -334,6 +334,9 @@ type Inventory struct {
 	// AgentUpdateError ist der Grund, warum das letzte Selbst-Update fehlschlug (leer =
 	// kein Fehler). So ist am Gerät sichtbar, warum ein Agent auf einer alten Version bleibt.
 	AgentUpdateError string `json:"agent_update_error,omitempty"`
+	// DomainController ist gesetzt, wenn das Gerät ein Active-Directory-Domänencontroller ist
+	// (Windows oder Samba); nil = kein DC bzw. älterer Agent.
+	DomainController *DCInfo `json:"domain_controller,omitempty"`
 
 	CollectedAt time.Time `json:"collected_at"`
 }
@@ -675,4 +678,16 @@ type TermControl struct {
 	Cols int    `json:"cols,omitempty"` // bei resize
 	Rows int    `json:"rows,omitempty"` // bei resize
 	Code int    `json:"code,omitempty"` // bei exit: Exit-Code der Shell
+}
+
+// DCInfo beschreibt die Rolle eines Domänencontrollers.
+type DCInfo struct {
+	Kind          string   `json:"kind"` // windows | samba
+	Domain        string   `json:"domain,omitempty"`
+	Forest        string   `json:"forest,omitempty"`
+	Site          string   `json:"site,omitempty"`
+	Roles         []string `json:"roles,omitempty"` // FSMO: SchemaMaster, DomainNamingMaster, PDCEmulator, RIDMaster, InfrastructureMaster
+	GlobalCatalog bool     `json:"global_catalog,omitempty"`
+	ReadOnly      bool     `json:"read_only,omitempty"`
+	Error         string   `json:"error,omitempty"` // Details nicht lesbar (z. B. AD-Modul fehlt)
 }

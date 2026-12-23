@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { dcSummary } from "./dcInfo";
 import type { Device, CustomField } from "./types";
 import { StatusBadge, UpdatesBadge, SecurityUpdatesBadge, AutoUpdatesBadge, KernelBadge, EolBadge, WarrantyBadge, HealthBadge, TaskHealthBadge, relTime } from "./components/StatusBadge";
 import { CopyText } from "./components/CopyText";
@@ -64,6 +65,7 @@ export function baseDeviceColumns(t: Tr): DevColumn[] {
     { key: "security_updates", label: t("Sicherheits-Updates"), render: (d, ctx) => jumpCell(d, ctx, "updates", ctx.t("Zu den Patches springen"), <SecurityUpdatesBadge count={d.security_updates_count} />) },
     { key: "auto_updates", label: t("Auto-Updates"), render: (d) => <td><AutoUpdatesBadge status={d.auto_updates} /></td> },
     { key: "reboot", label: t("Neustart ausstehend"), render: (d, ctx) => <td>{d.reboot_pending === "yes" ? <span className="badge badge-warn" title={ctx.t("Das Gerät meldet einen ausstehenden Neustart, z. B. nach Updates.")}>⟳ {ctx.t("ausstehend")}</span> : d.reboot_pending === "no" ? <span className="muted">{ctx.t("Nein")}</span> : dash}</td> },
+    { key: "ad_role", label: t("AD-Rolle"), render: (d, ctx) => <td>{d.domain_controller ? <span className="badge badge-online" title={dcSummary(d.domain_controller, ctx.t)}>{ctx.t(d.domain_controller.read_only ? "RODC" : "DC")}{(d.domain_controller.roles ?? []).includes("PDCEmulator") ? " · PDC" : ""}</span> : dash}</td> },
     { key: "kernel", label: t("Kernel"), render: (d) => <td><KernelBadge running={d.kernel_running} installed={d.kernel_installed} /></td> },
     { key: "os_build", label: t("OS-Build"), render: (d) => <td className="muted mono">{d.os_build || d.os_codename || "—"}</td> },
     { key: "eol", label: t("Support-Ende"), render: (d) => <td><EolBadge status={d.eol_status} date={d.eol_date} /></td> },

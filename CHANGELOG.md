@@ -10,6 +10,10 @@ All notable changes to Roster are documented here. The format follows
 
 - **Compliance: "Built-in Administrator disabled/renamed" failed on domain controllers**: a domain controller has no local accounts, so the check picked up the domain Administrator account, which cannot be renamed locally. On domain controllers the rule now reports "not applicable". Thanks to Mega2945 (#43).
 
+### Added
+
+- **Domain controllers (Active Directory, Windows and Samba)**: the agent detects domain controllers and reports domain, AD site, FSMO roles, global catalog and read-only DCs. Shown in the device overview, as the *AD role* column and as the *Domain controller* filter (also for smart groups). New check type *Active Directory* with the modes replication healthy, AD backup recent, time in sync (PDC/Kerberos) and AD services running. On Windows it reads the values through the ActiveDirectory PowerShell module, so it does not depend on the system language. Suggested by Mega2945 (#43).
+
 ## [0.41.0] - 2026-12-23
 
 ### Fixed
