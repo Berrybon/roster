@@ -166,8 +166,9 @@ func init() {
 		}
 		return pass("MaxIdleTime = " + strconv.Itoa(n) + " ms")
 	}
+	// ActiveStore: wirksamer Zustand inkl. GPO (siehe firewall_all_profiles).
 	evaluators["firewall_logging"] = func(e Env) Result {
-		out, ok := ps(e, `(Get-NetFirewallProfile | ForEach-Object { "$($_.Name)=$($_.LogBlocked)" }) -join ';'`)
+		out, ok := ps(e, `(Get-NetFirewallProfile -PolicyStore ActiveStore | ForEach-Object { "$($_.Name)=$($_.LogBlocked)" }) -join ';'`)
 		if !ok || out == "" {
 			return errRes("Firewall-Profile nicht lesbar")
 		}

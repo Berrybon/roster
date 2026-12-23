@@ -6,6 +6,10 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Behoben
+
+- **Compliance: Windows-Firewall-Regeln ignorierten GPO-Einstellungen**: „Windows-Firewall in allen Profilen an“ und „Firewall protokolliert verworfene Pakete“ lasen nur den lokalen Firewall-Speicher, per Gruppenrichtlinie erzwungene Werte galten daher als fehlgeschlagen. Der Agent liest jetzt den wirksamen Zustand (`-PolicyStore ActiveStore`). Danke an Mega2945 (#35).
+
 ## [0.40.0] - 2026-12-22
 
 ### Behoben

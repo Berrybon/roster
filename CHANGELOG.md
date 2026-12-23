@@ -6,6 +6,10 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Compliance: Windows Firewall rules ignored GPO settings**: "Windows Firewall on for all profiles" and "Firewall logs dropped packets" read only the local firewall store, so settings enforced by Group Policy were reported as failed. The agent now reads the effective state (`-PolicyStore ActiveStore`). Thanks to Mega2945 (#35).
+
 ## [0.40.0] - 2026-12-22
 
 ### Fixed
