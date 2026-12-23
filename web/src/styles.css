@@ -791,3 +791,30 @@ a.btn { text-align: center; text-decoration: none; font-size: 13.333px; display:
   .settings-nav { flex: none; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--border); width: 100%; }
   .settings-nav-item { white-space: nowrap; flex: 0 0 auto; min-height: 40px; }
 }
+
+/* ---- Schmale Bildschirme: Terminal, Fernsteuerung, Fluss-Editor, Dateibrowser ---- */
+.term-host-inline { height: 440px; }
+.term-keys { display: none; gap: 6px; margin-top: 8px; overflow-x: auto; }
+.term-keys button { flex: 0 0 auto; min-width: 44px; min-height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; }
+.term-keys button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+/* Touch-Geräte haben keine Esc/Tab/Strg/Pfeil-Tasten auf der Bildschirmtastatur */
+@media (pointer: coarse), (max-width: 640px) { .term-keys { display: flex; } }
+@media (max-width: 860px) {
+  .term-host-inline { height: min(440px, 55dvh); }
+  .term-popout, .remote-popout, .remote-fill { height: 100dvh; }
+  .term-popout { padding: 6px; }
+  .remote-bar { flex-wrap: wrap; }
+  .remote-screen { min-height: 240px; }
+  .flow-palette { max-height: none; display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; }
+  .flow-palette > :not(.flow-pal-btn) { flex: 0 0 auto; margin: 0; align-self: center; }
+  .flow-palette .flow-pal-btn { width: auto; flex: 0 0 auto; margin: 0; white-space: nowrap; }
+  .flow-props { max-height: none; }
+  .flow-canvas { min-height: 60dvh; }
+}
+@media (max-width: 640px) {
+  .term-popout-btn { display: none; }
+  .inline-form > input, .inline-form > select { flex: 1 1 100% !important; }
+  .flow-canvas .react-flow__minimap { display: none; }
+  .flow-canvas .react-flow__controls-button { width: 32px; height: 32px; }
+  .scroll-list .table td .btn { white-space: nowrap; }
+}

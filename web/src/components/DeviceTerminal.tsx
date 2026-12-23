@@ -20,6 +20,16 @@ export function DeviceTerminal({ id, os, fill, autoStart, initialShell, initialR
   const [session, setSession] = useState(autoStart ? 1 : 0); // hochzählen = (neu) verbinden
   const hostRef = useRef<HTMLDivElement>(null);
   const wsRef = useRef<WebSocket | null>(null);
+  // Sondertasten-Leiste für Touch-Geräte (dort fehlen Esc/Tab/Strg/Pfeile auf der Bildschirmtastatur).
+  const [ctrl, setCtrl] = useState(false);
+  const ctrlRef = useRef(false);
+  ctrlRef.current = ctrl;
+  const termRef = useRef<XTerm | null>(null);
+  const sendKey = (seq: string) => {
+    const ws = wsRef.current;
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(new TextEncoder().encode(seq));
+    termRef.current?.focus();
+  };
 
   // Popout: aktuelles Terminal in eigenem Fenster öffnen (gleiche Origin →
   // Cookie-Auth + WebSocket funktionieren). shell/runas werden mitgegeben.
@@ -40,6 +50,7 @@ export function DeviceTerminal({ id, os, fill, autoStart, initialShell, initialR
     const fit = new FitAddon();
     term.loadAddon(fit);
     term.open(hostRef.current);
+    termRef.current = term;
 
     const proto = location.protocol === "https:" ? "wss" : "ws";
     const url = `${proto}://${location.host}/api/v1/devices/${id}/terminal?shell=${encodeURIComponent(shell)}&runas=${runas}`;
@@ -77,6 +88,11 @@ export function DeviceTerminal({ id, os, fill, autoStart, initialShell, initialR
     ws.onerror = () => setStatus(t("Verbindungsfehler"));
 
     const dataSub = term.onData((d) => {
+      // Aktives „Strg" der Leiste wandelt das nächste Zeichen (a–z) in seinen Steuercode um.
+      if (ctrlRef.current && d.length === 1 && /[a-z@\[\\\]^_]/i.test(d)) {
+        d = String.fromCharCode(d.toUpperCase().charCodeAt(0) & 0x1f);
+        setCtrl(false);
+      }
       if (ws.readyState === WebSocket.OPEN) ws.send(new TextEncoder().encode(d));
     });
     const ro = new ResizeObserver(refit);
@@ -88,6 +104,7 @@ export function DeviceTerminal({ id, os, fill, autoStart, initialShell, initialR
       ws.close();
       term.dispose();
       if (wsRef.current === ws) wsRef.current = null;
+      if (termRef.current === term) termRef.current = null;
     };
     // shell/runas werden beim Verbinden gelesen; ein Wechsel erfordert „Neu verbinden".
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -119,15 +136,27 @@ export function DeviceTerminal({ id, os, fill, autoStart, initialShell, initialR
           </button>
         )}
         {!fill && (
-          <button className="btn ghost" onClick={popout} title={t("In eigenem Fenster öffnen")}>Popout ⇗</button>
+          <button className="btn ghost term-popout-btn" onClick={popout} title={t("In eigenem Fenster öffnen")}>Popout ⇗</button>
         )}
         {status && <span className="muted small">{t("Status")}: {status}</span>}
       </div>
       <div
         ref={hostRef}
-        className={fill ? "term-host term-host-fill" : "term-host"}
-        style={{ background: "#0b0e14", borderRadius: 6, paddingLeft: 6, overflow: "hidden", ...(fill ? {} : { height: 440 }) }}
+        className={fill ? "term-host term-host-fill" : "term-host term-host-inline"}
+        style={{ background: "#0b0e14", borderRadius: 6, paddingLeft: 6, overflow: "hidden" }}
       />
+      {connected && (
+        <div className="term-keys" role="toolbar" aria-label={t("Sondertasten")}>
+          <button type="button" onClick={() => sendKey("\x1b")}>Esc</button>
+          <button type="button" onClick={() => sendKey("\t")}>Tab</button>
+          <button type="button" className={ctrl ? "on" : ""} aria-pressed={ctrl} onClick={() => { setCtrl((c) => !c); termRef.current?.focus(); }}>Strg</button>
+          <button type="button" onClick={() => sendKey("\x03")}>Strg+C</button>
+          <button type="button" aria-label={t("Pfeil hoch")} onClick={() => sendKey("\x1b[A")}>↑</button>
+          <button type="button" aria-label={t("Pfeil runter")} onClick={() => sendKey("\x1b[B")}>↓</button>
+          <button type="button" aria-label={t("Pfeil links")} onClick={() => sendKey("\x1b[D")}>←</button>
+          <button type="button" aria-label={t("Pfeil rechts")} onClick={() => sendKey("\x1b[C")}>→</button>
+        </div>
+      )}
       {!fill && (
         <p className="muted small" style={{ marginTop: 8 }}>
           {t("Läuft mit den Rechten des Agent-Dienstes bzw. des gewählten Benutzers – wie eine lokale Konsole.")}
