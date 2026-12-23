@@ -15,6 +15,7 @@ on:
 # Die kostenlosen Apple-Chip-Macs (macos-latest) sind zeitweise ausgebucht; GitHub bricht
 # den Job dann nach 15 Minuten ohne Runner ab. In dem Fall (oder bei einem anderen Abbruch)
 # läuft derselbe Job automatisch noch einmal auf einem Intel-Mac (eigener Rechner-Pool).
+# Ein von Hand abgebrochener Lauf (cancelled()) startet keinen Ersatz.
 jobs:
   arm:
     uses: ./.github/workflows/_ios.yml
@@ -24,7 +25,7 @@ jobs:
 
   intel:
     needs: arm
-    if: ${{ always() && (needs.arm.result == 'cancelled' || needs.arm.result == 'failure') }}
+    if: ${{ !cancelled() && (needs.arm.result == 'cancelled' || needs.arm.result == 'failure') }}
     uses: ./.github/workflows/_ios.yml
     with:
       runner: macos-15-intel
