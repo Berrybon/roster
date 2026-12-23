@@ -8,7 +8,7 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ### Geändert
 
-- **Responsive Navigation**: Auf schmalen Bildschirmen (unter 860 px, Smartphone und Tablet) klappt die Kopfzeile zu einem Menü-Knopf zusammen; Navigation, Konto, Abmelden, Sprache und Design öffnen sich als Liste darunter und schließen nach der Seitenwahl wieder. Seitenköpfe, Suche und Reiter umbrechen oder scrollen, statt die Seite seitlich zu verschieben. Das Desktop-Layout bleibt unverändert. Erster Schritt zu einer durchgehend responsiven Oberfläche.
+- **Responsive Navigation**: Auf schmalen Bildschirmen (unter 1380 px: Smartphone, Tablet und schmale Fenster) klappt die Kopfzeile zu einem Menü-Knopf zusammen; Navigation, Konto, Abmelden, Sprache und Design öffnen sich als Liste darunter und schließen nach der Seitenwahl wieder. Seitenköpfe, Suche und Reiter umbrechen oder scrollen, statt die Seite seitlich zu verschieben. Zwischen 1380 und 1560 px ist die Kopfzeile etwas kompakter, breitere Bildschirme bleiben unverändert. Erster Schritt zu einer durchgehend responsiven Oberfläche.
 
 ## [0.40.0] - 2026-12-22
 
