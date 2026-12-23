@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
-import type { Device, Group, ClientTree, Script, CheckEvent, CheckResult, TaskResult, SoftwareEvent, DeviceSoftwareAlerts, PatchEvent, DeployPackage } from "../types";
+import type { VersionInfo, Device, Group, ClientTree, Script, CheckEvent, CheckResult, TaskResult, SoftwareEvent, DeviceSoftwareAlerts, PatchEvent, DeployPackage } from "../types";
 import { PatchHistoryTable } from "./PatchHistoryTable";
 import { DeviceFim } from "./DeviceFim";
 import { DeviceAuth, DeviceIncidents } from "./DeviceAuth";
@@ -113,6 +113,10 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
   const installUpdates = useMutation({ mutationFn: (v: { approved: boolean; security_only?: boolean; apt_mode?: string; phased?: boolean }) => api.post(`/devices/${id}/install-updates`, { ...v, phased }), onSuccess: invalidate });
   const approvePatch = useMutation({ mutationFn: (v: { name: string; approved: boolean }) => api.put(`/devices/${id}/patches/approve`, v), onSuccess: invalidate });
   const reboot = useMutation({ mutationFn: () => api.post(`/devices/${id}/reboot`), onSuccess: invalidate });
+  const updateAgent = useMutation({ mutationFn: () => api.post(`/devices/${id}/update-agent`), onSuccess: invalidate });
+  const { data: serverVer } = useQuery({
+    queryKey: ["version"], queryFn: () => api.get<VersionInfo>("/version"), staleTime: 60 * 60 * 1000,
+  });
   const retryCmd = useMutation({ mutationFn: (cmdId: string) => api.post(`/commands/${cmdId}/retry`), onSuccess: invalidate });
   // Nach dem Anstoßen läuft der Check/Task erst beim (sofort geweckten) Checkin –
   // deshalb verzögert nachladen, damit das frische Ergebnis erscheint.
@@ -251,6 +255,9 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
           {device.reboot_pending === "yes" && (
             <span className="badge badge-warn" title={t("Das Gerät meldet einen ausstehenden Neustart, z. B. nach Updates.")}>⟳ {t("Neustart ausstehend")}</span>
           )}
+          {device.agent_update_error && (
+            <span className="badge badge-offline" title={device.agent_update_error}>⚠ {t("Agent-Update fehlgeschlagen")}</span>
+          )}
           <span className="muted">{device.os} {device.os_version} · Agent {device.agent_version || "—"}</span>
           {device.logged_in_users && device.logged_in_users.length > 0 && (
             <span className="muted">· {device.logged_in_users.join(", ")}</span>
@@ -269,6 +276,14 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
             <button className="btn ghost sm" disabled={reboot.isPending}
               onClick={async () => await ask(t("„{host}\" jetzt neu starten?", { host: device.hostname })) && reboot.mutate()}>
               {t("Neustart")}
+            </button>
+          )}
+          {canOperate && device.agent_version && serverVer?.version && serverVer.version !== "dev"
+            && device.agent_version !== serverVer.version && (
+            <button className="btn ghost sm" disabled={updateAgent.isPending}
+              title={device.agent_update_error || t("Agent {from} jetzt auf {to} aktualisieren", { from: device.agent_version, to: serverVer.version })}
+              onClick={async () => await ask(t("Agent auf „{host}\" jetzt auf {to} aktualisieren? Der Agent startet dabei neu.", { host: device.hostname, to: serverVer.version })) && updateAgent.mutate()}>
+              {t("Agent aktualisieren")}
             </button>
           )}
           {isAdmin && !device.revoked && <button className="btn ghost sm" onClick={() => revoke.mutate()}>{t("Token widerrufen")}</button>}

@@ -17,6 +17,11 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 - **Responsive Dialoge und Formulare**: Unter 640 px öffnen Dialoge (Einstellungen, Tags, Sammelaktion, Schwachstellen, Netzwerk-Scan, …) im Vollbild mit größerem Schließen-Knopf; die Einstellungs-Navigation wird zu einer waagerecht scrollbaren Leiste; Inline-Formulare stapeln sich, Felder mit fester Mindestbreite dürfen schrumpfen, und Eingabefelder nutzen 16 px Schrift, damit iOS beim Fokussieren nicht zoomt. Desktop-Layout unverändert.
 - **Responsive Terminal, Fernsteuerung und Ablauf-Editor**: Das Terminal bekommt auf Touch-Geräten und schmalen Bildschirmen eine Tastenleiste (Esc, Tab, Strg, Strg+C, Pfeile) und eine Höhe, die dem Fenster folgt; die Bedienleiste der Fernsteuerung bricht um; im Ablauf-Editor bilden die Bausteine eine scrollbare Leiste, die Minimap entfällt auf dem Handy. Desktop-Layout unverändert.
 
+### Neu
+
+- **„Agent verbunden“ im Token-Fenster**: Nach dem Erzeugen des Installationsskripts („Computer hinzufügen“) oder eines Tokens (Einstellungen) zeigt das Fenster, welche Agents sich mit diesem Token registriert haben, alle paar Sekunden aktualisiert – man muss das Fenster nicht mehr verlassen, um zu prüfen, ob die Installation geklappt hat. Danke an Mega2945 (#33).
+- **Agent jetzt aktualisieren, mit Grund bei Fehlschlag**: Der Gerätekopf hat den Knopf „Agent aktualisieren“, sobald der Agent älter als der Server ist, und die Sammelaktion bietet „Agent aktualisieren“ für viele Geräte – auch bei `disable_auto_update`. Schlägt ein Selbst-Update fehl (automatisch oder angefordert), meldet der Agent den Grund (z. B. kein Schreibrecht, Download fehlgeschlagen); das Gerät zeigt „⚠ Agent-Update fehlgeschlagen“ mit dem Grund, das Befehlsergebnis die Einzelheiten. Wirkt mit Agents ab dieser Version. Danke an Mega2945 (#42).
+
 ## [0.40.0] - 2026-12-22
 
 ### Behoben

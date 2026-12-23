@@ -818,3 +818,7 @@ a.btn { text-align: center; text-decoration: none; font-size: 13.333px; display:
   .flow-canvas .react-flow__controls-button { width: 32px; height: 32px; }
   .scroll-list .table td .btn { white-space: nowrap; }
 }
+
+/* Token-Fenster: Agents, die sich mit dem neuen Token verbunden haben */
+.enroll-watch { margin: 10px 0; padding: 10px 12px; border-radius: 8px; background: var(--surface-2); flex: 1 1 100%; }
+.enroll-watch ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }

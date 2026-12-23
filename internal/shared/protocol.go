@@ -331,6 +331,9 @@ type Inventory struct {
 	// Linux reboot-required/needs-restarting/Kernel), "no" = keiner, "" = nicht ermittelbar
 	// bzw. älterer Agent.
 	RebootPending string `json:"reboot_pending,omitempty"`
+	// AgentUpdateError ist der Grund, warum das letzte Selbst-Update fehlschlug (leer =
+	// kein Fehler). So ist am Gerät sichtbar, warum ein Agent auf einer alten Version bleibt.
+	AgentUpdateError string `json:"agent_update_error,omitempty"`
 
 	CollectedAt time.Time `json:"collected_at"`
 }

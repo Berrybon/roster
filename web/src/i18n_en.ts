@@ -2133,4 +2133,11 @@ export const EN: Record<string, string> = {
   "Windows Server bringt winget nicht mit.": "Windows Server does not ship winget.",
   "winget-Installation eingereiht – danach erneut suchen. Ergebnis unter „Ausführen“.": "winget installation queued – search again afterwards. Result under \"Run\".",
   "winget jetzt installieren": "Install winget now",
+  "Agent-Update fehlgeschlagen": "Agent update failed",
+  "Agent {from} jetzt auf {to} aktualisieren": "Update agent {from} to {to} now",
+  "Agent auf „{host}\" jetzt auf {to} aktualisieren? Der Agent startet dabei neu.": "Update the agent on \"{host}\" to {to} now? The agent restarts in the process.",
+  "Agent aktualisieren": "Update agent",
+  "Aktualisiert den Roster-Agent sofort auf die Version dieses Servers – auch wenn das automatische Update abgeschaltet ist. Aktuelle Agents melden „bereits aktuell“; schlägt es fehl, steht der Grund je Gerät unter „Ausführen“ und am Gerät. Agents vor 0.41.0 kennen den Befehl noch nicht.": "Updates the Roster agent to this server's version right away – even if automatic updates are disabled. Up-to-date agents report \"already up to date\"; if it fails, the reason is shown per device under \"Run\" and on the device. Agents before 0.41.0 don't know this command yet.",
+  "Warte auf den Agent … sobald er sich meldet, erscheint er hier.": "Waiting for the agent … it appears here as soon as it checks in.",
+  "Verbunden ({n})": "Connected ({n})",
 };

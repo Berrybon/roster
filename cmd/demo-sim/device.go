@@ -733,6 +733,8 @@ func (d *device) handle(ctx context.Context, c shared.Command) {
 		ok(browseJSON(d, str("path")))
 	case "network_scan":
 		later(6*time.Second, func() { d.addResult(c.ID, 0, d.networkScan()) })
+	case "update_agent":
+		ok("Agent ist bereits aktuell (" + version + ")")
 	case "reboot":
 		ok("Neustart wird eingeleitet")
 		later(5*time.Second, func() {

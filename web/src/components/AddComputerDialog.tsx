@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
 import { useI18n } from "../i18n";
 import type { ClientTree, EnrollmentToken } from "../types";
+import { EnrollWatcher } from "./EnrollWatcher";
 
 type OS = "linux" | "windows" | "mac" | "freebsd";
 
@@ -121,6 +122,7 @@ export function AddComputerDialog({ onClose }: { onClose: () => void }) {
   const [siteID, setSiteID] = useState("");
   const [os, setOs] = useState<OS>("linux");
   const [token, setToken] = useState<string | null>(null);
+  const [tokenId, setTokenId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -139,6 +141,7 @@ export function AddComputerDialog({ onClose }: { onClose: () => void }) {
         site_id: siteID || null,
       });
       setToken(t.token ?? null);
+      setTokenId(t.id);
     } catch {
       setError(t("Enrollment-Token konnte nicht erzeugt werden."));
     } finally {
@@ -207,6 +210,7 @@ export function AddComputerDialog({ onClose }: { onClose: () => void }) {
                 </button>
               ))}
             </div>
+            {tokenId && <EnrollWatcher tokenId={tokenId} />}
             {oneLiner && (
               <>
                 <label className="muted small" style={{ display: "block", marginBottom: 4 }}>

@@ -29,7 +29,7 @@ var queueLong = map[string]bool{
 	"install_package": true, "compliance_scan": true, "rootcheck_now": true, "scan_images": true,
 	"fim_rescan": true, "fim_reset": true, "block_ip": true, "unblock_ip": true,
 	"lock_user": true, "unlock_user": true, "proxmox_backup": true, "proxmox_prune": true,
-	"network_scan": true, "update_apps": true, "docker_update": true,
+	"network_scan": true, "update_apps": true, "docker_update": true, "update_agent": true,
 }
 
 // Zustandsänderungen, die verspätet mehr schaden als nützen.
@@ -80,7 +80,7 @@ func CommandRunTimeout(typ string) time.Duration {
 func RetryableCommand(typ string) bool {
 	switch typ {
 	case "run_script", "scan_updates", "install_updates", "install_package", "reboot",
-		"compliance_scan", "rootcheck_now", "scan_images", "fim_rescan", "update_apps", "docker_update":
+		"compliance_scan", "rootcheck_now", "scan_images", "fim_rescan", "update_apps", "docker_update", "update_agent":
 		return true
 	}
 	return false

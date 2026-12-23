@@ -868,6 +868,7 @@ export interface Device {
   kernel_running?: string;
   kernel_installed?: string;
   reboot_pending?: "" | "yes" | "no"; // vom Agent je Check-in, "" = unbekannt
+  agent_update_error?: string;
   os_build?: string;
   os_codename?: string;
   os_edition?: string;

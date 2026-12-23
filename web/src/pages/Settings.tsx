@@ -11,6 +11,7 @@ import { ExternalAuthSettings } from "../components/ExternalAuthSettings";
 import { SelfBackupSettings } from "../components/SelfBackupSettings";
 import type { AlertChannel, AlertProvider, AlertsResponse, AuditEntry, ChannelScope, ClientTree, CustomField, CustomFieldType, CustomRole, DeployPackage, Device, EnrollmentToken, GeneralSettings, MaintenanceWindow, ProxmoxGuest, ProxmoxHost, ReportSchedule, User, SecuritySettings, IncidentKindInfo, ThreatStatus } from "../types";
 import { ask, notify } from "../dialogs";
+import { EnrollWatcher } from "../components/EnrollWatcher";
 
 // SettingsArea sind die Bereiche der (nach Themen gegliederten) Einstellungen.
 export type SettingsArea = "general" | "users" | "notify" | "devices" | "downloads" | "security" | "secmon";
@@ -1227,6 +1228,7 @@ function Tokens() {
           <strong>{t("Token (nur jetzt sichtbar):")}</strong>
           <code className="mono">{created.token}</code>
           <button className="btn ghost sm" onClick={() => navigator.clipboard.writeText(created.token!)}>{t("Kopieren")}</button>
+          <EnrollWatcher tokenId={created.id} />
         </div>
       )}
 

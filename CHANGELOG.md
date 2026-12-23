@@ -17,6 +17,11 @@ All notable changes to Roster are documented here. The format follows
 - **Responsive dialogs and forms**: below 640 px dialogs (settings, tags, bulk actions, vulnerabilities, network scan, …) open full screen with a larger close button; the settings navigation becomes one horizontally scrollable bar; inline forms stack, fields with fixed minimum widths may shrink, and inputs use 16 px text so iOS does not zoom on focus. Desktop layout unchanged.
 - **Responsive terminal, remote control and flow editor**: the terminal gets a key bar (Esc, Tab, Ctrl, Ctrl+C, arrows) on touch devices and narrow screens and a height that follows the viewport; the remote-control toolbar wraps; in the flow editor the building blocks form a scrollable strip and the minimap is hidden on phones. Desktop layout unchanged.
 
+### Added
+
+- **"Agent connected" in the token window**: after generating the install script ("Add computer") or a token (Settings), the window shows which agents have enrolled with this token, updated every few seconds – no need to leave the window to check that the installation worked. Thanks to Mega2945 (#33).
+- **Update agent now, with the reason when an update fails**: the device header has an "Update agent" button whenever the agent is older than the server, and bulk actions offer "Update agent" for many devices – it works even with `disable_auto_update`. If a self-update fails (automatic or on request), the agent reports why (e.g. no write access, download failed); the device shows "⚠ Agent update failed" with the reason, and the command result has the details. Works with agents from this version on. Thanks to Mega2945 (#42).
+
 ## [0.40.0] - 2026-12-22
 
 ### Fixed
