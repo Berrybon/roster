@@ -54,11 +54,17 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.buttons["Schließen"].waitForExistence(timeout: 10))
         sleep(6)
         // Tippen ins Terminal ist Kür: scheitert es, gibt es den Screenshot trotzdem.
-        continueAfterFailure = true
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        sleep(1)
-        app.typeText("uptime && df -h /\n")
-        sleep(3)
+        // Nur tippen, wenn die Bildschirmtastatur wirklich da ist – auf langsamen
+        // Simulatoren bekommt das Terminal den Fokus manchmal nicht (typeText würde den
+        // ganzen Test scheitern lassen).
+        for _ in 0..<3 where app.keyboards.count == 0 {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).tap()
+            _ = app.keyboards.firstMatch.waitForExistence(timeout: 5)
+        }
+        if app.keyboards.count > 0 {
+            app.typeText("uptime && df -h /\n")
+            sleep(3)
+        }
         shot(app, "04-terminal")
     }
 
