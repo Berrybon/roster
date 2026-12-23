@@ -83,9 +83,9 @@ func TestWindowsRulesExtended(t *testing.T) {
 		reg(`HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon`, "AutoAdminLogon", ""):               "1",
 		reg(`HKLM:\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters`, "RequireSecuritySignature", ""): "0",
 		psPrefix + `(Get-WmiObject Win32_Service -Filter "Name='RemoteRegistry'").StartMode`:                   "Manual",
-		psPrefix + "(Get-NetFirewallProfile -PolicyStore ActiveStore":                             "Domain=True;Private=False;Public=True",
-		"auditpol /get /subcategory:" + auditLogon:                       "Machine Name,Policy Target,Subcategory,Subcategory GUID,Inclusion Setting,Exclusion Setting\r\nSRV,System,Logon," + auditLogon + ",Success,\r\n",
-		"bcdedit /enum {current}":                                        "Windows Boot Loader\n-------------------\nidentifier {current}\nnx OptIn\n",
+		psPrefix + "(Get-NetFirewallProfile -PolicyStore ActiveStore":                                          "Domain=True;Private=False;Public=True",
+		"auditpol /get /subcategory:" + auditLogon:                                                             "Machine Name,Policy Target,Subcategory,Subcategory GUID,Inclusion Setting,Exclusion Setting\r\nSRV,System,Logon," + auditLogon + ",Success,\r\n",
+		"bcdedit /enum {current}": "Windows Boot Loader\n-------------------\nidentifier {current}\nnx OptIn\n",
 		psPrefix + "(Get-WinEvent -ListLog Security).MaximumSizeInBytes": "20971520",
 	}}
 	r := results(Run(context.Background(), &shared.ComplianceSpec{Enabled: true, Profile: "server"}, bad))
@@ -108,10 +108,10 @@ func TestWindowsRulesExtended(t *testing.T) {
 		reg(`HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging`, "EnableScriptBlockLogging", ""):            "1",
 		reg(`HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\Audit`, "ProcessCreationIncludeCmdLine_Enabled", ""): "1",
 		psPrefix + `(Get-WmiObject Win32_Service -Filter "Name='RemoteRegistry'").StartMode`:                                      "Disabled",
-		psPrefix + "(Get-NetFirewallProfile -PolicyStore ActiveStore":                             "Domain=True;Private=True;Public=True",
-		"auditpol /get /subcategory:" + auditLogon:                       "Computername,Richtlinienziel,Unterkategorie,Unterkategorie-GUID,Einschlusseinstellung,Ausschlusseinstellung\r\nSRV,System,Anmelden," + auditLogon + ",Erfolg und Fehler,\r\n",
-		"auditpol /get /subcategory:" + auditProcessCreate:               "a,b,c," + auditProcessCreate + ",Success,\r\n",
-		"bcdedit /enum {current}":                                        "nx OptOut\n",
+		psPrefix + "(Get-NetFirewallProfile -PolicyStore ActiveStore":                                                             "Domain=True;Private=True;Public=True",
+		"auditpol /get /subcategory:" + auditLogon:                                                                                "Computername,Richtlinienziel,Unterkategorie,Unterkategorie-GUID,Einschlusseinstellung,Ausschlusseinstellung\r\nSRV,System,Anmelden," + auditLogon + ",Erfolg und Fehler,\r\n",
+		"auditpol /get /subcategory:" + auditProcessCreate:                                                                        "a,b,c," + auditProcessCreate + ",Success,\r\n",
+		"bcdedit /enum {current}": "nx OptOut\n",
 		psPrefix + "(Get-WinEvent -ListLog Security).MaximumSizeInBytes": "201326592",
 	}}
 	r = results(Run(context.Background(), &shared.ComplianceSpec{Enabled: true, Profile: "server"}, good))
@@ -119,6 +119,24 @@ func TestWindowsRulesExtended(t *testing.T) {
 		"firewall_logging", "audit_logon", "audit_process_creation", "dep_optout", "eventlog_size_security", "powershell_logging", "autologon_off", "winrm_basic_auth", "sehop_enabled"} {
 		if r[id].Status != "pass" {
 			t.Errorf("%s: %s %s (pass erwartet)", id, r[id].Status, r[id].Evidence)
+		}
+	}
+}
+
+// TestBuiltinAdminDomainController: Auf einem Domänencontroller (ProductType LanmanNt) liefert
+// Get-LocalUser das Domänen-Administratorkonto – die Regel ist dort nicht anwendbar (Discussion #43).
+// Auf einem Mitgliedsserver bleibt ein aktiver, nicht umbenannter Administrator ein Fehlschlag.
+func TestBuiltinAdminDomainController(t *testing.T) {
+	prod := psPrefix + `(Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\ProductOptions' -Name 'ProductType'`
+	admin := psPrefix + `$u = Get-LocalUser`
+	spec := &shared.ComplianceSpec{Enabled: true, Profile: "server"}
+	for _, c := range []struct {
+		product, want string
+	}{{"LanmanNt", "na"}, {"ServerNT", "fail"}, {"WinNT", "fail"}} {
+		env := &fakeEnv{os: "windows", cmds: map[string]string{prod: c.product, admin: "True|Administrator"}}
+		r := results(Run(context.Background(), spec, env))["builtin_admin_disabled"]
+		if r.Status != c.want {
+			t.Errorf("ProductType %s: %s (%s), erwartet %s", c.product, r.Status, r.Evidence, c.want)
 		}
 	}
 }

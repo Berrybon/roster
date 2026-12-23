@@ -75,6 +75,12 @@ func init() {
 		return fail("Gastkonto aktiv")
 	}
 	evaluators["builtin_admin_disabled"] = func(e Env) Result {
+		// Auf einem Domänencontroller gibt es keine lokalen Konten: Get-LocalUser liefert dort
+		// das Domänen-Administratorkonto (RID 500), das sich nicht lokal umbenennen lässt
+		// (Discussion #43). Die Regel gilt nur für lokale Konten.
+		if strings.EqualFold(reg(e, `HKLM:\SYSTEM\CurrentControlSet\Control\ProductOptions`, "ProductType"), "LanmanNt") {
+			return na("Domänencontroller – keine lokalen Konten; das Domänen-Administratorkonto wird über Active Directory verwaltet")
+		}
 		out, ok := ps(e, `$u = Get-LocalUser | Where-Object { $_.SID -like '*-500' }; "$($u.Enabled)|$($u.Name)"`)
 		if !ok || out == "" || out == "|" {
 			return na("Administratorkonto nicht ermittelbar")

@@ -6,6 +6,10 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Behoben
+
+- **Compliance: „Eingebauter Administrator aus/umbenannt“ schlug auf Domänencontrollern fehl**: Ein Domänencontroller hat keine lokalen Konten, die Prüfung erwischte daher das Domänen-Administratorkonto, das sich nicht lokal umbenennen lässt. Auf Domänencontrollern meldet die Regel jetzt „nicht anwendbar“. Danke an Mega2945 (#43).
+
 ## [0.41.0] - 2026-12-23
 
 ### Behoben

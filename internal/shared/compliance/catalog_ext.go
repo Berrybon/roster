@@ -127,7 +127,7 @@ var englishExisting = map[string][2]string{
 	"rdp_nla":                  {"RDP requires network level authentication.", "Enable NLA in the remote desktop settings."},
 	"rdp_disabled_workstation": {"RDP is disabled on workstations.", "Disable remote desktop or restrict it by firewall."},
 	"guest_disabled":           {"The guest account is disabled.", "Disable the guest account."},
-	"builtin_admin_disabled":   {"The built-in Administrator account is disabled or renamed.", "Disable or rename the built-in Administrator."},
+	"builtin_admin_disabled":   {"The local built-in Administrator account (RID 500) is disabled or renamed (not applicable on domain controllers).", "Disable or rename the built-in Administrator."},
 	"firewall_all_profiles":    {"Windows Firewall is on for all profiles.", "Set-NetFirewallProfile -All -Enabled True"},
 	"defender_realtime":        {"Defender real-time protection is on.", "Set-MpPreference -DisableRealtimeMonitoring $false"},
 	"bitlocker_system_drive":   {"The system drive is BitLocker encrypted (workstations).", "Enable BitLocker on the system drive."},

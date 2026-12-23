@@ -6,6 +6,10 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Compliance: "Built-in Administrator disabled/renamed" failed on domain controllers**: a domain controller has no local accounts, so the check picked up the domain Administrator account, which cannot be renamed locally. On domain controllers the rule now reports "not applicable". Thanks to Mega2945 (#43).
+
 ## [0.41.0] - 2026-12-23
 
 ### Fixed
