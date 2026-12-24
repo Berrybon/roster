@@ -24,6 +24,7 @@ function Find-Winget {
 $w = Find-Winget
 if ($w) { Write-Output "winget ist bereits installiert: $($w.FullName)"; exit 0 }
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+$primaryErr = $null
 try {
   if (-not (Get-PackageProvider -ListAvailable -Name NuGet -ErrorAction SilentlyContinue)) {
     Write-Output "Installiere NuGet-Paketanbieter ..."
@@ -35,8 +36,46 @@ try {
   Write-Output "Installiere winget (App Installer) fuer alle Benutzer ..."
   Repair-WinGetPackageManager -AllUsers -Latest -Force | Out-Null
 } catch {
-  Write-Output "Fehler: $($_.Exception.Message)"
-  exit 1
+  $primaryErr = $_.Exception.Message
+}
+# Rueckfall (v. a. Windows Server 2019, dort meldet Repair-WinGetPackageManager "The App Installer
+# is not registered"): App Installer samt Abhaengigkeiten und Lizenz direkt aus dem offiziellen
+# Release von microsoft/winget-cli fuer alle Benutzer bereitstellen (Discussion #36).
+if (-not (Find-Winget)) {
+  if ($primaryErr) { Write-Output "Repair-WinGetPackageManager fehlgeschlagen: $primaryErr" }
+  Write-Output "Rueckfall: stelle App Installer aus dem winget-cli-Release bereit ..."
+  try {
+    $tmp = Join-Path $env:TEMP ("roster-winget-" + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $tmp | Out-Null
+    $rel = Invoke-RestMethod -UseBasicParsing -Uri 'https://api.github.com/repos/microsoft/winget-cli/releases/latest' -Headers @{ 'User-Agent' = 'roster-agent' }
+    function Get-Asset($pattern) {
+      $a = $rel.assets | Where-Object { $_.name -like $pattern } | Select-Object -First 1
+      if (-not $a) { throw "Release $($rel.tag_name): Datei $pattern fehlt" }
+      $dst = Join-Path $tmp $a.name
+      Invoke-WebRequest -UseBasicParsing -Uri $a.browser_download_url -OutFile $dst
+      $dst
+    }
+    Write-Output "Lade winget $($rel.tag_name) ..."
+    $bundle = Get-Asset 'Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle'
+    $lic = Get-Asset '*License1.xml'
+    $depZip = Get-Asset 'DesktopAppInstaller_Dependencies.zip'
+    Expand-Archive -Path $depZip -DestinationPath (Join-Path $tmp 'deps') -Force
+    $deps = @(Get-ChildItem (Join-Path $tmp 'deps') -Recurse -Include *.appx, *.msix | Where-Object { $_.FullName -match '\\x64\\' } | ForEach-Object { $_.FullName })
+    # winget.exe braucht im Dienstkontext die Visual-C++-Laufzeit, die Windows Server nicht mitbringt.
+    $vc = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64' -ErrorAction SilentlyContinue
+    if (-not $vc -or $vc.Installed -ne 1) {
+      Write-Output "Installiere Visual C++ Redistributable (x64) ..."
+      $vcExe = Join-Path $tmp 'vc_redist.x64.exe'
+      Invoke-WebRequest -UseBasicParsing -Uri 'https://aka.ms/vs/17/release/vc_redist.x64.exe' -OutFile $vcExe
+      Start-Process -FilePath $vcExe -ArgumentList '/install', '/quiet', '/norestart' -Wait
+    }
+    Write-Output "Stelle App Installer fuer alle Benutzer bereit ($($deps.Count) Abhaengigkeiten) ..."
+    Add-AppxProvisionedPackage -Online -PackagePath $bundle -DependencyPackagePath $deps -LicensePath $lic | Out-Null
+    Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+  } catch {
+    Write-Output "Fehler: $($_.Exception.Message)"
+    exit 1
+  }
 }
 $w = Find-Winget
 if (-not $w) { Write-Output "Installation abgeschlossen, winget.exe aber nicht gefunden."; exit 1 }

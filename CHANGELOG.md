@@ -8,6 +8,7 @@ All notable changes to Roster are documented here. The format follows
 
 ### Fixed
 
+- **"Install winget" failed on Windows Server 2019** ("The App Installer is not registered"): if `Repair-WinGetPackageManager` fails, the task now provisions App Installer with its dependencies and license straight from the official microsoft/winget-cli release for all users, and installs the Visual C++ runtime if it is missing. Thanks to Mega2945 (#36).
 - **Compliance: "Built-in Administrator disabled/renamed" failed on domain controllers**: a domain controller has no local accounts, so the check picked up the domain Administrator account, which cannot be renamed locally. On domain controllers the rule now reports "not applicable". Thanks to Mega2945 (#43).
 
 ### Added

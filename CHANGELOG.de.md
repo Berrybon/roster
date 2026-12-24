@@ -8,6 +8,7 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ### Behoben
 
+- **„winget installieren“ schlug auf Windows Server 2019 fehl** („The App Installer is not registered“): Scheitert `Repair-WinGetPackageManager`, stellt der Task den App Installer samt Abhängigkeiten und Lizenz jetzt direkt aus dem offiziellen Release von microsoft/winget-cli für alle Benutzer bereit und installiert bei Bedarf die Visual-C++-Laufzeit. Danke an Mega2945 (#36).
 - **Compliance: „Eingebauter Administrator aus/umbenannt“ schlug auf Domänencontrollern fehl**: Ein Domänencontroller hat keine lokalen Konten, die Prüfung erwischte daher das Domänen-Administratorkonto, das sich nicht lokal umbenennen lässt. Auf Domänencontrollern meldet die Regel jetzt „nicht anwendbar“. Danke an Mega2945 (#43).
 
 ### Neu
