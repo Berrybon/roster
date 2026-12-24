@@ -6,6 +6,8 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-24
+
 ### Fixed
 
 - **"Install winget" failed on Windows Server 2019** ("The App Installer is not registered"): if `Repair-WinGetPackageManager` fails, the task now provisions App Installer with its dependencies and license straight from the official microsoft/winget-cli release for all users, and installs the Visual C++ runtime if it is missing. Thanks to Mega2945 (#36).
@@ -745,7 +747,8 @@ All notable changes to Roster are documented here. The format follows
 - Proxmox guests via the agent on the PVE host (start/stop, backup status).
 - Temperature sensors with history and `temperature` check.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.41.0...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.42.0...HEAD
+[0.42.0]: https://github.com/boonkerz/roster/compare/v0.41.0...v0.42.0
 [0.41.0]: https://github.com/boonkerz/roster/compare/v0.40.0...v0.41.0
 [0.40.0]: https://github.com/boonkerz/roster/compare/v0.39.0...v0.40.0
 [0.39.0]: https://github.com/boonkerz/roster/compare/v0.38.0...v0.39.0
