@@ -6,6 +6,10 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Behoben
+
+- Agent-Selbst-Update: Der Download des neuen Agent-Binarys bricht nicht mehr nach 30 Sekunden ab. Luden nach einem Server-Update viele Agents gleichzeitig über eine schmale Leitung, lief der Download in dieses Limit, und das Gerät zeigte „Agent-Update fehlgeschlagen“, bis ein späterer Check-in klappte; jetzt hat der Download bis zu 15 Minuten Zeit (#42).
+
 ## [0.42.0] - 2026-12-24
 
 ### Behoben

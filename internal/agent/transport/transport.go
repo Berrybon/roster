@@ -114,22 +114,44 @@ func (c *Client) DownloadPayload(ctx context.Context, agentToken, xferID string)
 	return resp.Body, resp.ContentLength, nil
 }
 
+// agentDownloadTimeout begrenzt den Download des Agent-Binarys. Nicht das 30-s-Limit
+// von c.http: Das gilt inklusive Body, und ein 30-MB-Binary braucht nach einem
+// Server-Update, wenn viele Agents gleichzeitig laden, über eine schmale Leitung
+// deutlich länger – das Update scheiterte dann mit „context deadline exceeded“.
+const agentDownloadTimeout = 15 * time.Minute
+
 // DownloadAgent lädt das Agent-Binary für eine Plattform ("<os>-<arch>").
 // Der Aufrufer muss den zurückgegebenen Reader schließen.
 func (c *Client) DownloadAgent(ctx context.Context, platform string) (io.ReadCloser, error) {
+	ctx, cancel := context.WithTimeout(ctx, agentDownloadTimeout)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/api/v1/agents/"+platform, nil)
 	if err != nil {
+		cancel()
 		return nil, err
 	}
-	resp, err := c.http.Do(req)
+	resp, err := c.stream.Do(req)
 	if err != nil {
+		cancel()
 		return nil, err
 	}
 	if resp.StatusCode != http.StatusOK {
 		resp.Body.Close()
+		cancel()
 		return nil, fmt.Errorf("download fehlgeschlagen: status %d", resp.StatusCode)
 	}
-	return resp.Body, nil
+	return cancelOnClose{resp.Body, cancel}, nil
+}
+
+// cancelOnClose gibt beim Schließen des Bodys auch den Kontext frei.
+type cancelOnClose struct {
+	io.ReadCloser
+	cancel context.CancelFunc
+}
+
+func (b cancelOnClose) Close() error {
+	err := b.ReadCloser.Close()
+	b.cancel()
+	return err
 }
 
 // Wait parkt den Wake-Long-Poll und liefert den nächsten Realtime-Auftrag des Servers.
