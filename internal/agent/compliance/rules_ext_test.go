@@ -140,3 +140,19 @@ func TestBuiltinAdminDomainController(t *testing.T) {
 		}
 	}
 }
+
+// TestRemoteRegistryDFSNamespace: Der DFS-Namespace-Dienst braucht RemoteRegistry – ist er
+// aktiv, ist die Regel nicht anwendbar (Discussion #44); ohne ihn bleibt Manual ein Fehlschlag.
+func TestRemoteRegistryDFSNamespace(t *testing.T) {
+	q := func(n string) string { return psPrefix + `(Get-WmiObject Win32_Service -Filter "Name='` + n + `'").StartMode` }
+	spec := &shared.ComplianceSpec{Enabled: true, Profile: "server"}
+	for _, c := range []struct {
+		dfs, want string
+	}{{"Auto", "na"}, {"Manual", "na"}, {"Disabled", "fail"}, {"", "fail"}} {
+		env := &fakeEnv{os: "windows", cmds: map[string]string{q("RemoteRegistry"): "Manual", q("Dfs"): c.dfs}}
+		r := results(Run(context.Background(), spec, env))["remote_registry_disabled"]
+		if r.Status != c.want {
+			t.Errorf("Dfs %q: %s (%s), erwartet %s", c.dfs, r.Status, r.Evidence, c.want)
+		}
+	}
+}

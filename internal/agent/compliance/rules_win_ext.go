@@ -182,6 +182,11 @@ func init() {
 		if mode == "" {
 			return na("Dienst RemoteRegistry fehlt")
 		}
+		// Der Dienst DFS-Namespace (Dfs) hängt an RemoteRegistry und startet ohne ihn nicht
+		// (Fehler 1068) – auf DFS-Namespace-Servern ist die Regel nicht anwendbar (Discussion #44).
+		if dfs := wmiServiceStart(e, "Dfs"); dfs != "" && !strings.EqualFold(dfs, "Disabled") {
+			return na("DFS-Namespace-Dienst aktiv (" + dfs + ") – benötigt RemoteRegistry")
+		}
 		if !strings.EqualFold(mode, "Disabled") {
 			return fail("RemoteRegistry: " + mode)
 		}

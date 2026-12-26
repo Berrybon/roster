@@ -8,6 +8,7 @@ All notable changes to Roster are documented here. The format follows
 
 ### Fixed
 
+- Compliance: "Remote Registry disabled" is not applicable on servers running the DFS Namespace service, which cannot start without Remote Registry (#44).
 - Agent self-update: downloading the new agent binary no longer aborts after 30 seconds. When many agents updated at once after a server upgrade, the download over a slow line hit that limit and the device showed "Agent update failed" until a later check-in succeeded; the download now has up to 15 minutes (#42).
 
 ## [0.42.0] - 2026-12-24
