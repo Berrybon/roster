@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+## [0.42.1] - 2026-12-26
+
 ### Behoben
 
 - „winget installieren“ trägt auf Windows Server den winget-Ordner in den System-PATH ein (und entfernt Einträge älterer App-Installer-Versionen): Windows Server legt keinen App-Ausführungsalias an, „winget“ war in der Konsole unbekannt, obwohl es installiert war. Ein erneuter Lauf auf einem bereits eingerichteten Server holt das nach (#36).
@@ -753,7 +755,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 - Proxmox-Gäste über den Agent auf dem PVE-Host (Start/Stop, Backup-Status).
 - Temperatursensoren mit Verlauf und Check `temperature`.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.42.0...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.42.1...HEAD
+[0.42.1]: https://github.com/boonkerz/roster/compare/v0.42.0...v0.42.1
 [0.42.0]: https://github.com/boonkerz/roster/compare/v0.41.0...v0.42.0
 [0.41.0]: https://github.com/boonkerz/roster/compare/v0.40.0...v0.41.0
 [0.40.0]: https://github.com/boonkerz/roster/compare/v0.39.0...v0.40.0
