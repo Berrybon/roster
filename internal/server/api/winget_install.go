@@ -21,8 +21,25 @@ function Find-Winget {
   Get-ChildItem "$env:ProgramFiles\WindowsApps\Microsoft.DesktopAppInstaller_*_x64__8wekyb3d8bbwe\winget.exe" -ErrorAction SilentlyContinue |
     Sort-Object FullName | Select-Object -Last 1
 }
+# Windows Server legt keinen App-Ausfuehrungsalias an: "winget" ist in der Konsole unbekannt,
+# obwohl winget.exe installiert ist (Discussion #36). Wie winget-install den Paketordner in den
+# System-PATH eintragen und veraltete Eintraege frueherer App-Installer-Versionen entfernen.
+function Set-WingetPath($exe) {
+  $pt = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\ProductOptions' -ErrorAction SilentlyContinue).ProductType
+  if ($pt -eq 'WinNT') { return }
+  $dir = Split-Path $exe
+  $old = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+  $parts = @($old -split ';' | Where-Object { $_ -and $_ -notlike '*\WindowsApps\Microsoft.DesktopAppInstaller_*' })
+  $new = (@($parts) + $dir) -join ';'
+  if ($new -ne $old) {
+    try {
+      [Environment]::SetEnvironmentVariable('Path', $new, 'Machine')
+      Write-Output "winget in den System-PATH eingetragen: $dir (neue Konsole oeffnen)"
+    } catch { Write-Output "System-PATH nicht geaendert: $($_.Exception.Message)" }
+  }
+}
 $w = Find-Winget
-if ($w) { Write-Output "winget ist bereits installiert: $($w.FullName)"; exit 0 }
+if ($w) { Write-Output "winget ist bereits installiert: $($w.FullName)"; Set-WingetPath $w.FullName; exit 0 }
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 $primaryErr = $null
 try {
@@ -81,6 +98,7 @@ $w = Find-Winget
 if (-not $w) { Write-Output "Installation abgeschlossen, winget.exe aber nicht gefunden."; exit 1 }
 Write-Output "winget installiert: $($w.FullName)"
 & $w.FullName --version
+Set-WingetPath $w.FullName
 exit 0
 `
 

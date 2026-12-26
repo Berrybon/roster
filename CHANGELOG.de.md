@@ -8,6 +8,7 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ### Behoben
 
+- „winget installieren“ trägt auf Windows Server den winget-Ordner in den System-PATH ein (und entfernt Einträge älterer App-Installer-Versionen): Windows Server legt keinen App-Ausführungsalias an, „winget“ war in der Konsole unbekannt, obwohl es installiert war. Ein erneuter Lauf auf einem bereits eingerichteten Server holt das nach (#36).
 - Compliance: „Remoteregistrierung deaktiviert“ ist auf Servern mit aktivem DFS-Namespace-Dienst nicht anwendbar – der Dienst startet ohne RemoteRegistry nicht (#44).
 - Agent-Selbst-Update: Der Download des neuen Agent-Binarys bricht nicht mehr nach 30 Sekunden ab. Luden nach einem Server-Update viele Agents gleichzeitig über eine schmale Leitung, lief der Download in dieses Limit, und das Gerät zeigte „Agent-Update fehlgeschlagen“, bis ein späterer Check-in klappte; jetzt hat der Download bis zu 15 Minuten Zeit (#42).
 

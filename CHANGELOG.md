@@ -8,6 +8,7 @@ All notable changes to Roster are documented here. The format follows
 
 ### Fixed
 
+- "Install winget" on Windows Server now adds the winget folder to the system PATH (and removes entries of older App Installer versions), because Windows Server creates no app execution alias and "winget" was unknown in the console although it was installed. Running the task again on an already installed server applies this too (#36).
 - Compliance: "Remote Registry disabled" is not applicable on servers running the DFS Namespace service, which cannot start without Remote Registry (#44).
 - Agent self-update: downloading the new agent binary no longer aborts after 30 seconds. When many agents updated at once after a server upgrade, the download over a slow line hit that limit and the device showed "Agent update failed" until a later check-in succeeded; the download now has up to 15 minutes (#42).
 
