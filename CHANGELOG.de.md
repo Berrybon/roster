@@ -6,6 +6,43 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+## [0.42.1] - 2026-12-26
+
+### Behoben
+
+- „winget installieren“ trägt auf Windows Server den winget-Ordner in den System-PATH ein (und entfernt Einträge älterer App-Installer-Versionen): Windows Server legt keinen App-Ausführungsalias an, „winget“ war in der Konsole unbekannt, obwohl es installiert war. Ein erneuter Lauf auf einem bereits eingerichteten Server holt das nach (#36).
+- Compliance: „Remoteregistrierung deaktiviert“ ist auf Servern mit aktivem DFS-Namespace-Dienst nicht anwendbar – der Dienst startet ohne RemoteRegistry nicht (#44).
+- Agent-Selbst-Update: Der Download des neuen Agent-Binarys bricht nicht mehr nach 30 Sekunden ab. Luden nach einem Server-Update viele Agents gleichzeitig über eine schmale Leitung, lief der Download in dieses Limit, und das Gerät zeigte „Agent-Update fehlgeschlagen“, bis ein späterer Check-in klappte; jetzt hat der Download bis zu 15 Minuten Zeit (#42).
+
+## [0.42.0] - 2026-12-24
+
+### Behoben
+
+- **„winget installieren“ schlug auf Windows Server 2019 fehl** („The App Installer is not registered“): Scheitert `Repair-WinGetPackageManager`, stellt der Task den App Installer samt Abhängigkeiten und Lizenz jetzt direkt aus dem offiziellen Release von microsoft/winget-cli für alle Benutzer bereit und installiert bei Bedarf die Visual-C++-Laufzeit. Danke an Mega2945 (#36).
+- **Compliance: „Eingebauter Administrator aus/umbenannt“ schlug auf Domänencontrollern fehl**: Ein Domänencontroller hat keine lokalen Konten, die Prüfung erwischte daher das Domänen-Administratorkonto, das sich nicht lokal umbenennen lässt. Auf Domänencontrollern meldet die Regel jetzt „nicht anwendbar“. Danke an Mega2945 (#43).
+
+### Neu
+
+- **Domänencontroller (Active Directory, Windows und Samba)**: Der Agent erkennt Domänencontroller und meldet Domäne, AD-Standort, FSMO-Rollen, globalen Katalog und schreibgeschützte DCs. Angezeigt in der Geräteübersicht, als Spalte *AD-Rolle* und als Filter *Domänencontroller* (auch für Smart Groups). Neuer Check-Typ *Active Directory* mit den Modi Replikation fehlerfrei, AD-Sicherung aktuell, Zeit synchron (PDC/Kerberos) und AD-Dienste laufen. Unter Windows liest er die Werte über das PowerShell-Modul ActiveDirectory und hängt deshalb nicht von der Systemsprache ab. Angeregt von Mega2945 (#43).
+
+## [0.41.0] - 2026-12-23
+
+### Behoben
+
+- **Compliance: Windows-Firewall-Regeln ignorierten GPO-Einstellungen**: „Windows-Firewall in allen Profilen an“ und „Firewall protokolliert verworfene Pakete“ lasen nur den lokalen Firewall-Speicher, per Gruppenrichtlinie erzwungene Werte galten daher als fehlgeschlagen. Der Agent liest jetzt den wirksamen Zustand (`-PolicyStore ActiveStore`). Danke an Mega2945 (#35).
+
+### Geändert
+
+- **Responsive Navigation**: Auf schmalen Bildschirmen (unter 1380 px: Smartphone, Tablet und schmale Fenster) klappt die Kopfzeile zu einem Menü-Knopf zusammen; Navigation, Konto, Abmelden, Sprache und Design öffnen sich als Liste darunter und schließen nach der Seitenwahl wieder. Seitenköpfe, Suche und Reiter umbrechen oder scrollen, statt die Seite seitlich zu verschieben. Zwischen 1380 und 1560 px ist die Kopfzeile etwas kompakter, breitere Bildschirme bleiben unverändert. Erster Schritt zu einer durchgehend responsiven Oberfläche.
+- **Responsive Geräte-Seite**: Auf schmalen Bildschirmen klappt der Firmen-/Tag-Baum hinter den Knopf „Firmen & Tags“, Liste und Detailansicht stehen untereinander, und unter 640 px wird die Geräteliste zu Karten mit Beschriftung je Wert. Weitere breite Tabellen scrollen seitlich im Rahmen; Schlüssel/Wert-Listen, Raster und das Detail-Panel nutzen eine Spalte. Desktop-Layout unverändert.
+- **Responsive Dialoge und Formulare**: Unter 640 px öffnen Dialoge (Einstellungen, Tags, Sammelaktion, Schwachstellen, Netzwerk-Scan, …) im Vollbild mit größerem Schließen-Knopf; die Einstellungs-Navigation wird zu einer waagerecht scrollbaren Leiste; Inline-Formulare stapeln sich, Felder mit fester Mindestbreite dürfen schrumpfen, und Eingabefelder nutzen 16 px Schrift, damit iOS beim Fokussieren nicht zoomt. Desktop-Layout unverändert.
+- **Responsive Terminal, Fernsteuerung und Ablauf-Editor**: Das Terminal bekommt auf Touch-Geräten und schmalen Bildschirmen eine Tastenleiste (Esc, Tab, Strg, Strg+C, Pfeile) und eine Höhe, die dem Fenster folgt; die Bedienleiste der Fernsteuerung bricht um; im Ablauf-Editor bilden die Bausteine eine scrollbare Leiste, die Minimap entfällt auf dem Handy. Desktop-Layout unverändert.
+
+### Neu
+
+- **„Agent verbunden“ im Token-Fenster**: Nach dem Erzeugen des Installationsskripts („Computer hinzufügen“) oder eines Tokens (Einstellungen) zeigt das Fenster, welche Agents sich mit diesem Token registriert haben, alle paar Sekunden aktualisiert – man muss das Fenster nicht mehr verlassen, um zu prüfen, ob die Installation geklappt hat. Danke an Mega2945 (#33).
+- **Agent jetzt aktualisieren, mit Grund bei Fehlschlag**: Der Gerätekopf hat den Knopf „Agent aktualisieren“, sobald der Agent älter als der Server ist, und die Sammelaktion bietet „Agent aktualisieren“ für viele Geräte – auch bei `disable_auto_update`. Schlägt ein Selbst-Update fehl (automatisch oder angefordert), meldet der Agent den Grund (z. B. kein Schreibrecht, Download fehlgeschlagen); das Gerät zeigt „⚠ Agent-Update fehlgeschlagen“ mit dem Grund, das Befehlsergebnis die Einzelheiten. Wirkt mit Agents ab dieser Version. Danke an Mega2945 (#42).
+
 ## [0.40.0] - 2026-12-22
 
 ### Behoben
@@ -718,7 +755,10 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 - Proxmox-Gäste über den Agent auf dem PVE-Host (Start/Stop, Backup-Status).
 - Temperatursensoren mit Verlauf und Check `temperature`.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.40.0...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.42.1...HEAD
+[0.42.1]: https://github.com/boonkerz/roster/compare/v0.42.0...v0.42.1
+[0.42.0]: https://github.com/boonkerz/roster/compare/v0.41.0...v0.42.0
+[0.41.0]: https://github.com/boonkerz/roster/compare/v0.40.0...v0.41.0
 [0.40.0]: https://github.com/boonkerz/roster/compare/v0.39.0...v0.40.0
 [0.39.0]: https://github.com/boonkerz/roster/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/boonkerz/roster/compare/v0.37.1...v0.38.0

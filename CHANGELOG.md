@@ -6,6 +6,43 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.42.1] - 2026-12-26
+
+### Fixed
+
+- "Install winget" on Windows Server now adds the winget folder to the system PATH (and removes entries of older App Installer versions), because Windows Server creates no app execution alias and "winget" was unknown in the console although it was installed. Running the task again on an already installed server applies this too (#36).
+- Compliance: "Remote Registry disabled" is not applicable on servers running the DFS Namespace service, which cannot start without Remote Registry (#44).
+- Agent self-update: downloading the new agent binary no longer aborts after 30 seconds. When many agents updated at once after a server upgrade, the download over a slow line hit that limit and the device showed "Agent update failed" until a later check-in succeeded; the download now has up to 15 minutes (#42).
+
+## [0.42.0] - 2026-12-24
+
+### Fixed
+
+- **"Install winget" failed on Windows Server 2019** ("The App Installer is not registered"): if `Repair-WinGetPackageManager` fails, the task now provisions App Installer with its dependencies and license straight from the official microsoft/winget-cli release for all users, and installs the Visual C++ runtime if it is missing. Thanks to Mega2945 (#36).
+- **Compliance: "Built-in Administrator disabled/renamed" failed on domain controllers**: a domain controller has no local accounts, so the check picked up the domain Administrator account, which cannot be renamed locally. On domain controllers the rule now reports "not applicable". Thanks to Mega2945 (#43).
+
+### Added
+
+- **Domain controllers (Active Directory, Windows and Samba)**: the agent detects domain controllers and reports domain, AD site, FSMO roles, global catalog and read-only DCs. Shown in the device overview, as the *AD role* column and as the *Domain controller* filter (also for smart groups). New check type *Active Directory* with the modes replication healthy, AD backup recent, time in sync (PDC/Kerberos) and AD services running. On Windows it reads the values through the ActiveDirectory PowerShell module, so it does not depend on the system language. Suggested by Mega2945 (#43).
+
+## [0.41.0] - 2026-12-23
+
+### Fixed
+
+- **Compliance: Windows Firewall rules ignored GPO settings**: "Windows Firewall on for all profiles" and "Firewall logs dropped packets" read only the local firewall store, so settings enforced by Group Policy were reported as failed. The agent now reads the effective state (`-PolicyStore ActiveStore`). Thanks to Mega2945 (#35).
+
+### Changed
+
+- **Responsive navigation**: on narrow screens (below 1380 px: phones, tablets and narrow windows) the top bar collapses into a menu button; navigation, account, sign-out, language and theme open as a list below it and close again after choosing a page. Headers, search and tab bars wrap or scroll instead of pushing the page sideways. Between 1380 and 1560 px the top bar is slightly more compact; wider screens are unchanged. First step towards a fully responsive interface.
+- **Responsive device page**: on narrow screens the client/tag tree collapses behind a "Clients & tags" button, the list and detail view stack vertically, and below 640 px the device list becomes cards with a label per value. Other wide tables scroll sideways inside their frame; key/value lists, grids and the detail panel use a single column. Desktop layout unchanged.
+- **Responsive dialogs and forms**: below 640 px dialogs (settings, tags, bulk actions, vulnerabilities, network scan, …) open full screen with a larger close button; the settings navigation becomes one horizontally scrollable bar; inline forms stack, fields with fixed minimum widths may shrink, and inputs use 16 px text so iOS does not zoom on focus. Desktop layout unchanged.
+- **Responsive terminal, remote control and flow editor**: the terminal gets a key bar (Esc, Tab, Ctrl, Ctrl+C, arrows) on touch devices and narrow screens and a height that follows the viewport; the remote-control toolbar wraps; in the flow editor the building blocks form a scrollable strip and the minimap is hidden on phones. Desktop layout unchanged.
+
+### Added
+
+- **"Agent connected" in the token window**: after generating the install script ("Add computer") or a token (Settings), the window shows which agents have enrolled with this token, updated every few seconds – no need to leave the window to check that the installation worked. Thanks to Mega2945 (#33).
+- **Update agent now, with the reason when an update fails**: the device header has an "Update agent" button whenever the agent is older than the server, and bulk actions offer "Update agent" for many devices – it works even with `disable_auto_update`. If a self-update fails (automatic or on request), the agent reports why (e.g. no write access, download failed); the device shows "⚠ Agent update failed" with the reason, and the command result has the details. Works with agents from this version on. Thanks to Mega2945 (#42).
+
 ## [0.40.0] - 2026-12-22
 
 ### Fixed
@@ -718,7 +755,10 @@ All notable changes to Roster are documented here. The format follows
 - Proxmox guests via the agent on the PVE host (start/stop, backup status).
 - Temperature sensors with history and `temperature` check.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.40.0...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.42.1...HEAD
+[0.42.1]: https://github.com/boonkerz/roster/compare/v0.42.0...v0.42.1
+[0.42.0]: https://github.com/boonkerz/roster/compare/v0.41.0...v0.42.0
+[0.41.0]: https://github.com/boonkerz/roster/compare/v0.40.0...v0.41.0
 [0.40.0]: https://github.com/boonkerz/roster/compare/v0.39.0...v0.40.0
 [0.39.0]: https://github.com/boonkerz/roster/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/boonkerz/roster/compare/v0.37.1...v0.38.0

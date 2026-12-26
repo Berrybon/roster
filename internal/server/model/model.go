@@ -117,20 +117,23 @@ type Device struct {
 
 	// Auto-Update-Status ("" unbekannt | enabled | security | download | notify | disabled),
 	// Kernel (laufend/installiert) und OS-Details (Build/Codename/Edition) vom Agent.
-	AutoUpdates     string        `json:"auto_updates,omitempty"`
-	KernelRunning   string        `json:"kernel_running,omitempty"`
-	KernelInstalled string        `json:"kernel_installed,omitempty"`
-	OSBuild         string        `json:"os_build,omitempty"`
-	OSCodename      string        `json:"os_codename,omitempty"`
-	OSEdition       string        `json:"os_edition,omitempty"`
+	AutoUpdates     string `json:"auto_updates,omitempty"`
+	KernelRunning   string `json:"kernel_running,omitempty"`
+	KernelInstalled string `json:"kernel_installed,omitempty"`
+	OSBuild         string `json:"os_build,omitempty"`
+	OSCodename      string `json:"os_codename,omitempty"`
+	OSEdition       string `json:"os_edition,omitempty"`
 	// Rohe /etc/os-release-Felder, für die CVE-Ökosystem-Zuordnung von Ubuntu-/Debian-
 	// Derivaten ohne eigene Namenstabelle (siehe shared.Inventory).
-	OSID           string        `json:"os_id,omitempty"`
-	OSIDLike       string        `json:"os_id_like,omitempty"`
-	RebootPending  string        `json:"reboot_pending,omitempty"` // "yes" | "no" | "" (unbekannt), vom Agent je Check-in
-	OSVersionID    string        `json:"os_version_id,omitempty"`
-	OSBaseCodename string        `json:"os_base_codename,omitempty"`
-	Repos          []PackageRepo `json:"repos,omitempty"`
+	OSID             string         `json:"os_id,omitempty"`
+	OSIDLike         string         `json:"os_id_like,omitempty"`
+	RebootPending    string         `json:"reboot_pending,omitempty"`     // "yes" | "no" | "" (unbekannt), vom Agent je Check-in
+	AgentUpdateError string         `json:"agent_update_error,omitempty"` // letzter Fehler beim Selbst-Update
+	DomainController *shared.DCInfo `json:"domain_controller,omitempty"`  // AD-DC-Rolle (nil = kein DC)
+	EnrollTokenID    string         `json:"-"`                            // nur beim Anlegen: verwendetes Enrollment-Token
+	OSVersionID      string         `json:"os_version_id,omitempty"`
+	OSBaseCodename   string         `json:"os_base_codename,omitempty"`
+	Repos            []PackageRepo  `json:"repos,omitempty"`
 	// Support-Ende des Betriebssystems (aus device_eol, kind=os): Status ok|soon|eol|unknown.
 	EOLStatus string     `json:"eol_status,omitempty"`
 	EOLDate   *time.Time `json:"eol_date,omitempty"`
@@ -1099,34 +1102,34 @@ type AuditEntry struct {
 
 // DashboardSummary ist die aggregierte Übersicht über alle (nicht widerrufenen) Geräte.
 type DashboardSummary struct {
-	DevicesTotal               int          `json:"devices_total"`
-	DevicesOnline              int          `json:"devices_online"`
-	DevicesOffline             int          `json:"devices_offline"`
-	DevicesUnknown             int          `json:"devices_unknown"`
-	DevicesWithFailingChecks   int          `json:"devices_with_failing_checks"`
-	FailingChecks              int          `json:"failing_checks"`
-	DevicesWithFailingTasks    int          `json:"devices_with_failing_tasks"`
-	FailingTasks               int          `json:"failing_tasks"`
-	DevicesWithPendingPatches  int          `json:"devices_with_pending_patches"`
-	PendingPatches             int          `json:"pending_patches"`
-	DevicesWithSecurityPatches int          `json:"devices_with_security_patches"`
-	SecurityPatches            int          `json:"security_patches"`
-	DevicesEOL                 int          `json:"devices_eol"`              // Support-Ende erreicht
-	DevicesEOLSoon             int          `json:"devices_eol_soon"`         // Support-Ende innerhalb der Vorwarnzeit
-	DevicesWarrantyExpired     int          `json:"devices_warranty_expired"` // Garantie abgelaufen
-	DevicesWarrantySoon        int          `json:"devices_warranty_soon"`    // Garantie endet innerhalb der Vorwarnzeit
-	OpenIncidents              int          `json:"open_incidents"`           // offene Sicherheitsvorfälle
-	FailedLogins24h            int          `json:"failed_logins_24h"`
-	ComplianceAvg              int          `json:"compliance_avg"`         // Ø-Score geprüfter Geräte
-	DevicesLowCompliance       int          `json:"devices_low_compliance"` // Score < 80
-	DevicesComplianceChecked   int          `json:"devices_compliance_checked"`
-	DevicesWithVulns           int          `json:"devices_with_vulns"`
-	Vulnerabilities            int          `json:"vulnerabilities"`
+	DevicesTotal               int `json:"devices_total"`
+	DevicesOnline              int `json:"devices_online"`
+	DevicesOffline             int `json:"devices_offline"`
+	DevicesUnknown             int `json:"devices_unknown"`
+	DevicesWithFailingChecks   int `json:"devices_with_failing_checks"`
+	FailingChecks              int `json:"failing_checks"`
+	DevicesWithFailingTasks    int `json:"devices_with_failing_tasks"`
+	FailingTasks               int `json:"failing_tasks"`
+	DevicesWithPendingPatches  int `json:"devices_with_pending_patches"`
+	PendingPatches             int `json:"pending_patches"`
+	DevicesWithSecurityPatches int `json:"devices_with_security_patches"`
+	SecurityPatches            int `json:"security_patches"`
+	DevicesEOL                 int `json:"devices_eol"`              // Support-Ende erreicht
+	DevicesEOLSoon             int `json:"devices_eol_soon"`         // Support-Ende innerhalb der Vorwarnzeit
+	DevicesWarrantyExpired     int `json:"devices_warranty_expired"` // Garantie abgelaufen
+	DevicesWarrantySoon        int `json:"devices_warranty_soon"`    // Garantie endet innerhalb der Vorwarnzeit
+	OpenIncidents              int `json:"open_incidents"`           // offene Sicherheitsvorfälle
+	FailedLogins24h            int `json:"failed_logins_24h"`
+	ComplianceAvg              int `json:"compliance_avg"`         // Ø-Score geprüfter Geräte
+	DevicesLowCompliance       int `json:"devices_low_compliance"` // Score < 80
+	DevicesComplianceChecked   int `json:"devices_compliance_checked"`
+	DevicesWithVulns           int `json:"devices_with_vulns"`
+	Vulnerabilities            int `json:"vulnerabilities"`
 	// VulnerabilitiesFixable zählt davon die mit bekannter behobener Version (Fixed !=
 	// ""). Getrennt von Vulnerabilities statt es zu ersetzen, damit vorhandene
 	// Auswertungen/Alarme auf dem Gesamtwert ihr Verhalten behalten.
-	VulnerabilitiesFixable     int          `json:"vulnerabilities_fixable"`
-	RecentEvents               []CheckEvent `json:"recent_events"`
+	VulnerabilitiesFixable int          `json:"vulnerabilities_fixable"`
+	RecentEvents           []CheckEvent `json:"recent_events"`
 }
 
 // SoftwareEvent protokolliert eine Software-Änderung (installiert/entfernt/aktualisiert).

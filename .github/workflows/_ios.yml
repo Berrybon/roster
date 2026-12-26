@@ -1,0 +1,41 @@
+name: iOS (Job)
+
+# Eigentlicher Job von ios.yml, aufgerufen mit dem Runner-Typ (Apple-Chip oder Intel).
+# Nicht direkt starten – ios.yml ruft ihn auf.
+
+on:
+  workflow_call:
+    inputs:
+      runner:
+        type: string
+        required: true
+
+jobs:
+  build:
+    runs-on: ${{ inputs.runner }}
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Xcode auswählen
+        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1
+        with:
+          xcode-version: latest-stable
+
+      - name: XcodeGen installieren
+        run: brew install xcodegen
+
+      - name: Xcode-Projekt generieren
+        run: xcodegen generate
+
+      - name: Bauen inkl. UI-Tests (Simulator, ohne Signierung)
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -project Roster.xcodeproj \
+            -scheme Roster \
+            -destination 'generic/platform=iOS Simulator' \
+            -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO

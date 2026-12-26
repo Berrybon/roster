@@ -24,6 +24,21 @@ Each check has its own frequency, severity, output comparison and platform targe
   speed (the chip's own or yours), optionally filtered to e.g. the CPU fan.
 - **Proxmox backups**: every guest on a PVE host has a recent, successful backup and sits
   in a backup job — see [Proxmox VE](proxmox.md).
+- **Active Directory**: for domain controllers (Windows and Samba AD). Modes:
+    - *Replication healthy*: no errors with any replication partner, last successful replication
+      at most *max. hours* old (default 24; the age only on Windows).
+    - *AD backup recent*: the last system state backup is at most *max. days* old (default 7,
+      Windows only — on Samba, schedule `samba-tool domain backup` as a task instead).
+    - *Time in sync*: the PDC emulator has an external NTP source, the other DCs are off from it by at
+      most *max. sec.* (default 60; Kerberos breaks at 5 minutes). On Samba: the system clock is
+      NTP-synchronised.
+    - *AD services running*: NTDS, Netlogon, KDC and W32Time (plus DNS, DFSR/NtFrs and ADWS when set to
+      start automatically); on Samba the `samba-ad-dc` service.
+
+    On Windows the agent reads these values through the *ActiveDirectory* PowerShell module, so it
+    works regardless of the system language. On devices that are not a domain controller the check
+    reports "unknown". Roster detects domain controllers on its own: the device overview shows domain,
+    AD site and FSMO roles, and the device list has the *AD role* column and the *Domain controller* filter.
 
 Failing checks surface as a health badge in the device list and drive **alerting** and
 **self-healing**.

@@ -868,6 +868,8 @@ export interface Device {
   kernel_running?: string;
   kernel_installed?: string;
   reboot_pending?: "" | "yes" | "no"; // vom Agent je Check-in, "" = unbekannt
+  agent_update_error?: string;
+  domain_controller?: DCInfo;
   os_build?: string;
   os_codename?: string;
   os_edition?: string;
@@ -1204,4 +1206,16 @@ export interface DeviceTodo {
   created_at: string;
   done_at?: string;
   done_by?: string;
+}
+
+/** Rolle eines Active-Directory-Domänencontrollers (Windows oder Samba). */
+export interface DCInfo {
+  kind: "windows" | "samba";
+  domain?: string;
+  forest?: string;
+  site?: string;
+  roles?: string[];
+  global_catalog?: boolean;
+  read_only?: boolean;
+  error?: string;
 }

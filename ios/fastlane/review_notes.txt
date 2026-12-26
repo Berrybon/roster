@@ -1,10 +1,31 @@
-Roster RMM is a client for a self-hosted Roster server. For review, please use our public demo server, where all devices are simulated.
+PURPOSE AND AUDIENCE
+Roster RMM is the mobile client for Roster, a free, open-source, self-hosted software for inventory, monitoring and remote management of computers (Windows, Linux, macOS, FreeBSD). It is meant for IT administrators, small IT service providers and home-lab users who run their own Roster server. It is not built for one specific company: anyone can install the open-source server (https://roster-rmm.dev) and use the app with it. The app lets administrators see the state of their devices on the go and react when something breaks (failed checks, offline devices, pending updates), e.g. reboot a device or open a terminal, without needing a laptop.
 
-Sign in on the first screen:
+HOW TO TEST (demo account)
+Use our public demo server; all devices on it are simulated, nothing runs on real machines, and the data is reset daily.
 - Server: https://demo.roster-rmm.dev
 - User name: demo
 - Password: demo
-
-The demo account has no two-factor authentication. After sign-in, the "Geräte" (Devices) tab lists twelve simulated devices. Open one to see details, run actions (e.g. "Updates suchen" = scan for updates, or the refresh icon next to a check) or open the live terminal ("Terminal"; try "help"). Nothing is executed on real machines. The demo data is reset daily.
-
+The demo account has no two-factor authentication.
+1. Launch the app, enter server, user name and password, tap "Anmelden" (sign in).
+2. "Übersicht" (Overview): devices online/offline and current problems.
+3. "Geräte" (Devices): twelve simulated devices; search or filter, open one (e.g. EMPFANG-01).
+4. Device details: status, checks, containers; actions such as "Updates suchen" (scan for updates) or the refresh icon next to a check.
+5. "Terminal": live terminal on the simulated device; try "help".
+6. "Mehr" (More) tab: optional Face ID lock, "Abmelden" (sign out).
 The app interface is in German.
+
+ACCOUNTS
+The app has no account registration. Accounts are created by the administrator on their own self-hosted Roster server, so there is no account creation or deletion in the app. There is no user-generated content shared with other users.
+
+EXTERNAL SERVICES
+None. The app communicates only with the Roster server the user enters (self-hosted by the user; for review, our demo server). No third-party authentication, data providers, payment processors, analytics, advertising or AI services.
+
+REGIONS
+The app works identically in all regions.
+
+REGULATION / THIRD-PARTY MATERIAL
+Not applicable: no regulated industry, no protected third-party content.
+
+IN-APP PURCHASES
+None. The app and the server software are free.

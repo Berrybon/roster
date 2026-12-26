@@ -32,7 +32,7 @@ func (s *Server) handleEnroll(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	siteID, err := s.store.ConsumeEnrollmentToken(r.Context(), auth.HashToken(req.EnrollmentToken))
+	tokenID, siteID, err := s.store.ConsumeEnrollmentTokenID(r.Context(), auth.HashToken(req.EnrollmentToken))
 	switch {
 	case errors.Is(err, store.ErrNotFound), errors.Is(err, store.ErrTokenExhausted):
 		s.limiter.fail(enrollKey)
@@ -50,6 +50,8 @@ func (s *Server) handleEnroll(w http.ResponseWriter, r *http.Request) {
 		OS:        req.OS,
 		OSVersion: req.OSVersion,
 		SiteID:    siteID,
+
+		EnrollTokenID: tokenID,
 	}
 	if err := s.store.CreateDevice(r.Context(), device, auth.HashToken(agentToken)); err != nil {
 		s.mapStoreErr(w, err)

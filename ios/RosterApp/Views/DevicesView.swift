@@ -47,7 +47,7 @@ struct DevicesView: View {
             .navigationDestination(for: String.self) { id in
                 DeviceDetailView(deviceId: id)
             }
-            .searchable(text: $query)
+            .searchable(text: $query, prompt: "Suchen")
             .safeAreaInset(edge: .top) { filterBar }
             .refreshable { await load() }
             .task { await load() }

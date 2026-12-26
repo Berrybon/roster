@@ -268,7 +268,7 @@ func (d *device) inventory() (shared.Inventory, *shared.MetricsSample) {
 		Interfaces:    []shared.Interface{{Name: ifName(d.Platform), MAC: d.MAC, IPv4: []string{d.IP}}},
 		Software:      d.Software, Printers: d.Printers, LoggedInUsers: d.Users, ListenPorts: d.Ports,
 		KernelRunning: d.Kernel, KernelInstalled: d.Kernel, OSBuild: d.OSBuild, OSCodename: d.Codename, OSEdition: d.Edition,
-		Containers: d.containers, Images: d.images, CollectedAt: now.UTC(),
+		Containers: d.containers, Images: d.images, CollectedAt: now.UTC(), DomainController: d.DC,
 	}
 	sec := 0
 	for _, u := range d.updates {
@@ -447,6 +447,22 @@ func (d *device) evalChecks(checks []shared.CheckSpec, s *shared.MetricsSample) 
 			}
 			fail(len(bad) > 0)
 			r.Output = fmt.Sprintf("%d Container, nicht laufend: %s", len(d.containers), orNone(bad))
+		case "ad":
+			if d.DC == nil {
+				r.Status, r.Output = "unknown", "kein Domänencontroller"
+				break
+			}
+			switch cfgStr(c, "mode") {
+			case "backup":
+				r.Status, r.Value = "failing", 12
+				r.Output = "letzte AD-Sicherung " + time.Now().AddDate(0, 0, -12).Format("02.01.2006") + " 02:10 (vor 12 Tagen), Schwelle 7 Tage"
+			case "time":
+				r.Output = "PDC-Emulator synchronisiert extern (ptbtime1.ptb.de,0x8 ptbtime2.ptb.de,0x8)"
+			case "services":
+				r.Output = "AD-Dienste laufen: NTDS, Netlogon, Kdc, W32Time, DNS, DFSR, ADWS"
+			default:
+				r.Output = "Replikation fehlerfrei mit HL-DC01 (5 Verbindungen)"
+			}
 		case "proxmox_backup":
 			if d.guests == nil {
 				r.Status, r.Output = "unknown", "kein Proxmox-Host"
@@ -733,6 +749,8 @@ func (d *device) handle(ctx context.Context, c shared.Command) {
 		ok(browseJSON(d, str("path")))
 	case "network_scan":
 		later(6*time.Second, func() { d.addResult(c.ID, 0, d.networkScan()) })
+	case "update_agent":
+		ok("Agent ist bereits aktuell (" + version + ")")
 	case "reboot":
 		ok("Neustart wird eingeleitet")
 		later(5*time.Second, func() {

@@ -9,37 +9,25 @@ on:
     paths:
       - 'ios/**'
       - '.github/workflows/ios.yml'
+      - '.github/workflows/_ios.yml'
   workflow_dispatch:
+    inputs:
+      runner:
+        description: "Mac-Typ (Intel ist meist sofort frei; Apple-Chip ist schneller, aber oft ausgebucht)"
+        type: choice
+        options: [macos-15-intel, macos-latest]
+        default: macos-15-intel
 
 permissions:
   contents: read
 
+# Die kostenlosen Apple-Chip-Macs (macos-latest) sind zeitweise ausgebucht; GitHub bricht
+# den Job dann nach 15 Minuten ohne Runner ab und überspringt auch abhängige Jobs – ein
+# automatisches Ausweichen per needs/if greift dabei nicht. Deshalb wird der Mac-Typ beim
+# Start gewählt; Standard (auch bei Push/Tag) ist Intel (macos-15-intel, eigener Pool).
 jobs:
   build:
-    runs-on: macos-latest
-    defaults:
-      run:
-        working-directory: ios
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      - name: Xcode auswählen
-        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1
-        with:
-          xcode-version: latest-stable
-
-      - name: XcodeGen installieren
-        run: brew install xcodegen
-
-      - name: Xcode-Projekt generieren
-        run: xcodegen generate
-
-      - name: Bauen inkl. UI-Tests (Simulator, ohne Signierung)
-        run: |
-          set -o pipefail
-          xcodebuild build-for-testing \
-            -project Roster.xcodeproj \
-            -scheme Roster \
-            -destination 'generic/platform=iOS Simulator' \
-            -skipPackagePluginValidation \
-            CODE_SIGNING_ALLOWED=NO
+    uses: ./.github/workflows/_ios.yml
+    with:
+      runner: ${{ inputs.runner || 'macos-15-intel' }}
+    secrets: inherit

@@ -1,0 +1,128 @@
+name: iOS App Store (Job)
+
+# Eigentlicher Job von ios-appstore.yml, aufgerufen mit dem Runner-Typ (Apple-Chip oder Intel).
+# Nicht direkt starten – ios-appstore.yml ruft ihn auf.
+
+on:
+  workflow_call:
+    inputs:
+      runner:
+        type: string
+        required: true
+      submit:
+        type: boolean
+        default: true
+      screenshots:
+        type: boolean
+        default: false
+
+jobs:
+  appstore:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: ios
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      IOS_TEAM_ID: ${{ vars.IOS_TEAM_ID }}
+      IOS_DIST_CERT_P12_BASE64: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
+      IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+      DEMO_URL: ${{ secrets.DEMO_URL }}
+      DEMO_USER: ${{ secrets.DEMO_USER }}
+      DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+      REVIEW_FIRST_NAME: ${{ secrets.REVIEW_FIRST_NAME }}
+      REVIEW_LAST_NAME: ${{ secrets.REVIEW_LAST_NAME }}
+      REVIEW_EMAIL: ${{ secrets.REVIEW_EMAIL }}
+      REVIEW_PHONE: ${{ secrets.REVIEW_PHONE }}
+      SUBMIT_FOR_REVIEW: ${{ inputs.submit }}
+      # Intel-Runner sind langsam: fastlane wartet sonst nur 3–24 s auf xcodebuild -showBuildSettings.
+      FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: "60"
+      FASTLANE_XCODEBUILD_SETTINGS_RETRIES: "4"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Xcode auswählen
+        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1
+        with:
+          xcode-version: latest-stable
+
+      - name: XcodeGen installieren
+        run: brew install xcodegen
+
+      - name: Xcode-Projekt generieren
+        run: xcodegen generate
+
+      # Standard: die im Repo liegenden Screenshots (ios/fastlane/screenshots, z. B. vom
+      # iPhone 16 Pro Max) hochladen. Neu erzeugen nur auf Wunsch – der UI-Test im
+      # Simulator ist auf den Intel-Runnern langsam und störanfällig.
+      - name: Screenshots erzeugen (Simulator 6,9")
+        if: ${{ inputs.screenshots }}
+        run: |
+          set -euo pipefail
+          # Neuestes verfügbares „Pro Max“ (6,9" = 1320×2868 ab iPhone 16 Pro Max).
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          d=json.load(sys.stdin)["devices"]
+          c=[(rt,x) for rt,l in d.items() if "iOS" in rt for x in l if "Pro Max" in x["name"]]
+          c.sort(key=lambda t:(t[0],t[1]["name"]))
+          print(c[-1][1]["udid"])')
+          echo "Simulator: $UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl ui "$UDID" appearance light
+          xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+          OUT="$PWD/fastlane/screenshots/de-DE"
+          rm -rf fastlane/screenshots; mkdir -p "$OUT"
+          TEST_RUNNER_SCREENSHOT_DIR="$OUT" \
+          TEST_RUNNER_DEMO_URL="$DEMO_URL" TEST_RUNNER_DEMO_USER="$DEMO_USER" TEST_RUNNER_DEMO_PASSWORD="$DEMO_PASSWORD" \
+          xcodebuild test \
+            -project Roster.xcodeproj -scheme Roster \
+            -destination "id=$UDID" \
+            -only-testing:RosterUITests/ScreenshotTests \
+            -skipPackagePluginValidation \
+            -resultBundlePath "$RUNNER_TEMP/screens.xcresult" \
+            CODE_SIGNING_ALLOWED=NO \
+            || echo "::warning::Screenshot-Test mit Fehlern beendet – weiter, falls genug Bilder entstanden sind"
+          ls -la "$OUT"
+          test "$(ls "$OUT"/*.png | wc -l)" -ge 3
+          # Die App ist nur deutsch: dieselben Bilder auch für den englischen Eintrag.
+          cp -R "$OUT" fastlane/screenshots/en-US
+
+      - name: Screenshots als Artefakt
+        if: ${{ always() && inputs.screenshots }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: screenshots
+          path: ios/fastlane/screenshots
+
+      - name: API-Key ablegen
+        run: |
+          echo "${{ secrets.ASC_API_KEY_P8 }}" > "$RUNNER_TEMP/AuthKey.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
+
+      - name: Distribution-Zertifikat importieren
+        env:
+          KEYCHAIN_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
+          CERT_PATH="$RUNNER_TEMP/dist-cert.p12"
+          echo "$IOS_DIST_CERT_P12_BASE64" | base64 --decode > "$CERT_PATH"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$IOS_DIST_CERT_PASSWORD" \
+            -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: \
+            -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH" >/dev/null
+          security list-keychain -d user -s "$KEYCHAIN_PATH" login.keychain-db
+          rm -f "$CERT_PATH"
+
+      - name: fastlane release (Build + Texte + Screenshots + Einreichung)
+        run: fastlane release
+
+      - name: Keychain aufräumen
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/app-signing.keychain-db" || true

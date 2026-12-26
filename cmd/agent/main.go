@@ -30,8 +30,8 @@ import (
 	"github.com/boonkerz/roster/internal/agent/compliance"
 	agentcfg "github.com/boonkerz/roster/internal/agent/config"
 	"github.com/boonkerz/roster/internal/agent/fim"
-	"github.com/boonkerz/roster/internal/agent/logmon"
 	"github.com/boonkerz/roster/internal/agent/flow"
+	"github.com/boonkerz/roster/internal/agent/logmon"
 	"github.com/boonkerz/roster/internal/agent/persist"
 	"github.com/boonkerz/roster/internal/agent/policy"
 	"github.com/boonkerz/roster/internal/agent/remote"
@@ -108,9 +108,12 @@ type program struct {
 	client     *transport.Client // HTTP-Client zum Server (für Fortschritts-Posts)
 	agentToken string            // Agent-Token (für authentifizierte Posts)
 
-	mu       sync.Mutex
-	updates  *shared.OSUpdateInfo // zuletzt ermittelte OS-Updates (Cache)
-	publicIP string               // öffentliche IP (einmal ermittelt)
+	mu      sync.Mutex
+	updates *shared.OSUpdateInfo // zuletzt ermittelte OS-Updates (Cache)
+	// updateErr ist der Grund des letzten fehlgeschlagenen Selbst-Updates (geht mit jedem
+	// Checkin mit, damit am Gerät sichtbar ist, warum der Agent auf der alten Version bleibt).
+	updateErr string
+	publicIP  string // öffentliche IP (einmal ermittelt)
 	// patchHistory wartet auf den nächsten Checkin (vom Update-Check bzw. nach einer
 	// Installation neu gelesen); nach erfolgreichem Versand leer.
 	patchHistory []shared.PatchEvent
@@ -280,6 +283,9 @@ func (p *program) run(ctx context.Context) {
 			p.log.Info("agent-update verfügbar – wird angewendet", "von", version, "auf", latest)
 			if err := update.Apply(ctx, client); err != nil {
 				p.log.Warn("selbst-update fehlgeschlagen", "err", err)
+				p.mu.Lock()
+				p.updateErr = "Update auf " + latest + " fehlgeschlagen: " + err.Error()
+				p.mu.Unlock()
 			} else {
 				// Windows: Dienst-Neustart wurde angestoßen -> Schleife beenden.
 				p.log.Info("update angewendet, Agent startet neu")
@@ -343,6 +349,7 @@ func (p *program) checkin(ctx context.Context, client *transport.Client, state a
 	p.mu.Lock()
 	inv.OSUpdates = p.updates
 	inv.PublicIP = p.publicIP
+	inv.AgentUpdateError = p.updateErr
 	checks := p.pendingChecks
 	tasks := p.pendingTasks
 	cmds := p.pendingCmdResults
@@ -506,6 +513,11 @@ func (p *program) runPolicy(ctx context.Context) {
 		case "run_flow":
 			// Abläufe (Flow-Designer) können lange dauern (pull/up) -> asynchron.
 			go p.runFlow(ctx, cmd.ID, cmd.Payload)
+			continue
+		case "update_agent":
+			// Ausdrücklich angefordertes Agent-Update (auch bei disable_auto_update).
+			target, _ := cmd.Payload["version"].(string)
+			go p.updateAgent(ctx, cmd.ID, target)
 			continue
 		case "scan_updates":
 			// Die Update-Suche kann auf alten Windows-Servern Stunden dauern -> asynchron.
@@ -1110,6 +1122,33 @@ func (p *program) proxmoxPrune(ctx context.Context, cmdID string, spec collect.P
 }
 
 // finishCommand legt ein Befehlsergebnis ab und stößt den Checkin an.
+// updateAgent führt den Befehl update_agent aus: Binary laden und ersetzen, das Ergebnis
+// melden und danach neu starten. Ein Fehler kommt als Befehlsergebnis zurück.
+func (p *program) updateAgent(ctx context.Context, cmdID, target string) {
+	cur := version
+	if target != "" && !update.ShouldUpdate(cur, target) {
+		p.finishCommand(cmdID, 0, "Agent ist bereits aktuell ("+cur+")")
+		return
+	}
+	exe, err := update.Install(ctx, p.client)
+	if err != nil {
+		msg := "Update auf " + target + " fehlgeschlagen: " + err.Error()
+		p.mu.Lock()
+		p.updateErr = msg
+		p.mu.Unlock()
+		p.log.Warn("agent-update fehlgeschlagen", "command", cmdID, "err", err)
+		p.finishCommand(cmdID, 1, msg)
+		return
+	}
+	p.log.Info("agent-update installiert, Neustart folgt", "command", cmdID, "von", cur, "auf", target)
+	p.finishCommand(cmdID, 0, "Agent von "+cur+" auf "+target+" aktualisiert, startet neu")
+	// Dem Checkin Zeit geben, das Ergebnis zu melden (wie beim Neustart-Befehl).
+	time.Sleep(12 * time.Second)
+	if err := update.Restart(exe); err != nil {
+		p.log.Warn("neustart nach agent-update fehlgeschlagen", "err", err)
+	}
+}
+
 func (p *program) finishCommand(cmdID string, exit int, output string) {
 	p.mu.Lock()
 	p.pendingCmdResults = append(p.pendingCmdResults, shared.CommandResult{

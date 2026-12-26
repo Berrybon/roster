@@ -60,10 +60,24 @@ const CHECK_TYPES: Record<string, string> = {
   uptime: "Uptime (Neustart überfällig)",
   reboot: "Neustart ausstehend",
   zfs: "ZFS-Pool (Health/Kapazität)",
+  ad: "Active Directory (Domänencontroller)",
   proxmox_backup: "Proxmox-Backups (aktuell?)",
   temperature: "Temperatur (°C)",
   fan: "Lüfter (Stillstand/Drehzahl)",
   compliance: "Compliance-Score (Baseline)",
+};
+
+// AD-Modi: Label je Modus; Parameter je Modus (Konfigschlüssel, Label, Standard, Tooltip).
+const AD_MODES: Record<string, string> = {
+  replication: "Replikation fehlerfrei",
+  backup: "AD-Sicherung aktuell",
+  time: "Zeit synchron (PDC/Kerberos)",
+  services: "AD-Dienste laufen",
+};
+const AD_PARAMS: Record<string, { key: string; label: string; def: string; tip: string }> = {
+  replication: { key: "max_age_hours", label: "max. Std.", def: "24", tip: "Failing, wenn die letzte erfolgreiche Replikation mit einem Partner älter ist (nur Windows)." },
+  backup: { key: "max_days", label: "max. Tage", def: "7", tip: "Failing, wenn die letzte Systemstatus-Sicherung des AD älter ist (nur Windows)." },
+  time: { key: "max_offset_s", label: "max. Sek.", def: "60", tip: "Failing, wenn die Uhr eines DCs mehr als so viele Sekunden vom PDC-Emulator abweicht. Kerberos bricht ab 300 s." },
 };
 
 const ZFS_MODES: Record<string, string> = {
@@ -224,6 +238,8 @@ function PolicyEditor({
   const [cSvcName, setCSvcName] = useState("");       // Dienst-/Prozess-Name
   const [cUpDays, setCUpDays] = useState("30");       // Uptime: max. Tage
   const [cZfsMode, setCZfsMode] = useState("health"); // ZFS: Modus (health|capacity)
+  const [cAdMode, setCAdMode] = useState("replication"); // AD: Modus
+  const [cAdParam, setCAdParam] = useState("24");          // AD: Schwelle des Modus
   const [cZfsPool, setCZfsPool] = useState("");       // ZFS: nur dieser Pool (optional)
   const [cZfsMax, setCZfsMax] = useState("80");       // ZFS capacity: max. Belegung %
   const [cPbAge, setCPbAge] = useState("26");         // Proxmox-Backup: max. Alter (h)
@@ -291,6 +307,10 @@ function PolicyEditor({
         config = { max_age_hours: Number(cPbAge || 26), include_stopped: cPbStopped, require_job: cPbJob };
         if (cPbVmids.trim() !== "") config.vmids = cPbVmids.trim();
         if (cPbExclude.trim() !== "") config.exclude_vmids = cPbExclude.trim();
+      } else if (cType === "ad") {
+        config = { mode: cAdMode };
+        const ap = AD_PARAMS[cAdMode];
+        if (ap && cAdParam !== "") config[ap.key] = Number(cAdParam);
       } else if (cType === "zfs") {
         config = { mode: cZfsMode };
         if (cZfsPool.trim() !== "") config.pool = cZfsPool.trim();
@@ -339,6 +359,7 @@ function PolicyEditor({
     setCCertDays("14"); setCSvcName(""); setCUpDays("30");
     setCMinScore("80"); setCFailOnHigh(false);
     setCZfsMode("health"); setCZfsPool(""); setCZfsMax("80");
+    setCAdMode("replication"); setCAdParam("24");
   }
 
   // startEditCheck lädt einen bestehenden Check zum Bearbeiten ins Formular.
@@ -374,6 +395,8 @@ function PolicyEditor({
     setCUpDays(cfg.max_days !== undefined ? String(cfg.max_days) : "30");
     setCMinScore(cfg.min_score !== undefined ? String(cfg.min_score) : "80"); setCFailOnHigh(!!cfg.fail_on_high);
     setCZfsMode(str(cfg.mode) || "health");
+    { const m = c.type === "ad" ? (str(cfg.mode) || "replication") : "replication"; const ap = AD_PARAMS[m];
+      setCAdMode(m); setCAdParam(ap ? (cfg[ap.key] !== undefined ? String(cfg[ap.key]) : ap.def) : ""); }
     setCZfsPool(str(cfg.pool));
     setCZfsMax(cfg.max !== undefined ? String(cfg.max) : "80");
     setCPbAge(cfg.max_age_hours !== undefined ? String(cfg.max_age_hours) : "26");
@@ -465,6 +488,7 @@ function PolicyEditor({
                     ? `${c.config?.warn !== undefined ? ` ⚠ ≥ ${c.config.warn} °C` : ""}${c.config?.crit !== undefined ? ` ✖ ≥ ${c.config.crit} °C` : ""}`
                     : ` · ${t("Chip-Grenzen")}`}`
                 : c.type === "proxmox_backup" ? `${t("Proxmox-Backups")} ≤ ${c.config?.max_age_hours ?? 26} h${c.config?.vmids ? ` (${c.config.vmids})` : ""}${c.config?.exclude_vmids ? ` ${t("ohne")} ${c.config.exclude_vmids}` : ""}`
+                : c.type === "ad" ? `AD: ${t(AD_MODES[String(c.config?.mode ?? "replication")] ?? "")}${AD_PARAMS[String(c.config?.mode ?? "replication")] && c.config?.[AD_PARAMS[String(c.config?.mode ?? "replication")].key] !== undefined ? ` ≤ ${c.config[AD_PARAMS[String(c.config?.mode ?? "replication")].key]}` : ""}`
                 : c.type === "zfs" ? `ZFS: ${t(ZFS_MODES[String(c.config?.mode ?? "health")] ?? "")}${c.config?.pool ? ` (${c.config.pool})` : ""}${c.config?.mode === "capacity" ? ` ≤${c.config?.max ?? 80}%` : ""}`
                 : `${t(CHECK_TYPES[c.type])} ${c.config?.threshold ?? ""}`}
               {" · "}{c.severity === "warning" ? t("Warnung") : t("Kritisch")}
@@ -537,6 +561,14 @@ function PolicyEditor({
             </>
           ) : cType === "uptime" ? (
             <label className="num" title={t("Failing, wenn die Uptime länger als so viele Tage ist (Neustart überfällig).")}>{t("max. Tage")}<input type="number" value={cUpDays} onChange={(e) => setCUpDays(e.target.value)} /></label>
+          ) : cType === "ad" ? (
+            <>
+              <select value={cAdMode} onChange={(e) => { setCAdMode(e.target.value); setCAdParam(AD_PARAMS[e.target.value]?.def ?? ""); }} title={t("Was soll geprüft werden?")}>
+                {Object.entries(AD_MODES).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
+              </select>
+              {AD_PARAMS[cAdMode] && <label className="num" title={t(AD_PARAMS[cAdMode].tip)}>{t(AD_PARAMS[cAdMode].label)}<input type="number" min={1} value={cAdParam} onChange={(e) => setCAdParam(e.target.value)} /></label>}
+              <span className="muted small">{t("Windows-DCs und Samba-AD; auf anderen Geräten „unbekannt“.")}</span>
+            </>
           ) : cType === "zfs" ? (
             <>
               <select value={cZfsMode} onChange={(e) => setCZfsMode(e.target.value)} title={t("Was soll geprüft werden?")}>

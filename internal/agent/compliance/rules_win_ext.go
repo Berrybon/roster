@@ -166,8 +166,9 @@ func init() {
 		}
 		return pass("MaxIdleTime = " + strconv.Itoa(n) + " ms")
 	}
+	// ActiveStore: wirksamer Zustand inkl. GPO (siehe firewall_all_profiles).
 	evaluators["firewall_logging"] = func(e Env) Result {
-		out, ok := ps(e, `(Get-NetFirewallProfile | ForEach-Object { "$($_.Name)=$($_.LogBlocked)" }) -join ';'`)
+		out, ok := ps(e, `(Get-NetFirewallProfile -PolicyStore ActiveStore | ForEach-Object { "$($_.Name)=$($_.LogBlocked)" }) -join ';'`)
 		if !ok || out == "" {
 			return errRes("Firewall-Profile nicht lesbar")
 		}
@@ -180,6 +181,11 @@ func init() {
 		mode := wmiServiceStart(e, "RemoteRegistry")
 		if mode == "" {
 			return na("Dienst RemoteRegistry fehlt")
+		}
+		// Der Dienst DFS-Namespace (Dfs) hängt an RemoteRegistry und startet ohne ihn nicht
+		// (Fehler 1068) – auf DFS-Namespace-Servern ist die Regel nicht anwendbar (Discussion #44).
+		if dfs := wmiServiceStart(e, "Dfs"); dfs != "" && !strings.EqualFold(dfs, "Disabled") {
+			return na("DFS-Namespace-Dienst aktiv (" + dfs + ") – benötigt RemoteRegistry")
 		}
 		if !strings.EqualFold(mode, "Disabled") {
 			return fail("RemoteRegistry: " + mode)

@@ -1662,3 +1662,32 @@ func TestDeviceGroupIDs(t *testing.T) {
 		t.Fatalf("d2: %v", m[d2.ID])
 	}
 }
+
+// TestDevicesByEnrollToken: ein Gerät merkt sich das Token, mit dem es sich registriert hat
+// (Anzeige „Agent verbunden“ im Token-Fenster); Geräte anderer Tokens erscheinen nicht.
+func TestDevicesByEnrollToken(t *testing.T) {
+	st := newStore(t)
+	ctx := context.Background()
+	tok := &model.EnrollmentToken{ID: store.NewID(), Label: "watch"}
+	hash := auth.HashToken("watch-geheim")
+	if err := st.CreateEnrollmentToken(ctx, tok, hash); err != nil {
+		t.Fatal(err)
+	}
+	id, _, err := st.ConsumeEnrollmentTokenID(ctx, hash)
+	if err != nil || id != tok.ID {
+		t.Fatalf("ConsumeEnrollmentTokenID = %q, %v; erwartet %q", id, err, tok.ID)
+	}
+	if err := st.CreateDevice(ctx, &model.Device{ID: store.NewID(), Hostname: "neu-01", OS: "linux", EnrollTokenID: id}, "h1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.CreateDevice(ctx, &model.Device{ID: store.NewID(), Hostname: "anders", OS: "linux"}, "h2"); err != nil {
+		t.Fatal(err)
+	}
+	devs, err := st.DevicesByEnrollToken(ctx, tok.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(devs) != 1 || devs[0].Hostname != "neu-01" {
+		t.Fatalf("geräte = %+v, erwartet nur neu-01", devs)
+	}
+}

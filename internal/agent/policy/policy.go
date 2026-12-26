@@ -78,6 +78,8 @@ func evalOne(ctx context.Context, c shared.CheckSpec, updatesCount *int) shared.
 		return rebootCheck(ctx, c)
 	case "compliance":
 		return complianceCheck(c)
+	case "ad":
+		return adCheck(ctx, c)
 	default:
 		return shared.CheckResult{CheckID: c.ID, Status: "unknown", Output: "unbekannter Checktyp: " + c.Type}
 	}

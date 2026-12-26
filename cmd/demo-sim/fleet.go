@@ -42,6 +42,7 @@ type spec struct {
 	Procs     []proc
 	Ports     []shared.ListenPort
 	Updates   []shared.UpdateItem
+	DC        *shared.DCInfo // Active-Directory-Domänencontroller
 	Apps      []shared.AppUpdate
 	Docker    []shared.DockerContainer
 	Images    []shared.DockerImage
@@ -173,6 +174,8 @@ var fleet = []spec{
 		Procs:    withProc(winProcs[:6], proc{"ntds.exe", "SYSTEM", 420}, proc{"dns.exe", "SYSTEM", 95}),
 		Ports:    []shared.ListenPort{port("tcp", 53, "dns.exe"), port("tcp", 88, "lsass.exe"), port("tcp", 389, "lsass.exe"), port("tcp", 445, "System"), port("tcp", 3389, "svchost.exe")},
 		Updates:  winUpdates(2), BaseCPU: 9, BaseMem: 58,
+		DC: &shared.DCInfo{Kind: "windows", Domain: "mueller.local", Forest: "mueller.local", Site: "Hamburg", GlobalCatalog: true,
+			Roles: []string{"SchemaMaster", "DomainNamingMaster", "PDCEmulator", "RIDMaster", "InfrastructureMaster"}},
 	},
 	{
 		Key: "hh-fs01", Hostname: "HH-FS01", Client: "Müller Maschinenbau GmbH", Site: "Zentrale Hamburg", Tags: []string{"Server"},

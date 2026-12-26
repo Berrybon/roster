@@ -24,7 +24,7 @@ struct DeviceDetailView: View {
                 Section {
                     LabeledContent("Status", value: d.status ?? "—")
                     LabeledContent("System", value: "\(d.os ?? "") \(d.osVersion ?? "")")
-                    if let ls = d.lastSeen { LabeledContent("Zuletzt gesehen", value: ls) }
+                    if let ls = d.lastSeen { LabeledContent("Zuletzt gesehen", value: DateFormat.relativeText(ls)) }
                     if let c = d.clientName { LabeledContent("Kunde", value: c) }
                 }
 

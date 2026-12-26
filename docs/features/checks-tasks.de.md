@@ -25,6 +25,21 @@ Jeder Check hat seine eigene Frequenz, Schwere, Ausgabevergleich und Plattform-Z
   Mindestdrehzahl läuft (der des Chips oder deiner eigenen), optional gefiltert z. B. auf den CPU-Lüfter.
 - **Proxmox-Backups**: jeder Gast auf einem PVE-Host hat ein aktuelles, erfolgreiches Backup und ist
   in einem Backup-Job enthalten – siehe [Proxmox VE](proxmox.md).
+- **Active Directory**: für Domänencontroller (Windows und Samba-AD). Modi:
+    - *Replikation fehlerfrei*: keine Fehler mit einem Replikationspartner, letzte erfolgreiche
+      Replikation höchstens *max. Std.* alt (Standard 24, das Alter nur unter Windows).
+    - *AD-Sicherung aktuell*: die letzte Systemstatus-Sicherung ist höchstens *max. Tage* alt
+      (Standard 7, nur Windows – bei Samba als Backup-Task mit `samba-tool domain backup` lösen).
+    - *Zeit synchron*: der PDC-Emulator hat eine externe NTP-Quelle, die anderen DCs weichen höchstens
+      *max. Sek.* von ihm ab (Standard 60; Kerberos bricht ab 5 Minuten). Bei Samba: die Systemzeit ist
+      per NTP synchronisiert.
+    - *AD-Dienste laufen*: NTDS, Netlogon, KDC und W32Time (dazu DNS, DFSR/NtFrs und ADWS, wenn sie
+      automatisch starten); bei Samba der Dienst `samba-ad-dc`.
+
+    Unter Windows liest der Agent die Werte über das PowerShell-Modul *ActiveDirectory* – das klappt
+    unabhängig von der Systemsprache. Auf Geräten, die kein Domänencontroller sind, meldet der Check
+    „unbekannt“. Domänencontroller erkennt Roster selbst: Die Geräteübersicht zeigt Domäne, AD-Standort
+    und FSMO-Rollen, die Geräteliste hat die Spalte *AD-Rolle* und den Filter *Domänencontroller*.
 
 Fehlerhafte Checks erscheinen als Gesundheits-Badge in der Geräteliste und steuern **Alarme** und
 **Selbstheilung**.
