@@ -116,6 +116,10 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
   const approvePatch = useMutation({ mutationFn: (v: { name: string; approved: boolean }) => api.put(`/devices/${id}/patches/approve`, v), onSuccess: invalidate });
   const reboot = useMutation({ mutationFn: () => api.post(`/devices/${id}/reboot`), onSuccess: invalidate });
   const updateAgent = useMutation({ mutationFn: () => api.post(`/devices/${id}/update-agent`), onSuccess: invalidate });
+  const uninstallSw = useMutation({
+    mutationFn: (v: { name: string; version?: string }) => api.post(`/devices/${id}/uninstall-software`, v),
+    onSuccess: () => { invalidate(); void notify(t("Deinstallation eingereiht. Das Ergebnis steht unter „Ausführen“; die Softwareliste aktualisiert sich nach dem nächsten Check-in.")); },
+  });
   const { data: serverVer } = useQuery({
     queryKey: ["version"], queryFn: () => api.get<VersionInfo>("/version"), staleTime: 60 * 60 * 1000,
   });
@@ -691,16 +695,24 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
             ) : (
               <div className="scroll-list">
                 <table className="table">
-                  <thead><tr><th>{t("Name")}</th><th>{t("Version")}</th><th>{t("Herausgeber")}</th>{canPackages && <th></th>}</tr></thead>
+                  <thead><tr><th>{t("Name")}</th><th>{t("Version")}</th><th>{t("Herausgeber")}</th>{(canPackages || canOperate) && <th></th>}</tr></thead>
                   <tbody>
                     {device.software!.filter((s) => s.name.toLowerCase().includes(swFilter.toLowerCase())).map((s, i) => (
                       <tr key={i}><td>{s.name}</td><td className="muted mono">{s.version || "—"}</td><td className="muted">{s.publisher || "—"}</td>
-                        {canPackages && <td style={{ whiteSpace: "nowrap", textAlign: "right" }}>{(() => {
+                        {(canPackages || canOperate) && <td style={{ whiteSpace: "nowrap", textAlign: "right" }}>{canPackages && (() => {
                           const pk = pkgFor(s.name);
                           return pk
                             ? <span className="badge badge-online" title={t("Als verteilbares Paket „{name}“ eingetragen (Einstellungen → Software-Pakete).", { name: pk.name })}>✓ {t("Paket")}: {pk.name}</span>
                             : <button className="btn ghost sm" title={t("Als verteilbares Paket anlegen")} onClick={() => setPkgFrom(s)}>📦 {t("Als Paket")}</button>;
-                        })()}</td>}
+                        })()}
+                        {canOperate && !/darwin|mac ?os/i.test(device.os) && !/roster.*agent/i.test(s.name) && (
+                          <button className="btn ghost sm danger" style={{ marginLeft: 6 }} disabled={uninstallSw.isPending}
+                            title={t("Programm still deinstallieren")}
+                            onClick={async () => await ask(t("„{name}“ {version} auf diesem Gerät still deinstallieren? Das lässt sich nicht rückgängig machen.", { name: s.name, version: s.version || "" }), { danger: true })
+                              && uninstallSw.mutate({ name: s.name, version: s.version || "" })}>
+                            🗑 {t("Deinstallieren")}
+                          </button>
+                        )}</td>}
                       </tr>
                     ))}
                   </tbody>

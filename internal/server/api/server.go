@@ -327,6 +327,8 @@ func (s *Server) routes() http.Handler {
 						r.Get("/software-packages", s.handleListPackages)
 						r.Post("/bulk/install-package", s.handleBulkInstallPackage)
 						r.Post("/bulk/install-winget", s.handleBulkInstallWinget)
+						r.Post("/bulk/uninstall-software", s.handleBulkUninstallSoftware)
+						r.Post("/devices/{id}/uninstall-software", s.handleUninstallSoftware)
 						r.Post("/devices/{id}/scan-updates", s.handleScanUpdates)
 						r.Post("/devices/{id}/install-winget", s.handleInstallWinget)
 						r.Post("/devices/{id}/scan-cve", s.handleScanCVE)

@@ -643,6 +643,20 @@ func (d *device) handle(ctx context.Context, c shared.Command) {
 		})
 	case "install_package":
 		later(12*time.Second, func() { d.addResult(c.ID, 0, "Paket installiert (simuliert)") })
+	case "uninstall_software":
+		name := str("name")
+		later(8*time.Second, func() {
+			d.mu.Lock()
+			n := len(d.Software)
+			d.Software = slices.DeleteFunc(d.Software, func(sp shared.SoftwarePackage) bool { return sp.Name == name })
+			removed := n != len(d.Software)
+			d.mu.Unlock()
+			if removed {
+				d.addResult(c.ID, 0, "Entfernt: "+name+" (simuliert)")
+			} else {
+				d.addResult(c.ID, 3, "Nicht installiert (kein Eintrag mit dem Namen '"+name+"').")
+			}
+		})
 	case "package_lookup":
 		b, _ := json.Marshal(collect.PackageLookup{Candidates: []collect.PackageCandidate{}})
 		ok(string(b))

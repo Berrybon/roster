@@ -546,6 +546,18 @@ func (p *program) runPolicy(ctx context.Context) {
 			go p.installPackage(ctx, cmd.ID, ids, mode, bootstrap)
 			p.log.Info("software-installation gestartet", "command", cmd.ID)
 			continue
+		case "uninstall_software":
+			name, _ := cmd.Payload["name"].(string)
+			ver, _ := cmd.Payload["version"].(string)
+			go func(id, name, ver string) {
+				p.log.Info("software-deinstallation gestartet", "command", id, "name", name)
+				ctx, cancel := context.WithTimeout(ctx, 30*time.Minute)
+				defer cancel()
+				exit, out := collect.UninstallSoftware(ctx, name, ver)
+				p.log.Info("software-deinstallation abgeschlossen", "command", id, "exit", exit)
+				p.finishCommand(id, exit, out)
+			}(cmd.ID, name, ver)
+			continue
 		case "package_lookup":
 			name, _ := cmd.Payload["name"].(string)
 			go func(id, name string) {

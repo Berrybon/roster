@@ -10,14 +10,14 @@ type TargetType = "devices" | "all" | "client" | "site" | "group";
 // BulkActions führt Skripte oder Update-Scans auf mehreren Geräten (Ziel) aus. Mit
 // initialDevices startet es mit diesen Geräten (z. B. der Auswahl aus der Geräteliste),
 // initialPackage mit „Software installieren“ und diesem Paket (z. B. aus „Als Paket“).
-export function BulkActions({ initialDevices, initialPackage }: { initialDevices?: string[]; initialPackage?: string } = {}) {
+export function BulkActions({ initialDevices, initialPackage, initialUninstall }: { initialDevices?: string[]; initialPackage?: string; initialUninstall?: string } = {}) {
   const { t } = useI18n();
   const { data: tree } = useQuery({ queryKey: ["clients"], queryFn: () => api.get<ClientTree>("/clients") });
   const { data: groups } = useQuery({ queryKey: ["groups"], queryFn: () => api.get<Group[]>("/groups") });
   const { data: scripts } = useQuery({ queryKey: ["scripts"], queryFn: () => api.get<Script[]>("/scripts") });
   const { data: packages } = useQuery({ queryKey: ["software-packages"], queryFn: () => api.get<DeployPackage[]>("/software-packages") });
 
-  const [tType, setTType] = useState<TargetType>(initialDevices?.length || initialPackage ? "devices" : "client");
+  const [tType, setTType] = useState<TargetType>(initialDevices?.length || initialPackage || initialUninstall ? "devices" : "client");
   const [picked, setPicked] = useState<Set<string>>(() => new Set(initialDevices ?? []));
   const [devSearch, setDevSearch] = useState("");
   const { data: devices } = useQuery({
@@ -31,7 +31,8 @@ export function BulkActions({ initialDevices, initialPackage }: { initialDevices
     .some((v) => (v ?? "").toLowerCase().includes(q))) : managed;
   const toggle = (id: string) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const [target, setTarget] = useState("");
-  const [action, setAction] = useState<"script" | "scan" | "install" | "package" | "winget" | "agent">(initialPackage ? "package" : "script");
+  const [action, setAction] = useState<"script" | "scan" | "install" | "package" | "uninstall" | "winget" | "agent">(initialPackage ? "package" : initialUninstall ? "uninstall" : "script");
+  const [swName, setSwName] = useState(initialUninstall ?? "");
   const [installMode, setInstallMode] = useState<"all" | "approved" | "security">("all");
   const [aptMode, setAptMode] = useState<"full" | "safe">("full");
   const [phased, setPhased] = useState(false);
@@ -52,11 +53,13 @@ export function BulkActions({ initialDevices, initialPackage }: { initialDevices
       const body = {
         target_type: tType, target_id: tType === "all" || tType === "devices" ? "" : target,
         device_ids: tType === "devices" ? [...picked] : undefined, script_id: scriptId, package_id: packageId, package_mode: packageMode, install_choco: installChoco,
+        software_name: swName.trim(),
         approved: installMode === "approved", security_only: installMode === "security", apt_mode: aptMode, phased,
       };
       const url = action === "script" ? "/bulk/run-script"
         : action === "install" ? "/bulk/install-updates"
         : action === "package" ? "/bulk/install-package"
+        : action === "uninstall" ? "/bulk/uninstall-software"
         : action === "winget" ? "/bulk/install-winget"
         : action === "agent" ? "/bulk/update-agent"
         : "/bulk/scan-updates";
@@ -73,6 +76,8 @@ export function BulkActions({ initialDevices, initialPackage }: { initialDevices
     if (tType !== "all" && tType !== "devices" && !target) { setMsg({ ok: false, text: t("Bitte ein Ziel wählen.") }); return; }
     if (action === "script" && !scriptId) { setMsg({ ok: false, text: t("Bitte ein Skript wählen.") }); return; }
     if (action === "package" && !packageId) { setMsg({ ok: false, text: t("Bitte ein Paket wählen.") }); return; }
+    if (action === "uninstall" && !swName.trim()) { setMsg({ ok: false, text: t("Bitte den Programmnamen angeben.") }); return; }
+    if (action === "uninstall" && !await ask(t("„{name}“ auf allen Geräten des Ziels still deinstallieren? Das lässt sich nicht rückgängig machen.", { name: swName.trim() }), { danger: true })) return;
     if (action === "install" && !await ask(t("Updates auf allen Geräten des Ziels installieren? Das kann Neustarts auslösen."))) return;
     run.mutate();
   };
@@ -125,11 +130,12 @@ export function BulkActions({ initialDevices, initialPackage }: { initialDevices
           )}
           <label className="field">
             <span>{t("Aktion")}</span>
-            <select value={action} onChange={(e) => setAction(e.target.value as "script" | "scan" | "install" | "package" | "winget" | "agent")}>
+            <select value={action} onChange={(e) => setAction(e.target.value as "script" | "scan" | "install" | "package" | "uninstall" | "winget" | "agent")}>
               <option value="script">{t("Skript ausführen")}</option>
               <option value="scan">{t("Updates prüfen")}</option>
               <option value="install">{t("Updates durchführen")}</option>
               <option value="package">{t("Software installieren / aktualisieren")}</option>
+              <option value="uninstall">{t("Software deinstallieren")}</option>
               <option value="winget">{t("winget installieren (Windows)")}</option>
               <option value="agent">{t("Agent aktualisieren")}</option>
             </select>
@@ -139,6 +145,13 @@ export function BulkActions({ initialDevices, initialPackage }: { initialDevices
           )}
           {action === "winget" && (
             <p className="muted small">{t("Installiert winget (App Installer) über das PowerShell-Modul Microsoft.WinGet.Client – für Windows Server 2019/2022 und Windows 10 ab 1809, die es nicht mitbringen. Geräte mit winget und Nicht-Windows-Geräte bleiben unverändert. Das Ergebnis steht je Gerät unter „Ausführen“.")}</p>
+          )}
+          {action === "uninstall" && (
+            <label className="field">
+              <span>{t("Programmname")}</span>
+              <input value={swName} onChange={(e) => setSwName(e.target.value)} placeholder={t("exakt wie in der Softwareliste, z. B. „7-Zip 19.00 (x64)“")} />
+              <span className="muted small">{t("Entfernt das Programm still – unter Windows per msiexec bzw. dem hinterlegten stillen Deinstallationsbefehl, sonst über winget; unter Linux per Paketmanager (apt/dnf/pacman/apk, ohne Purge). Der Name muss exakt dem Eintrag in der Softwareliste entsprechen; Geräte ohne das Programm melden „nicht installiert“. Das Ergebnis steht je Gerät unter „Ausführen“.")}</span>
+            </label>
           )}
           {action === "script" && (
             <label className="field">

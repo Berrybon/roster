@@ -6,6 +6,10 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Neu
+
+- **Software deinstallieren** aus Roster: Knopf „Deinstallieren“ in der Softwareliste eines Geräts und Sammelaktion „Software deinstallieren“ (per exaktem Programmnamen, z. B. für alte Versionen mit Sicherheitslücken auf vielen PCs). Unter Windows werden MSI-Produkte per `msiexec /x … /qn` entfernt, andere Programme über ihren hinterlegten stillen Deinstallationsbefehl, sonst über winget; ein interaktiver Deinstallations-Assistent wird nie gestartet. Unter Linux über den Paketmanager (apt/dnf/pacman/apk, ohne Purge). Braucht das Recht, Geräte zu bedienen, und eine Bestätigung; das Ergebnis steht unter „Ausführen“ (#45).
+
 ### Behoben
 
 - Linux-Updates: Die vollständige Aktualisierung (`apt-get dist-upgrade`) scheiterte auf Debian 13 und Proxmox VE 9 mit „--with-new-pkgs kann in Kombination mit den anderen Optionen nicht interpretiert werden“; die Option geht jetzt nur noch an `apt-get upgrade` (#45).
