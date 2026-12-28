@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-28
+
 ### Neu
 
 - **Software deinstallieren** aus Roster: Knopf „Deinstallieren“ in der Softwareliste eines Geräts und Sammelaktion „Software deinstallieren“ (per exaktem Programmnamen, z. B. für alte Versionen mit Sicherheitslücken auf vielen PCs). Unter Windows werden MSI-Produkte per `msiexec /x … /qn` entfernt, andere Programme über ihren hinterlegten stillen Deinstallationsbefehl, sonst über winget; ein interaktiver Deinstallations-Assistent wird nie gestartet. Unter Linux über den Paketmanager (apt/dnf/pacman/apk, ohne Purge). Braucht das Recht, Geräte zu bedienen, und eine Bestätigung; das Ergebnis steht unter „Ausführen“ (#45).
@@ -773,7 +775,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 - Proxmox-Gäste über den Agent auf dem PVE-Host (Start/Stop, Backup-Status).
 - Temperatursensoren mit Verlauf und Check `temperature`.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.42.2...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.43.0...HEAD
+[0.43.0]: https://github.com/boonkerz/roster/compare/v0.42.2...v0.43.0
 [0.42.2]: https://github.com/boonkerz/roster/compare/v0.42.1...v0.42.2
 [0.42.1]: https://github.com/boonkerz/roster/compare/v0.42.0...v0.42.1
 [0.42.0]: https://github.com/boonkerz/roster/compare/v0.41.0...v0.42.0
