@@ -6,6 +6,9 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Behoben
+- Windows-Softwareinventar zeigt jetzt auch Store-/MSIX-Apps (z. B. PowerShell 7 aus dem Microsoft Store) und pro Benutzer installierte Programme; beide lassen sich auch deinstallieren. Nach einem Agent-Update gilt der erste Checkin als neue Software-Baseline, statt jede neu erkannte App als „installiert“ zu protokollieren (#45).
+
 ## [0.43.0] - 2026-12-28
 
 ### Neu

@@ -10,21 +10,42 @@ import (
 	"strings"
 )
 
-// uninstallScript sucht das Programm in den Uninstall-Schlüsseln (64- und 32-Bit) per
+// uninstallScript sucht das Programm in den Uninstall-Schlüsseln (64/32 Bit, pro Benutzer) per
 // exaktem Anzeigenamen (und Version, falls angegeben) und deinstalliert es still:
 // MSI-Produkte über msiexec /x, sonst über QuietUninstallString. Hat ein Eintrag keinen
-// stillen Befehl, versucht es winget; den normalen UninstallString startet es nie – der
+// stillen Befehl, versucht es winget; Store-/MSIX-Apps entfernt es per Remove-AppxPackage.
+// Den normalen UninstallString startet es nie – der
 // öffnet meist einen Assistenten, der im Dienstkontext unsichtbar hängen bliebe.
 const uninstallScript = `$ProgressPreference='SilentlyContinue'
 $a = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('%ARGS%')) | ConvertFrom-Json
-$roots = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'
+$roots = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall', 'Registry::HKEY_USERS\*\Software\Microsoft\Windows\CurrentVersion\Uninstall', 'Registry::HKEY_USERS\*\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'
 $hits = @(Get-ChildItem $roots -ErrorAction SilentlyContinue | ForEach-Object {
   $p = Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue
   if ($p -and $p.DisplayName -eq $a.name -and (-not $a.version -or "$($p.DisplayVersion)" -eq $a.version)) {
     [pscustomobject]@{ Key = $_.PSChildName; P = $p }
   }
 })
-if ($hits.Count -eq 0) { Write-Output "Nicht installiert (kein Eintrag mit dem Namen '$($a.name)')."; exit 3 }
+if ($hits.Count -eq 0) {
+  # Store-/MSIX-App? Anzeigename steht im Manifest, sonst gilt der Paketname.
+  $apps = @()
+  try {
+    $apps = @(Get-AppxPackage -AllUsers -ErrorAction Stop | Where-Object { -not $_.IsFramework } | ForEach-Object {
+      $n = $_.Name
+      try { $m = [xml](Get-Content -LiteralPath (Join-Path $_.InstallLocation 'AppxManifest.xml') -ErrorAction Stop); $d = [string]$m.Package.Properties.DisplayName; if ($d -and $d -notlike 'ms-resource:*') { $n = $d } } catch {}
+      if (($n -eq $a.name -or $_.Name -eq $a.name) -and (-not $a.version -or "$($_.Version)" -eq $a.version)) { $_ }
+    })
+  } catch {}
+  if ($apps.Count -gt 0) {
+    $af = 0
+    foreach ($x in $apps) {
+      Write-Output "Remove-AppxPackage $($x.PackageFullName) -AllUsers"
+      try { Remove-AppxPackage -Package $x.PackageFullName -AllUsers -ErrorAction Stop; Write-Output "Entfernt: $($a.name) $($x.Version)" }
+      catch { Write-Output "Fehler: $($_.Exception.Message)"; $af = 1 }
+    }
+    exit $af
+  }
+  Write-Output "Nicht installiert (kein Eintrag mit dem Namen '$($a.name)')."; exit 3
+}
 $fail = 0
 foreach ($h in $hits) {
   $p = $h.P

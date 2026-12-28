@@ -6,6 +6,9 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Windows software inventory now also lists Store/MSIX apps (e.g. PowerShell 7 from the Microsoft Store) and programs installed per user; both can also be uninstalled. After an agent update, the first check-in sets a new software baseline instead of logging every newly detected app as "installed" (#45).
+
 ## [0.43.0] - 2026-12-28
 
 ### Added

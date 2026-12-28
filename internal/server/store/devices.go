@@ -57,6 +57,14 @@ func (s *Store) UpdateInventory(ctx context.Context, deviceID string, inv shared
 	}
 	defer tx.Rollback() //nolint:errcheck
 
+	// Bisherige Agent-Version: Wechselt sie, kann sich auch die Software-Erfassung
+	// geändert haben (z. B. 0.43.1 erfasst zusätzlich Store-Apps). Dieser Checkin gilt
+	// dann als neue Baseline, statt dutzende „installiert"-Ereignisse zu erzeugen.
+	var prevAgent string
+	if err := tx.QueryRowContext(ctx, s.rebind(`SELECT agent_version FROM devices WHERE id = ?`), deviceID).Scan(&prevAgent); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+
 	disksJSON, _ := json.Marshal(inv.Disks)
 	physJSON, _ := json.Marshal(inv.PhysicalDisks)
 	gpusJSON, _ := json.Marshal(inv.GPUs)
@@ -90,8 +98,10 @@ func (s *Store) UpdateInventory(ctx context.Context, deviceID string, inv shared
 	// Registry-Einträge mit gleichem Namen (aber unterschiedlicher Version) würden
 	// sonst bei jedem Checkin ein Phantom-„aktualisiert" auslösen (Diff nach Name).
 	software := dedupeSoftware(inv.Software)
-	if err := s.recordSoftwareChanges(ctx, tx, deviceID, software, now); err != nil {
-		return err
+	if prevAgent == "" || prevAgent == inv.AgentVersion {
+		if err := s.recordSoftwareChanges(ctx, tx, deviceID, software, now); err != nil {
+			return err
+		}
 	}
 	if _, err := tx.ExecContext(ctx, s.rebind(`DELETE FROM software WHERE device_id = ?`), deviceID); err != nil {
 		return err

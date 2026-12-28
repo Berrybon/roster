@@ -37,19 +37,32 @@ func psJSON[T any](ctx context.Context, script string) []T {
 	return nil
 }
 
+// winSoftware liest die installierten Programme so, wie Windows sie unter
+// „Installierte Apps“ zeigt: Uninstall-Einträge der Maschine (64/32 Bit), die
+// pro Benutzer installierten (HKEY_USERS, nur geladene Profile) und Store-/MSIX-
+// Apps (z. B. PowerShell 7 aus dem Store). Frameworks, System- und Ressourcen-
+// pakete fallen weg. Doppelte Namen fasst der Server zusammen (store.dedupeSoftware).
 func winSoftware(ctx context.Context) []shared.SoftwarePackage {
-	const script = `$p=@('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',` +
-		`'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'); ` +
-		`Get-ItemProperty $p -ErrorAction SilentlyContinue | Where-Object {$_.DisplayName} | ` +
-		`Select-Object @{n='Name';e={$_.DisplayName}},@{n='Version';e={$_.DisplayVersion}},` +
-		`@{n='Publisher';e={$_.Publisher}} | ConvertTo-Json -Compress`
+	const script = `$r=New-Object System.Collections.ArrayList; ` +
+		`$p=@('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',` +
+		`'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',` +
+		`'Registry::HKEY_USERS\*\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',` +
+		`'Registry::HKEY_USERS\*\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'); ` +
+		`Get-ItemProperty $p -ErrorAction SilentlyContinue | Where-Object {$_.DisplayName} | ForEach-Object { ` +
+		`[void]$r.Add(@{Name=[string]$_.DisplayName;Version=[string]$_.DisplayVersion;Publisher=[string]$_.Publisher}) }; ` +
+		`try { Get-AppxPackage -AllUsers -ErrorAction Stop | Where-Object { -not $_.IsFramework -and -not $_.IsResourcePackage -and ` +
+		`[string]$_.SignatureKind -ne 'System' -and -not $_.NonRemovable } | ForEach-Object { ` +
+		`$n=$_.Name; try { $m=[xml](Get-Content -LiteralPath (Join-Path $_.InstallLocation 'AppxManifest.xml') -ErrorAction Stop); ` +
+		`$d=[string]$m.Package.Properties.DisplayName; if ($d -and $d -notlike 'ms-resource:*') { $n=$d } } catch {}; ` +
+		`$pub=[string]$_.Publisher; if ($pub -match 'CN=([^,]+)') { $pub=$matches[1].Trim('"') }; ` +
+		`[void]$r.Add(@{Name=$n;Version=[string]$_.Version;Publisher=$pub}) } } catch {}; ` +
+		`ConvertTo-Json -InputObject @($r) -Compress`
 	type app struct{ Name, Version, Publisher string }
 	var out []shared.SoftwarePackage
 	for _, a := range psJSON[app](ctx, script) {
-		if a.Name == "" {
-			continue
+		if n := strings.TrimSpace(a.Name); n != "" {
+			out = append(out, shared.SoftwarePackage{Name: n, Version: strings.TrimSpace(a.Version), Publisher: strings.TrimSpace(a.Publisher)})
 		}
-		out = append(out, shared.SoftwarePackage{Name: a.Name, Version: a.Version, Publisher: a.Publisher})
 	}
 	return out
 }

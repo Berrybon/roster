@@ -979,6 +979,37 @@ func TestSoftwareChangeTracking(t *testing.T) {
 	}
 }
 
+// Nach einem Agent-Update kann sich die Erfassung geändert haben (z. B. Store-Apps
+// neu dabei): dieser eine Checkin ist neue Baseline, kein Schwall „installiert".
+func TestSoftwareBaselineOnAgentUpdate(t *testing.T) {
+	st := newStore(t)
+	ctx := context.Background()
+	dev := &model.Device{ID: store.NewID(), Hostname: "pc", OS: "windows"}
+	if err := st.CreateDevice(ctx, dev, auth.HashToken("t")); err != nil {
+		t.Fatalf("CreateDevice: %v", err)
+	}
+	inv := func(ver string, sw ...shared.SoftwarePackage) shared.Inventory {
+		return shared.Inventory{Hostname: "pc", AgentVersion: ver, Software: sw}
+	}
+	ff := shared.SoftwarePackage{Name: "Firefox", Version: "120"}
+	ps := shared.SoftwarePackage{Name: "PowerShell", Version: "7.5.4.0"}
+	calc := shared.SoftwarePackage{Name: "Rechner", Version: "11.2"}
+	vlc := shared.SoftwarePackage{Name: "VLC", Version: "3.0"}
+	for i, in := range []shared.Inventory{
+		inv("0.43.0", ff),           // Baseline
+		inv("0.43.1", ff, ps, calc), // Agent-Update: neue Baseline
+		inv("0.43.1", ff, ps, calc, vlc),
+	} {
+		if err := st.UpdateInventory(ctx, dev.ID, in); err != nil {
+			t.Fatalf("UpdateInventory %d: %v", i, err)
+		}
+	}
+	ev, _ := st.SoftwareEventsFor(ctx, dev.ID, 10)
+	if len(ev) != 1 || ev[0].Name != "VLC" || ev[0].Change != "added" {
+		t.Fatalf("erwartet nur VLC added, bekam %+v", ev)
+	}
+}
+
 func TestDeviceInMaintenance(t *testing.T) {
 	st := newStore(t)
 	ctx := context.Background()

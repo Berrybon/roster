@@ -10,10 +10,11 @@ scanning required.
 - **Hardware**: vendor, model, serial, CPU (model + cores), memory, disks.
 - **Operating system**: name, version, logged-in users, uptime.
 - **Network**: interfaces with IP and MAC addresses; public IP.
-- **Software**: installed applications with versions; printers. Programs can be
+- **Software**: installed applications with versions (on Windows including Store apps and
+  per-user installs); printers. Programs can be
   uninstalled silently from the list ("Uninstall") or on many devices at once with the
   bulk action "Uninstall software" (Windows: msiexec, the registered silent uninstall
-  command or winget; Linux: the package manager).
+  command, Remove-AppxPackage for Store apps or winget; Linux: the package manager).
 - **Listening/open ports**: the agent reports listening sockets (attack surface), with an
   external-reachability check and a ports-whitelist check type.
 - **Temperatures**: every sensor the system exposes (CPU package/cores, chipset, NVMe,
