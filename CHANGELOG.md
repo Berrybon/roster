@@ -6,6 +6,8 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-28
+
 ### Added
 - Software notes: a free-text note per program for all devices (Patches → Packages, with a "with note only" filter) and per device (software list), e.g. "do not update" or "end of support". Both lists can be exported as CSV (#47).
 
@@ -781,7 +783,8 @@ All notable changes to Roster are documented here. The format follows
 - Proxmox guests via the agent on the PVE host (start/stop, backup status).
 - Temperature sensors with history and `temperature` check.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.43.0...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.44.0...HEAD
+[0.44.0]: https://github.com/boonkerz/roster/compare/v0.43.0...v0.44.0
 [0.43.0]: https://github.com/boonkerz/roster/compare/v0.42.2...v0.43.0
 [0.42.2]: https://github.com/boonkerz/roster/compare/v0.42.1...v0.42.2
 [0.42.1]: https://github.com/boonkerz/roster/compare/v0.42.0...v0.42.1
