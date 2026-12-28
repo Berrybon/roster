@@ -6,6 +6,10 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Behoben
+
+- Linux-Updates: Die vollständige Aktualisierung (`apt-get dist-upgrade`) scheiterte auf Debian 13 und Proxmox VE 9 mit „--with-new-pkgs kann in Kombination mit den anderen Optionen nicht interpretiert werden“; die Option geht jetzt nur noch an `apt-get upgrade` (#45).
+
 ## [0.42.2] - 2026-12-26
 
 ### Behoben
