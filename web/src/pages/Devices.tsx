@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../api";
 import type { Device, Policy, ClientTree as Tree, CustomField, Group } from "../types";
 import { ClientTree, OrgFilter } from "../components/ClientTree";
+import { NavIcon } from "../components/NavIcon";
 import { AddComputerDialog } from "../components/AddComputerDialog";
 import { DevicePanel } from "../components/DevicePanel";
 import { DeviceFilter, evalFilter, hasFieldConditions, DFilter, FilterCtx, CheckOption, tagScope, hasTag, tagOptions } from "../components/DeviceFilter";
@@ -79,6 +80,9 @@ export function Devices() {
   // Höhe des oberen (Listen-)Panels – per Trenner ziehbar, in localStorage gemerkt.
   // Schmale Bildschirme: Firmen-/Tag-Baum ist einklappbar (Desktop zeigt ihn immer).
   const [treeOpen, setTreeOpen] = useState(false);
+  // Spalte „Gerätekategorien“ auf einen schmalen Reiter einklappen (gemerkt).
+  const [catsCollapsed, setCatsCollapsed] = useState(() => { try { return localStorage.getItem("roster-cats-collapsed") === "1"; } catch { return false; } });
+  useEffect(() => { try { localStorage.setItem("roster-cats-collapsed", catsCollapsed ? "1" : "0"); } catch { /* */ } }, [catsCollapsed]);
   const [listH, setListH] = useState<number>(() => {
     const v = Number(localStorage.getItem("roster-devices-list-h"));
     return v >= 150 ? v : 380;
@@ -276,11 +280,28 @@ export function Devices() {
   };
 
   return (
-    <div className="page devices-layout">
+    <div className={`page devices-layout${catsCollapsed ? " cats-collapsed" : ""}`}>
       <aside className={`devices-aside${treeOpen ? " open" : ""}`}>
         <button type="button" className="btn ghost org-toggle" aria-expanded={treeOpen} onClick={() => setTreeOpen((o) => !o)}>
           <span>{t("Firmen & Tags")}</span>
         </button>
+        {catsCollapsed ? (
+          <button type="button" className="cats-rail" onClick={() => setCatsCollapsed(false)} title={t("Gerätekategorien ausklappen")}>
+            <NavIcon name="categories" size={16} />
+            <span className="cats-rail-label">{t("Gerätekategorien")}</span>
+          </button>
+        ) : (
+          <div className="cats-head">
+            <div>
+              <div className="cats-title">{t("Gerätekategorien")}</div>
+              <div className="muted small">{t("Kunden und Tags")}</div>
+            </div>
+            <button type="button" className="cats-collapse" onClick={() => setCatsCollapsed(true)}
+              title={t("Gerätekategorien einklappen")} aria-label={t("Gerätekategorien einklappen")}>
+              <NavIcon name="left" size={14} />
+            </button>
+          </div>
+        )}
         {tree && (
           <ClientTree tree={tree} total={data?.length ?? 0} selected={org} onSelect={(f) => { setOrg(f); setTreeOpen(false); }} isAdmin={isAdmin} tags={tagRows} />
         )}
