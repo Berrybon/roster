@@ -46,6 +46,9 @@ export function Devices() {
   const [showAdd, setShowAdd] = useState(false);
   // Filterauswahl über Navigation hinweg merken (z.B. Gerätedetail -> zurück).
   const [org, setOrg] = useState<OrgFilter>(() => {
+    // Von den Kacheln der Übersicht (all=1): Deren Zahlen gelten für alle Geräte – nicht
+    // im zuletzt gewählten Standort hängen bleiben (Discussion #45).
+    if (new URLSearchParams(window.location.search).get("all") === "1") return { kind: "all" };
     try {
       const s = sessionStorage.getItem("roster-org");
       if (s) return JSON.parse(s) as OrgFilter;
@@ -143,6 +146,8 @@ export function Devices() {
   const matchesHealth = (d: Device) => {
     if (healthCheck) return (d.failing_checks ?? []).some((fc) => fc.id === healthCheck);
     switch (health) {
+      case "online": return d.status === "online";
+      case "offline": return d.status === "offline";
       case "failing-checks": return (d.checks_failing ?? 0) > 0;
       case "failing-tasks": return (d.tasks_failing ?? 0) > 0;
       case "vulns": return (d.vuln_count ?? 0) > 0;
@@ -155,6 +160,8 @@ export function Devices() {
     }
   };
   const healthLabel: Record<string, string> = {
+    "online": t("Nur Geräte, die online sind"),
+    "offline": t("Nur Geräte, die offline sind"),
     "failing-checks": t("Nur Geräte mit fehlerhaften Checks"),
     "failing-tasks": t("Nur Geräte mit fehlerhaften Tasks"),
     "vulns": t("Nur Geräte mit Schwachstellen"),

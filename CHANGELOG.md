@@ -9,6 +9,7 @@ All notable changes to Roster are documented here. The format follows
 ### Fixed
 
 - Linux updates: the full upgrade (`apt-get dist-upgrade`) failed on Debian 13 and Proxmox VE 9 with "--with-new-pkgs is not understood in combination with the other options"; that option is now only passed to `apt-get upgrade` (#45).
+- Overview: the "Online" and "Offline" tiles opened the full device list; they now show only online or offline devices. All overview tiles open the list for all devices instead of the site selected last, matching the counts on the tiles (#45).
 
 ## [0.42.2] - 2026-12-26
 

@@ -2135,6 +2135,8 @@ export const EN: Record<string, string> = {
   "winget jetzt installieren": "Install winget now",
   "Agent-Update fehlgeschlagen": "Agent update failed",
   "Vollständige Ausgabe anzeigen": "Show full output",
+  "Nur Geräte, die online sind": "Only devices that are online",
+  "Nur Geräte, die offline sind": "Only devices that are offline",
   "Agent {from} jetzt auf {to} aktualisieren": "Update agent {from} to {to} now",
   "Agent auf „{host}\" jetzt auf {to} aktualisieren? Der Agent startet dabei neu.": "Update the agent on \"{host}\" to {to} now? The agent restarts in the process.",
   "Agent aktualisieren": "Update agent",
