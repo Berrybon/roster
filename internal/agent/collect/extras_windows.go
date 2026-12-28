@@ -68,8 +68,21 @@ func winSoftware(ctx context.Context) []shared.SoftwarePackage {
 }
 
 func winPrinters(ctx context.Context) []shared.Printer {
-	const script = `Get-CimInstance Win32_Printer | Select-Object Name,` +
-		`@{n='Driver';e={$_.DriverName}},@{n='Port';e={$_.PortName}},Default | ConvertTo-Json -Compress`
+	// Win32_Printer sieht als SYSTEM nur Drucker der Maschine. Per GPO/AD
+	// verbundene Netzwerkdrucker sind Verbindungen je Benutzer
+	// (HKU\<SID>\Printers\Connections\,,server,freigabe) – die geladenen
+	// Profile (angemeldete Benutzer) kommen dazu, Default nach deren Standarddrucker.
+	const script = `$r=@(Get-CimInstance Win32_Printer | Select-Object Name,` +
+		`@{n='Driver';e={$_.DriverName}},@{n='Port';e={$_.PortName}},Default);` +
+		`$seen=@{};foreach($p in $r){$seen[$p.Name.ToLower()]=1};` +
+		`foreach($u in Get-ChildItem Registry::HKEY_USERS -EA 0){` +
+		`$c=Join-Path $u.PSPath 'Printers\Connections';if(-not(Test-Path $c)){continue};` +
+		`$def=(Get-ItemProperty (Join-Path $u.PSPath 'Software\Microsoft\Windows NT\CurrentVersion\Windows') -EA 0).Device;` +
+		`if($def){$def=($def -split ',')[0]};` +
+		`foreach($k in Get-ChildItem $c -EA 0){$n=$k.PSChildName -replace ',','\';` +
+		`if($seen[$n.ToLower()]){continue};$seen[$n.ToLower()]=1;` +
+		`$r+=[pscustomobject]@{Name=$n;Driver='';Port='\\'+($n -split '\\')[2];Default=($def -eq $n)}}};` +
+		`ConvertTo-Json -InputObject @($r) -Compress`
 	type printer struct {
 		Name    string
 		Driver  string
