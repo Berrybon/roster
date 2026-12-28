@@ -117,6 +117,7 @@ func rfbServe(ctx context.Context, conn io.ReadWriter, src screenSource, log *sl
 	}
 
 	var lastFrame, lastClipPoll time.Time
+	var cad cadDetector
 	tight := false // Client unterstützt Tight-Encoding (7)?
 	fctx := &frameCtx{}
 	qualityLevel := 1 // 0=niedrig,1=mittel(adaptiv),2=hoch – via Steuerkanal (Typ 250)
@@ -189,8 +190,16 @@ func rfbServe(ctx context.Context, conn io.ReadWriter, src screenSource, log *sl
 			if _, err := io.ReadFull(conn, b); err != nil {
 				return err
 			}
+			down, ks := b[0] != 0, binary.BigEndian.Uint32(b[3:])
+			// Strg+Alt+Entf als Tasten (Web-Viewer/noVNC) lässt sich per SendInput
+			// nicht erzeugen – Windows Server verlangt sie aber am Anmeldebildschirm.
+			// Darum als echte SAS auslösen und die Entf-Taste nicht weiterreichen.
+			if sasOnKeys && cad.key(down, ks) {
+				agentSendSAS(log)
+				continue
+			}
 			if in, ok := src.(inputSink); ok {
-				in.Key(b[0] != 0, binary.BigEndian.Uint32(b[3:]))
+				in.Key(down, ks)
 			}
 		case 5: // PointerEvent: button-mask(1) + x(2) + y(2)
 			b := make([]byte, 5)
