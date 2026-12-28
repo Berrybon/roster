@@ -6,6 +6,7 @@ import { api, ApiError } from "../api";
 import type { Device, Policy, ClientTree as Tree, CustomField, Group } from "../types";
 import { ClientTree, OrgFilter } from "../components/ClientTree";
 import { NavIcon } from "../components/NavIcon";
+import { SidePanel } from "../components/SidePanel";
 import { AddComputerDialog } from "../components/AddComputerDialog";
 import { DevicePanel } from "../components/DevicePanel";
 import { DeviceFilter, evalFilter, hasFieldConditions, DFilter, FilterCtx, CheckOption, tagScope, hasTag, tagOptions } from "../components/DeviceFilter";
@@ -280,32 +281,41 @@ export function Devices() {
   };
 
   return (
-    <div className={`page devices-layout${catsCollapsed ? " cats-collapsed" : ""}`}>
+    <div className="page devices-layout">
       <aside className={`devices-aside${treeOpen ? " open" : ""}`}>
         <button type="button" className="btn ghost org-toggle" aria-expanded={treeOpen} onClick={() => setTreeOpen((o) => !o)}>
           <span>{t("Firmen & Tags")}</span>
         </button>
-        {catsCollapsed ? (
-          <button type="button" className="cats-rail" onClick={() => setCatsCollapsed(false)} title={t("Gerätekategorien ausklappen")}>
-            <NavIcon name="categories" size={16} />
-            <span className="cats-rail-label">{t("Gerätekategorien")}</span>
-          </button>
-        ) : (
-          <div className="cats-head">
-            <div>
-              <div className="cats-title">{t("Gerätekategorien")}</div>
-              <div className="muted small">{t("Kunden und Tags")}</div>
-            </div>
-            <button type="button" className="cats-collapse" onClick={() => setCatsCollapsed(true)}
-              title={t("Gerätekategorien einklappen")} aria-label={t("Gerätekategorien einklappen")}>
-              <NavIcon name="left" size={14} />
-            </button>
-          </div>
-        )}
         {tree && (
           <ClientTree tree={tree} total={data?.length ?? 0} selected={org} onSelect={(f) => { setOrg(f); setTreeOpen(false); }} isAdmin={isAdmin} tags={tagRows} />
         )}
       </aside>
+      {/* Breite Fenster: Gerätekategorien als eigene Leiste neben der Navigation */}
+      <SidePanel>
+        <aside className={`cats-panel${catsCollapsed ? " collapsed" : ""}`}>
+          {catsCollapsed ? (
+            <button type="button" className="cats-rail" onClick={() => setCatsCollapsed(false)} title={t("Gerätekategorien ausklappen")}>
+              <NavIcon name="categories" size={16} />
+              <span className="cats-rail-label">{t("Gerätekategorien")}</span>
+            </button>
+          ) : (
+            <>
+              <div className="cats-head">
+                <div className="cats-title">{t("Gerätekategorien")}</div>
+                <div className="muted small">{t("Kunden und Tags")}</div>
+              </div>
+              <div className="cats-body">
+                {tree && <ClientTree tree={tree} total={data?.length ?? 0} selected={org} onSelect={setOrg} isAdmin={isAdmin} tags={tagRows} />}
+              </div>
+            </>
+          )}
+          <button type="button" className="side-collapse" onClick={() => setCatsCollapsed((c) => !c)}
+            title={catsCollapsed ? t("Gerätekategorien ausklappen") : t("Gerätekategorien einklappen")}
+            aria-label={catsCollapsed ? t("Gerätekategorien ausklappen") : t("Gerätekategorien einklappen")}>
+            <NavIcon name={catsCollapsed ? "right" : "left"} size={14} />
+          </button>
+        </aside>
+      </SidePanel>
 
       <div className="devices-main">
         <header className="page-head">

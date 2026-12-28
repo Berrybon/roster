@@ -12,6 +12,7 @@ import { FleetVulnerabilities } from "./FleetVulnerabilities";
 import { NetworkScan } from "./NetworkScan";
 import { useQuery } from "@tanstack/react-query";
 import { NavIcon } from "./NavIcon";
+import { SidePanelSlot } from "./SidePanel";
 import { api } from "../api";
 import type { SecuritySummary, VersionInfo } from "../types";
 
@@ -87,6 +88,7 @@ export function Layout({ children }: { children: ReactNode }) {
   // Seitenleiste auf Symbole einklappen (im Browser gemerkt).
   const [collapsed, setCollapsed] = useState(() => readBool("roster-nav-collapsed"));
   useEffect(() => { try { localStorage.setItem("roster-nav-collapsed", collapsed ? "1" : "0"); } catch { /* */ } }, [collapsed]);
+  const [panelSlot, setPanelSlot] = useState<HTMLElement | null>(null);
   const location = useLocation();
   const setModal = (m: ModalKey | null) => { setModalState(m); if (m) setNavOpen(false); };
   useEffect(() => { setNavOpen(false); }, [location.pathname]);
@@ -180,6 +182,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <NavIcon name={collapsed ? "right" : "left"} size={14} />
         </button>
       </aside>
+      <div className="side-panel-slot" ref={setPanelSlot} />
       <div className="app-main">
       {ver?.demo && (
         <div className="demo-banner">
@@ -188,7 +191,7 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      <main className="content">{children}</main>
+      <main className="content"><SidePanelSlot.Provider value={panelSlot}>{children}</SidePanelSlot.Provider></main>
       </div>
 
       {modal === "groups" && <Modal onClose={() => setModal(null)}><Groups /></Modal>}
