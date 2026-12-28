@@ -6,12 +6,13 @@ import { useAuth } from "../auth";
 import { useI18n } from "../i18n";
 import { SeverityBadge } from "../components/StatusBadge";
 import { PatchHistoryTable } from "../components/PatchHistoryTable";
-import type { ClientTree, DeviceEOL, PackageDevice, PackageRepo, PackageVersionCount, PatchEvent, PatchSummary, PendingPatch } from "../types";
+import type { ClientTree, DeviceEOL, PackageDevice, PackageRepo, PackageVersionCount, PatchEvent, PatchSummary, PendingPatch, SoftwareNote } from "../types";
 import { EolBadge } from "../components/StatusBadge";
 import { LicensesTab } from "../components/Licenses";
 import { AppUpdatesTab } from "../components/AppUpdates";
 import { DockerUpdatesTab } from "../components/DockerUpdates";
-import { ask } from "../dialogs";
+import { ask, askText, notify } from "../dialogs";
+import { csvCell, downloadText } from "../export";
 
 // Patches ist die flottenweite Patch-Seite (PatchMon-Stil): Kopfzahlen, ausstehende
 // Updates aller Geräte (Sicherheits-Updates hervorgehoben), Filter, Mehrfachauswahl
@@ -152,6 +153,22 @@ function LifecycleTab() {
 // Geräten; Aufklappen zeigt die Geräte je Version.
 function PackagesTab() {
   const { t } = useI18n();
+  const { hasPerm } = useAuth();
+  const canOperate = hasPerm("devices.operate");
+  const qc = useQueryClient();
+  const [onlyNotes, setOnlyNotes] = useState(false);
+  const { data: noteList } = useQuery({ queryKey: ["software-notes"], queryFn: () => api.get<SoftwareNote[]>("/software/notes") });
+  const notes = useMemo(() => new Map((noteList ?? []).map((n) => [n.name, n])), [noteList]);
+  const setNote = useMutation({
+    mutationFn: (v: { name: string; note: string }) => api.put("/software/notes", v),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["software-notes"] }),
+    onError: (e: Error) => void notify(e.message),
+  });
+  const editNote = async (name: string) => {
+    const cur = notes.get(name)?.note ?? "";
+    const v = await askText(t("Notiz zu „{name}“ für alle Geräte (leer = löschen):", { name }), cur);
+    if (v !== null && v.trim() !== cur) setNote.mutate({ name, note: v });
+  };
   const [q, setQ] = useState("");
   const [debounced, setDebounced] = useState("");
   const [open, setOpen] = useState<string | null>(null);
@@ -170,6 +187,14 @@ function PackagesTab() {
     }
     return [...m.values()].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
   }, [rows]);
+  const shown = useMemo(() => (onlyNotes ? pkgs.filter((p) => notes.has(p.name)) : pkgs), [pkgs, notes, onlyNotes]);
+  const exportCSV = () => {
+    const head = [t("Paket"), t("Geräte"), t("Anzahl Versionen"), t("Versionen"), t("Notiz")];
+    const lines = shown.map((p) => [p.name, String(p.total), String(p.versions.length),
+      [...p.versions].sort((a, b) => b.devices - a.devices).map((v) => `${v.version || "—"} (${v.devices})`).join(", "),
+      notes.get(p.name)?.note ?? ""]);
+    downloadText("software.csv", "\uFEFF" + [head, ...lines].map((r) => r.map(csvCell).join(";")).join("\r\n") + "\r\n");
+  };
   const { data: devs } = useQuery({
     queryKey: ["package-devices", open],
     queryFn: () => api.get<PackageDevice[]>(`/packages/devices?name=${encodeURIComponent(open ?? "")}`),
@@ -182,15 +207,21 @@ function PackagesTab() {
           <input className="search" placeholder={t("Paketname suchen…")} value={q} onChange={(e) => setQ(e.target.value)} />
           <button className="btn ghost sm" type="submit">{t("Suchen")}</button>
         </form>
-        <span className="muted small">{t("{n} Pakete", { n: pkgs.length })}</span>
+        <div className="head-actions">
+          <label className={`chip check-inline ${onlyNotes ? "chip-on" : ""}`}>
+            <input type="checkbox" checked={onlyNotes} onChange={(e) => setOnlyNotes(e.target.checked)} /> {t("Nur mit Notiz")}
+          </label>
+          <span className="muted small">{t("{n} Pakete", { n: shown.length })}</span>
+          <button className="btn ghost sm" disabled={shown.length === 0} title={t("Liste als CSV herunterladen")} onClick={exportCSV}>⬇ CSV</button>
+        </div>
       </div>
       <p className="muted small">{t("Installierte Software aller Geräte, zusammengefasst nach Paket und Version – so sieht man Versionsstreuung und veraltete Stände auf einen Blick.")}</p>
-      {isLoading ? <p className="muted">{t("Lädt…")}</p> : pkgs.length === 0 ? <p className="empty">{t("Keine Pakete gefunden.")}</p> : (
+      {isLoading ? <p className="muted">{t("Lädt…")}</p> : shown.length === 0 ? <p className="empty">{t("Keine Pakete gefunden.")}</p> : (
         <div className="scroll-list" style={{ maxHeight: "70vh" }}>
           <table className="table">
-            <thead><tr><th>{t("Paket")}</th><th>{t("Geräte")}</th><th>{t("Versionen")}</th><th>{t("Verteilung")}</th></tr></thead>
+            <thead><tr><th>{t("Paket")}</th><th>{t("Geräte")}</th><th>{t("Versionen")}</th><th>{t("Verteilung")}</th><th>{t("Notiz")}</th></tr></thead>
             <tbody>
-              {pkgs.slice(0, 500).map((p) => {
+              {shown.slice(0, 500).map((p) => {
                 const isOpen = open === p.name;
                 const max = Math.max(...p.versions.map((v) => v.devices));
                 return [
@@ -208,10 +239,18 @@ function PackagesTab() {
                       ))}
                       {p.versions.length > 6 && <div className="muted small">+{p.versions.length - 6} {t("weitere")}</div>}
                     </td>
+                    <td className="sw-note" onClick={(e) => e.stopPropagation()}>
+                      {canOperate && (
+                        <button className="btn ghost sm" disabled={setNote.isPending}
+                          title={notes.has(p.name) ? t("Notiz bearbeiten") : t("Notiz hinzufügen (gilt für alle Geräte)")}
+                          onClick={() => void editNote(p.name)}>✎</button>
+                      )}
+                      {notes.get(p.name) && <div title={notes.get(p.name)!.updated_by}>{notes.get(p.name)!.note}</div>}
+                    </td>
                   </tr>,
                   ...(isOpen ? [(
                     <tr key={p.name + ":devs"}>
-                      <td colSpan={4} style={{ paddingLeft: 28 }}>
+                      <td colSpan={5} style={{ paddingLeft: 28 }}>
                         {!devs ? <span className="muted small">{t("Lädt…")}</span> : (
                           <table className="table">
                             <thead><tr><th>{t("Gerät")}</th><th>{t("Firma / Standort")}</th><th>{t("Betriebssystem")}</th><th>{t("Version")}</th></tr></thead>

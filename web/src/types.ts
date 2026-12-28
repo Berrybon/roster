@@ -168,6 +168,16 @@ export interface SoftwarePackage {
   publisher?: string;
 }
 
+// SoftwareNote ist eine Freitext-Notiz zu einem Programm: für alle Geräte
+// (device_id leer) oder für ein einzelnes Gerät.
+export interface SoftwareNote {
+  name: string;
+  device_id?: string;
+  note: string;
+  updated_by: string;
+  updated_at: string;
+}
+
 export interface Printer {
   name: string;
   driver?: string;

@@ -247,6 +247,8 @@ func (s *Server) routes() http.Handler {
 						r.Get("/devices/{id}/backup-runs", s.handleDeviceBackupRuns)
 						r.Get("/backup-runs/{id}", s.handleGetBackupRun)
 						r.Get("/devices/{id}/software-events", s.handleDeviceSoftwareEvents)
+						r.Get("/devices/{id}/software-notes", s.handleDeviceSoftwareNotes)
+						r.Get("/software/notes", s.handleFleetSoftwareNotes)
 						r.Post("/devices/{id}/scan-dir", s.handleScanDir)
 						r.Post("/devices/{id}/services", s.handleListServices)
 						r.Post("/devices/{id}/processes", s.handleListProcesses)
@@ -298,6 +300,8 @@ func (s *Server) routes() http.Handler {
 					r.Group(func(r chi.Router) {
 						r.Use(s.requirePerm(model.PermDevicesOperate))
 						r.Put("/devices/{id}/notes", s.handleSetDeviceNotes)
+						r.Put("/devices/{id}/software-notes", s.handleSetDeviceSoftwareNote)
+						r.Put("/software/notes", s.handleSetFleetSoftwareNote)
 						r.Post("/devices/{id}/todos", s.handleCreateTodo)
 						r.Patch("/todos/{id}", s.handleUpdateTodo)
 						r.Delete("/todos/{id}", s.handleDeleteTodo)

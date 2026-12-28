@@ -3,7 +3,7 @@ import { FSMO_LABELS } from "../dcInfo";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
-import type { VersionInfo, Device, Group, ClientTree, Script, CheckEvent, CheckResult, TaskResult, SoftwareEvent, DeviceSoftwareAlerts, PatchEvent, DeployPackage } from "../types";
+import type { VersionInfo, Device, Group, ClientTree, Script, CheckEvent, CheckResult, TaskResult, SoftwareEvent, DeviceSoftwareAlerts, PatchEvent, DeployPackage, SoftwareNote } from "../types";
 import { PatchHistoryTable } from "./PatchHistoryTable";
 import { DeviceFim } from "./DeviceFim";
 import { DeviceAuth, DeviceIncidents } from "./DeviceAuth";
@@ -34,7 +34,8 @@ import { UnmanagedDevicePanel } from "./UnmanagedDevicePanel";
 import { useAuth } from "../auth";
 import { useI18n } from "../i18n";
 import { DeviceAppUpdates } from "./AppUpdates";
-import { ask, notify } from "../dialogs";
+import { ask, askText, notify } from "../dialogs";
+import { csvCell, downloadText } from "../export";
 
 type Tab = "summary" | "live" | "checks" | "tasks" | "backups" | "history" | "storage" | "system" | "security" | "vulns" | "fim" | "incidents" | "authlog" | "compliance" | "events" | "files" | "software" | "updates" | "network" | "docker" | "proxmox" | "run" | "terminal" | "remote" | "fields";
 
@@ -119,6 +120,27 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
   const uninstallSw = useMutation({
     mutationFn: (v: { name: string; version?: string }) => api.post(`/devices/${id}/uninstall-software`, v),
     onSuccess: () => { invalidate(); void notify(t("Deinstallation eingereiht. Das Ergebnis steht unter „Ausführen“; die Softwareliste aktualisiert sich nach dem nächsten Check-in.")); },
+  });
+  const { data: swNotes } = useQuery({
+    queryKey: ["device-software-notes", id], queryFn: () => api.get<SoftwareNote[]>(`/devices/${id}/software-notes`),
+    enabled: tab === "software", staleTime: 30000,
+  });
+  // Notizen je Programm: für alle Geräte (fleet) und nur für dieses Gerät (dev).
+  const swNote = useMemo(() => {
+    const fleet = new Map<string, SoftwareNote>(), dev = new Map<string, SoftwareNote>();
+    for (const n of swNotes ?? []) (n.device_id ? dev : fleet).set(n.name, n);
+    return { fleet, dev };
+  }, [swNotes]);
+  const swRows = useMemo(() => {
+    const f = swFilter.toLowerCase();
+    return (device?.software ?? []).filter((s) => s.name.toLowerCase().includes(f)
+      || (swNote.dev.get(s.name)?.note ?? "").toLowerCase().includes(f)
+      || (swNote.fleet.get(s.name)?.note ?? "").toLowerCase().includes(f));
+  }, [device?.software, swFilter, swNote]);
+  const setSwNote = useMutation({
+    mutationFn: (v: { name: string; note: string }) => api.put(`/devices/${id}/software-notes`, v),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["device-software-notes", id] }),
+    onError: (e: Error) => void notify(e.message),
   });
   const { data: serverVer } = useQuery({
     queryKey: ["version"], queryFn: () => api.get<VersionInfo>("/version"), staleTime: 60 * 60 * 1000,
@@ -685,9 +707,16 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
         {tab === "software" && (
           <section className="card">
             <div className="page-head" style={{ marginBottom: 12 }}>
-              <h2 style={{ margin: 0 }}>Installierte Software ({(device.software ?? []).length})</h2>
+              <h2 style={{ margin: 0 }}>{t("Installierte Software")} ({(device.software ?? []).length})</h2>
               {(device.software ?? []).length > 0 && (
-                <input className="search" placeholder={t("Software filtern…")} value={swFilter} onChange={(e) => setSwFilter(e.target.value)} />
+                <div className="head-actions">
+                  <input className="search" placeholder={t("Software oder Notiz filtern…")} value={swFilter} onChange={(e) => setSwFilter(e.target.value)} />
+                  <button className="btn ghost sm" title={t("Gefilterte Softwareliste als CSV herunterladen")} onClick={() => {
+                    const head = [t("Name"), t("Version"), t("Herausgeber"), t("Notiz (dieses Gerät)"), t("Notiz (alle Geräte)")];
+                    const rows = swRows.map((s) => [s.name, s.version || "", s.publisher || "", swNote.dev.get(s.name)?.note ?? "", swNote.fleet.get(s.name)?.note ?? ""]);
+                    downloadText(`${device.hostname}-software.csv`, "\uFEFF" + [head, ...rows].map((r) => r.map(csvCell).join(";")).join("\r\n") + "\r\n");
+                  }}>⬇ CSV</button>
+                </div>
               )}
             </div>
             {(device.software ?? []).length === 0 ? (
@@ -695,10 +724,24 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
             ) : (
               <div className="scroll-list">
                 <table className="table">
-                  <thead><tr><th>{t("Name")}</th><th>{t("Version")}</th><th>{t("Herausgeber")}</th>{(canPackages || canOperate) && <th></th>}</tr></thead>
+                  <thead><tr><th>{t("Name")}</th><th>{t("Version")}</th><th>{t("Herausgeber")}</th><th>{t("Notiz")}</th>{(canPackages || canOperate) && <th></th>}</tr></thead>
                   <tbody>
-                    {device.software!.filter((s) => s.name.toLowerCase().includes(swFilter.toLowerCase())).map((s, i) => (
+                    {swRows.map((s, i) => {
+                      const dn = swNote.dev.get(s.name), fn = swNote.fleet.get(s.name);
+                      return (
                       <tr key={i}><td>{s.name}</td><td className="muted mono">{s.version || "—"}</td><td className="muted">{s.publisher || "—"}</td>
+                        <td className="sw-note">
+                          {canOperate && (
+                            <button className="btn ghost sm" title={dn ? t("Notiz für dieses Gerät bearbeiten") : t("Notiz für dieses Gerät hinzufügen")}
+                              disabled={setSwNote.isPending}
+                              onClick={async () => {
+                                const v = await askText(t("Notiz zu „{name}“ auf diesem Gerät (leer = löschen):", { name: s.name }), dn?.note ?? "");
+                                if (v !== null && v.trim() !== (dn?.note ?? "")) setSwNote.mutate({ name: s.name, note: v });
+                              }}>✎</button>
+                          )}
+                          {dn && <div title={t("Nur dieses Gerät · {by}", { by: dn.updated_by })}>{dn.note}</div>}
+                          {fn && <div className="muted small" title={t("Gilt für alle Geräte (Patches → Pakete) · {by}", { by: fn.updated_by })}>🌐 {fn.note}</div>}
+                        </td>
                         {(canPackages || canOperate) && <td style={{ whiteSpace: "nowrap", textAlign: "right" }}>{canPackages && (() => {
                           const pk = pkgFor(s.name);
                           return pk
@@ -714,7 +757,8 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
                           </button>
                         )}</td>}
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

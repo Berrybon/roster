@@ -264,6 +264,9 @@ a.btn { text-align: center; text-decoration: none; font-size: 13.333px; display:
 
 /* ---- Scrollbare Liste (z.B. Software) ---- */
 .scroll-list { max-height: 360px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+.sw-note { min-width: 140px; max-width: 340px; }
+.sw-note > div { white-space: pre-wrap; overflow-wrap: anywhere; }
+.sw-note > .btn { float: right; padding: 2px 7px; margin-left: 8px; }
 .scroll-list .table th { position: sticky; top: 0; background: var(--surface); }
 
 /* ---- Datenträger-Belegung ---- */

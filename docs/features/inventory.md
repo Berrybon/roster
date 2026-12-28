@@ -15,6 +15,8 @@ scanning required.
   uninstalled silently from the list ("Uninstall") or on many devices at once with the
   bulk action "Uninstall software" (Windows: msiexec, the registered silent uninstall
   command, Remove-AppxPackage for Store apps or winget; Linux: the package manager).
+  Each program can carry a note for this device (✎), alongside the note for all devices from
+  *Patches → Packages*; **⬇ CSV** exports the (filtered) list including notes.
 - **Listening/open ports**: the agent reports listening sockets (attack surface), with an
   external-reachability check and a ports-whitelist check type.
 - **Temperatures**: every sensor the system exposes (CPU package/cores, chipset, NVMe,

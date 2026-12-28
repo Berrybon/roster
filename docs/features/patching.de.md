@@ -78,6 +78,12 @@ Der Tab **Pakete** fasst die installierte Software aller Geräte nach Paket und 
 so sieht man Versionsstreuung oder eine verwundbare Version, die noch irgendwo läuft. Aufklappen
 zeigt die Geräte je Version.
 
+Zu jedem Paket lässt sich mit ✎ eine **Notiz für alle Geräte** hinterlegen, etwa „nicht updaten“,
+„Support-Ende“ oder „neue Version vorhanden“. „Nur mit Notiz“ filtert die Liste darauf, **⬇ CSV**
+exportiert sie mit Versionen, Anzahl Geräte und Notiz. Notizen für alle Geräte dürfen nur Benutzer
+ohne Bereichs-Einschränkung setzen. In der Softwareliste eines Geräts erscheint die Notiz mit 🌐,
+dort kommt bei Bedarf eine eigene Notiz nur für dieses Gerät dazu.
+
 Der Tab **Repositories** listet alle Paketquellen, die die Agenten melden: apt (`sources.list`,
 `sources.list.d`, deb822-`.sources`), dnf/yum- und zypper-`.repo`-Dateien, `pacman.conf`, apk,
 winget-Quellen und Homebrew-Taps. Quellen, deren Host nicht zur Distribution gehört, sind als

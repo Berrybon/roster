@@ -6,6 +6,9 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Software notes: a free-text note per program for all devices (Patches → Packages, with a "with note only" filter) and per device (software list), e.g. "do not update" or "end of support". Both lists can be exported as CSV (#47).
+
 ### Fixed
 - Windows software inventory now also lists Store/MSIX apps (e.g. PowerShell 7 from the Microsoft Store) and programs installed per user; both can also be uninstalled. After an agent update, the first check-in sets a new software baseline instead of logging every newly detected app as "installed" (#45).
 
