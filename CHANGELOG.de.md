@@ -10,6 +10,7 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 - Linux-Updates: Die vollständige Aktualisierung (`apt-get dist-upgrade`) scheiterte auf Debian 13 und Proxmox VE 9 mit „--with-new-pkgs kann in Kombination mit den anderen Optionen nicht interpretiert werden“; die Option geht jetzt nur noch an `apt-get upgrade` (#45).
 - Übersicht: Die Kacheln „Online“ und „Offline“ öffneten die komplette Geräteliste; jetzt zeigen sie nur die Geräte, die online bzw. offline sind. Alle Kacheln der Übersicht öffnen die Liste für alle Geräte statt für den zuletzt gewählten Standort – passend zu den Zahlen auf den Kacheln (#45).
+- Windows-Updates: Bereits installierte Updates, die nur noch auf den Neustart warten, gelten nicht mehr als ausstehend; Windows Update führt sie bis zum Neustart weiter als „nicht installiert“. Das Gerät zeigt stattdessen „Neustart ausstehend“ (#45).
 
 ## [0.42.2] - 2026-12-26
 
