@@ -11,7 +11,10 @@ manuelles Scannen nötig.
   Datenträger.
 - **Betriebssystem**: Name, Version, angemeldete Benutzer, Uptime.
 - **Netzwerk**: Schnittstellen mit IP- und MAC-Adressen; öffentliche IP.
-- **Software**: installierte Anwendungen mit Versionen; Drucker.
+- **Software**: installierte Anwendungen mit Versionen; Drucker. Programme lassen sich
+  direkt aus der Liste still deinstallieren („Deinstallieren“) oder mit der Sammelaktion
+  „Software deinstallieren“ auf vielen Geräten zugleich (Windows: msiexec, der hinterlegte
+  stille Deinstallationsbefehl oder winget; Linux: der Paketmanager).
 - **Lauschende/offene Ports**: Der Agent meldet lauschende Sockets (Angriffsfläche), dazu
   eine Prüfung der externen Erreichbarkeit und ein Check-Typ für eine Port-Whitelist.
 - **Temperaturen**: jeder Sensor, den das System bereitstellt (CPU-Package/-Kerne, Chipsatz,
