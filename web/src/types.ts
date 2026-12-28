@@ -36,6 +36,7 @@ export interface Interface {
   mac: string;
   ipv4: string;
   ipv6: string;
+  primary?: boolean;
 }
 
 export interface ListenPort {

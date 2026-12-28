@@ -6,6 +6,13 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Neu
+- Geräteliste: Die Spalte „IP-Adresse“ zeigt die Adresse der Schnittstelle mit der Standardroute (Agent ab 0.45.0) statt der alphabetisch ersten – darunter die weiteren Adressen (z. B. SAN, zweite Netzwerkkarte), ohne Docker-/Container-Brücken. In der Schnittstellenliste des Geräts ist die Standardroute markiert; der CSV-Export enthält alle Adressen.
+- Windows: Per GPO/Active Directory verbundene Netzwerkdrucker (Druckerverbindungen der angemeldeten Benutzer) erscheinen in der Druckerliste.
+
+### Behoben
+- Fernsteuerung im Browser: „Strg+Alt+Entf“ löst auf Windows jetzt eine echte Secure Attention Sequence aus, sodass die Anmeldung an Windows Server 2019/2022 funktioniert. Bisher kam die Tastenfolge nur als normale Tastendrücke an.
+
 ## [0.44.0] - 2026-12-28
 
 ### Neu

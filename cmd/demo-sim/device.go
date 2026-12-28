@@ -265,7 +265,7 @@ func (d *device) inventory() (shared.Inventory, *shared.MetricsSample) {
 		CPUModel: d.CPU, CPUCores: d.Cores, CPUThreads: d.Threads, CPUSockets: 1,
 		MemoryBytes: uint64(d.MemGiB) * gib, UptimeSec: uint64(now.Sub(d.bootAt).Seconds()), AgentVersion: version,
 		Disks: disks, PhysicalDisks: d.Phys, PublicIP: d.PublicIP,
-		Interfaces:    []shared.Interface{{Name: ifName(d.Platform), MAC: d.MAC, IPv4: []string{d.IP}}},
+		Interfaces:    []shared.Interface{{Name: ifName(d.Platform), MAC: d.MAC, IPv4: []string{d.IP}, Primary: true}},
 		Software:      d.Software, Printers: d.Printers, LoggedInUsers: d.Users, ListenPorts: d.Ports,
 		KernelRunning: d.Kernel, KernelInstalled: d.Kernel, OSBuild: d.OSBuild, OSCodename: d.Codename, OSEdition: d.Edition,
 		Containers: d.containers, Images: d.images, CollectedAt: now.UTC(), DomainController: d.DC,

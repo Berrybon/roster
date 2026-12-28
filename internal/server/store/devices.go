@@ -87,8 +87,8 @@ func (s *Store) UpdateInventory(ctx context.Context, deviceID string, inv shared
 	}
 	for _, iface := range inv.Interfaces {
 		if _, err := tx.ExecContext(ctx, s.rebind(`
-			INSERT INTO interfaces (device_id, name, mac, ipv4, ipv6) VALUES (?, ?, ?, ?, ?)`),
-			deviceID, iface.Name, iface.MAC, join(iface.IPv4), join(iface.IPv6)); err != nil {
+			INSERT INTO interfaces (device_id, name, mac, ipv4, ipv6, is_primary) VALUES (?, ?, ?, ?, ?, ?)`),
+			deviceID, iface.Name, iface.MAC, join(iface.IPv4), join(iface.IPv6), iface.Primary); err != nil {
 			return err
 		}
 	}
@@ -833,7 +833,7 @@ func (s *Store) RevokeDevice(ctx context.Context, id string) error {
 
 func (s *Store) interfacesFor(ctx context.Context, deviceID string) ([]model.Interface, error) {
 	rows, err := s.db.QueryContext(ctx, s.rebind(`
-		SELECT name, mac, ipv4, ipv6 FROM interfaces WHERE device_id = ? ORDER BY name`), deviceID)
+		SELECT name, mac, ipv4, ipv6, is_primary FROM interfaces WHERE device_id = ? ORDER BY is_primary DESC, name`), deviceID)
 	if err != nil {
 		return nil, err
 	}
@@ -841,7 +841,7 @@ func (s *Store) interfacesFor(ctx context.Context, deviceID string) ([]model.Int
 	var out []model.Interface
 	for rows.Next() {
 		var iface model.Interface
-		if err := rows.Scan(&iface.Name, &iface.MAC, &iface.IPv4, &iface.IPv6); err != nil {
+		if err := rows.Scan(&iface.Name, &iface.MAC, &iface.IPv4, &iface.IPv6, &iface.Primary); err != nil {
 			return nil, err
 		}
 		out = append(out, iface)

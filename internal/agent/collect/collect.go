@@ -219,5 +219,35 @@ func collectInterfaces() []shared.Interface {
 		}
 		out = append(out, entry)
 	}
+	markPrimary(out, defaultRouteIPv4())
 	return out
+}
+
+// defaultRouteIPv4 ermittelt die lokale Quell-IPv4 der Standardroute. Ein
+// UDP-"Connect" sendet kein Paket, er fragt nur die Routing-Tabelle ab.
+func defaultRouteIPv4() string {
+	c, err := net.Dial("udp4", "192.0.2.1:9") // TEST-NET-1, wird nie erreicht
+	if err != nil {
+		return ""
+	}
+	defer c.Close()
+	if a, ok := c.LocalAddr().(*net.UDPAddr); ok && !a.IP.IsUnspecified() {
+		return a.IP.String()
+	}
+	return ""
+}
+
+// markPrimary setzt Primary an der Schnittstelle, die ip trägt.
+func markPrimary(ifs []shared.Interface, ip string) {
+	if ip == "" {
+		return
+	}
+	for i := range ifs {
+		for _, v := range ifs[i].IPv4 {
+			if v == ip {
+				ifs[i].Primary = true
+				return
+			}
+		}
+	}
 }

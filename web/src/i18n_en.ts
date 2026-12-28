@@ -2134,6 +2134,7 @@ export const EN: Record<string, string> = {
   "winget-Installation eingereiht – danach erneut suchen. Ergebnis unter „Ausführen“.": "winget installation queued – search again afterwards. Result under \"Run\".",
   "winget jetzt installieren": "Install winget now",
   "Agent-Update fehlgeschlagen": "Agent update failed",
+  "Standardroute": "Default route",
   "Vollständige Ausgabe anzeigen": "Show full output",
   "Installierte Software": "Installed software",
   "Software oder Notiz filtern…": "Filter software or notes…",

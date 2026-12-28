@@ -893,7 +893,7 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
               <thead><tr><th>{t("Name")}</th><th>{t("MAC-Adresse")}</th><th>IPv4</th><th>IPv6</th></tr></thead>
               <tbody>
                 {(device.interfaces ?? []).map((i, idx) => (
-                  <tr key={idx}><td>{i.name}</td><td className="mono"><CopyText value={i.mac || "—"} /></td><td className="mono">{(i.ipv4 || "—").split(",").map((ip, k) => <div key={k}><CopyText value={ip.trim()} /></div>)}</td><td className="mono">{(i.ipv6 || "—").split(",").map((ip, k) => <div key={k}><CopyText value={ip.trim()} /></div>)}</td></tr>
+                  <tr key={idx}><td>{i.name}{i.primary && <div className="muted small">{t("Standardroute")}</div>}</td><td className="mono"><CopyText value={i.mac || "—"} /></td><td className="mono">{(i.ipv4 || "—").split(",").map((ip, k) => <div key={k}><CopyText value={ip.trim()} /></div>)}</td><td className="mono">{(i.ipv6 || "—").split(",").map((ip, k) => <div key={k}><CopyText value={ip.trim()} /></div>)}</td></tr>
                 ))}
                 {(device.interfaces ?? []).length === 0 && <tr><td colSpan={4} className="empty">{t("Keine Schnittstellen gemeldet.")}</td></tr>}
               </tbody>

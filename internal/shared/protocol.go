@@ -618,6 +618,8 @@ type Interface struct {
 	MAC  string   `json:"mac"`
 	IPv4 []string `json:"ipv4"`
 	IPv6 []string `json:"ipv6"`
+	// Primary: Schnittstelle, über die die Standardroute geht (ab 0.45.0).
+	Primary bool `json:"primary,omitempty"`
 }
 
 // Command ist ein an den Agent gerichteter Befehl (spätere Phase).

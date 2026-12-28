@@ -493,6 +493,8 @@ type Interface struct {
 	MAC  string `json:"mac"`
 	IPv4 string `json:"ipv4"`
 	IPv6 string `json:"ipv6"`
+	// Primary: Schnittstelle mit der Standardroute (Agent ab 0.45.0).
+	Primary bool `json:"primary,omitempty"`
 }
 
 // ListenPort ist ein lauschender Socket des Geräts (Angriffsfläche). Public=true,
