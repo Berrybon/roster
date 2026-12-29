@@ -8,6 +8,7 @@ All notable changes to Roster are documented here. The format follows
 
 ### Added
 - Device list: the "IP address" column shows the address of the interface holding the default route (agent 0.45.0+) instead of the alphabetically first one, with the other addresses (e.g. SAN, second NIC) below, excluding Docker/container bridges. The device's interface list marks the default route; CSV export includes all addresses.
+- Device list: columns can be reordered freely under "☷ Columns" (drag or ↑/↓); newly enabled columns are appended. The order is saved in the user account.
 - Windows: network printers connected via GPO/Active Directory (per-user printer connections of signed-in users) now appear in the printer list.
 
 ### Fixed

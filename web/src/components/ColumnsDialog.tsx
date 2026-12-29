@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useI18n } from "../i18n";
 import type { DevColumn } from "../deviceColumns";
 import { CF_PREFIX, DEFAULT_COLUMNS } from "../deviceColumns";
@@ -12,8 +13,22 @@ export function ColumnsDialog({ all, value, onChange, onClose }: {
   const base = all.filter((c) => !c.key.startsWith(CF_PREFIX));
   const custom = all.filter((c) => c.key.startsWith(CF_PREFIX));
 
-  // Reihenfolge: Stammdaten in Registerreihenfolge, danach die Felder.
-  const apply = (next: Set<string>) => onChange(all.filter((c) => next.has(c.key) || c.locked).map((c) => c.key));
+  // Reihenfolge bleibt wie gewählt; neu eingeschaltete Spalten kommen ans Ende.
+  const byKey = new Map(all.map((c) => [c.key, c]));
+  const apply = (next: Set<string>) => {
+    const keep = value.filter((k) => next.has(k) || byKey.get(k)?.locked);
+    const added = all.filter((c) => (next.has(c.key) || c.locked) && !keep.includes(c.key)).map((c) => c.key);
+    onChange([...keep, ...added]);
+  };
+  const order = value.filter((k) => byKey.has(k));
+  const move = (from: number, to: number) => {
+    if (to < 0 || to >= order.length || from === to) return;
+    const n = [...order];
+    const [k] = n.splice(from, 1);
+    n.splice(to, 0, k);
+    onChange(n);
+  };
+  const [drag, setDrag] = useState<number | null>(null);
   const toggle = (key: string) => { const n = new Set(on); if (n.has(key)) n.delete(key); else n.add(key); apply(n); };
   const setGroup = (cols: DevColumn[], add: boolean) => { const n = new Set(on); cols.forEach((c) => (add ? n.add(c.key) : n.delete(c.key))); apply(n); };
 
@@ -51,6 +66,25 @@ export function ColumnsDialog({ all, value, onChange, onClose }: {
         {custom.length > 0
           ? group(t("Benutzerdefinierte Felder"), custom)
           : <div className="muted small" style={{ marginTop: 14 }}>{t("Keine benutzerdefinierten Felder für Geräte angelegt.")}</div>}
+
+        <section style={{ marginTop: 18 }}>
+          <strong>{t("Reihenfolge")}</strong>
+          <span className="muted small" style={{ marginLeft: 10 }}>{t("Ziehen oder mit ↑ ↓ verschieben – von oben nach unten = von links nach rechts.")}</span>
+          <ol className="col-order">
+            {order.map((k, i) => (
+              <li key={k} draggable
+                className={drag === i ? "dragging" : undefined}
+                onDragStart={(e) => { setDrag(i); e.dataTransfer.effectAllowed = "move"; }}
+                onDragOver={(e) => { e.preventDefault(); if (drag !== null && drag !== i) { move(drag, i); setDrag(i); } }}
+                onDragEnd={() => setDrag(null)}>
+                <span className="col-grip" aria-hidden="true">⠿</span>
+                <span className="col-name">{byKey.get(k)?.label}</span>
+                <button className="btn ghost sm" disabled={i === 0} onClick={() => move(i, i - 1)} aria-label={t("Nach oben")}>↑</button>
+                <button className="btn ghost sm" disabled={i === order.length - 1} onClick={() => move(i, i + 1)} aria-label={t("Nach unten")}>↓</button>
+              </li>
+            ))}
+          </ol>
+        </section>
 
         <div style={{ display: "flex", justifyContent: "space-between", gap: 10, marginTop: 20 }}>
           <button className="btn ghost" onClick={() => onChange(DEFAULT_COLUMNS)}>{t("Standard wiederherstellen")}</button>
