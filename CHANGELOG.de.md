@@ -7,6 +7,7 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 ## [Unreleased]
 
 ### Neu
+- Neue Navigation: Seitenleiste links statt Kopfleiste, gruppiert in Überwachen, Automatisieren, Werkzeuge und Verwaltung, auf Symbole einklappbar. Auf der Geräteseite stehen Clients/Standorte und Tags als eigene, ebenfalls einklappbare Leiste „Gerätekategorien“ daneben. Beide Zustände merkt sich der Browser; auf dem Handy öffnet sich das Menü als Schublade.
 - Geräteliste: Die Spalte „IP-Adresse“ zeigt die Adresse der Schnittstelle mit der Standardroute (Agent ab 0.45.0) statt der alphabetisch ersten – darunter die weiteren Adressen (z. B. SAN, zweite Netzwerkkarte), ohne Docker-/Container-Brücken. In der Schnittstellenliste des Geräts ist die Standardroute markiert; der CSV-Export enthält alle Adressen.
 - Geräteliste: Die Spalten lassen sich unter „☷ Spalten“ frei anordnen (ziehen oder ↑/↓); neu eingeschaltete Spalten kommen ans Ende. Die Reihenfolge wird im Benutzerkonto gespeichert.
 - Windows: Per GPO/Active Directory verbundene Netzwerkdrucker (Druckerverbindungen der angemeldeten Benutzer) erscheinen in der Druckerliste.

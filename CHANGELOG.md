@@ -7,6 +7,7 @@ All notable changes to Roster are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- New navigation: left sidebar instead of the top bar, grouped into Monitor, Automate, Tools and Administration, collapsible to icons. On the devices page, clients/sites and tags sit next to it as their own collapsible "Device categories" bar. The browser remembers both states; on phones the menu opens as a drawer.
 - Device list: the "IP address" column shows the address of the interface holding the default route (agent 0.45.0+) instead of the alphabetically first one, with the other addresses (e.g. SAN, second NIC) below, excluding Docker/container bridges. The device's interface list marks the default route; CSV export includes all addresses.
 - Device list: columns can be reordered freely under "☷ Columns" (drag or ↑/↓); newly enabled columns are appended. The order is saved in the user account.
 - Windows: network printers connected via GPO/Active Directory (per-user printer connections of signed-in users) now appear in the printer list.
