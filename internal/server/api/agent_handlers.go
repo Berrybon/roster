@@ -215,6 +215,7 @@ func (s *Server) handleCheckin(w http.ResponseWriter, r *http.Request) {
 		Commands:           commands,
 		LatestAgentVersion: s.version,
 		Policy:             policy,
+		Network:            s.agentNetwork(r.Context()),
 	})
 }
 

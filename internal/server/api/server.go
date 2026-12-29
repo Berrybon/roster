@@ -21,6 +21,7 @@ import (
 	"github.com/boonkerz/roster/internal/server/model"
 	"github.com/boonkerz/roster/internal/server/netguard"
 	"github.com/boonkerz/roster/internal/server/store"
+	"github.com/boonkerz/roster/internal/shared"
 )
 
 // Server bündelt Abhängigkeiten der HTTP-Handler.
@@ -51,12 +52,14 @@ type Server struct {
 	responses     chan responseJob // Aufträge für den seriellen Reaktions-Worker (Sperren usw.)
 	imageVulnKick chan struct{}    // stößt den OSV-Abgleich der Container-Images an
 
-	tzMu        sync.RWMutex    // schützt den Zeitzonen-Cache (siehe timezone.go)
-	tzName      string          // zuletzt gelesener IANA-Name aus app_settings
-	tzLoc       *time.Location  // dazu aufgelöste Zone
-	userLimiter *attemptLimiter // kontoweite Fehlversuche über alle IPs (höhere Grenze)
-	totpSteps   *totpStepGuard  // verhindert die Wiederverwendung von TOTP-Codes
-	releases    *releaseChecker // neuestes GitHub-Release für die Versionsanzeige
+	netMu       sync.RWMutex         // schützt den Cache der Agent-Netzwerkeinstellung (agent_network.go)
+	netCache    *shared.AgentNetwork // nil = noch nicht gelesen
+	tzMu        sync.RWMutex         // schützt den Zeitzonen-Cache (siehe timezone.go)
+	tzName      string               // zuletzt gelesener IANA-Name aus app_settings
+	tzLoc       *time.Location       // dazu aufgelöste Zone
+	userLimiter *attemptLimiter      // kontoweite Fehlversuche über alle IPs (höhere Grenze)
+	totpSteps   *totpStepGuard       // verhindert die Wiederverwendung von TOTP-Codes
+	releases    *releaseChecker      // neuestes GitHub-Release für die Versionsanzeige
 
 	authCfg atomic.Pointer[model.AuthConfig] // Konfiguration der externen Anmeldung (Cache)
 	oidc    *extauth.OIDC                    // OIDC-Anbieter (Discovery-Cache)
@@ -288,6 +291,8 @@ func (s *Server) routes() http.Handler {
 						Get("/settings/general", s.handleGetGeneralSettings)
 					r.With(s.requirePermAny(model.PermSettings, model.PermPolicies)).
 						Get("/settings/security", s.handleGetSecuritySettings)
+					r.With(s.requirePerm(model.PermSettings)).
+						Get("/settings/agent-network", s.handleGetAgentNetwork)
 
 					// --- Einstellungen lesen (page.settings) ---
 					r.Group(func(r chi.Router) {
@@ -447,6 +452,7 @@ func (s *Server) routes() http.Handler {
 					r.Group(func(r chi.Router) {
 						r.Use(s.requirePerm(model.PermSettings))
 						r.Put("/settings/general", s.handleSetGeneralSettings)
+						r.Put("/settings/agent-network", s.handleSetAgentNetwork)
 						r.Post("/eol/refresh", s.handleEOLRefresh)
 						r.Post("/security/threat/refresh", s.handleThreatRefresh)
 						r.Put("/settings/security", s.handleSetSecuritySettings)

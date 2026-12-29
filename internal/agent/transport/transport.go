@@ -23,6 +23,7 @@ import (
 // Client spricht die Agent-API des Servers an.
 type Client struct {
 	baseURL string
+	fo      *failover // Ausweichen auf Ersatzadressen/-DNS (nil bei unlesbarer URL)
 	http    *http.Client
 	stream  *http.Client // ohne Timeout, für Long-Poll (Wake) und WebSockets
 }
@@ -43,11 +44,34 @@ func New(baseURL, caCertPath string, insecure bool) (*Client, error) {
 		tlsCfg.RootCAs = pool
 	}
 	tr := &http.Transport{TLSClientConfig: tlsCfg}
+	var fo *failover
+	if u, err := url.Parse(baseURL); err == nil && u.Hostname() != "" {
+		port := u.Port()
+		if port == "" {
+			port = "80"
+			if u.Scheme == "https" {
+				port = "443"
+			}
+		}
+		fo = newFailover(u.Hostname(), port, tlsCfg)
+		tr.DialContext = fo.DialContext
+		if u.Scheme == "https" {
+			tr.DialTLSContext = fo.DialTLSContext
+		}
+	}
 	return &Client{
+		fo:      fo,
 		baseURL: strings.TrimRight(baseURL, "/"),
 		http:    &http.Client{Timeout: 30 * time.Second, Transport: tr},
 		stream:  &http.Client{Transport: tr}, // kein Timeout: Wake-Poll & WS dürfen lange offen sein
 	}, nil
+}
+
+// SetNetwork übernimmt die zentral eingestellten Ersatzadressen und Ersatz-DNS-Server.
+func (c *Client) SetNetwork(addrs, dns []string) {
+	if c.fo != nil {
+		c.fo.set(addrs, dns)
+	}
 }
 
 // Enroll tauscht das Enrollment-Token gegen ein dauerhaftes Agent-Token.

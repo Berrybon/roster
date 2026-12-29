@@ -6,6 +6,9 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Agent connection failover: under Settings → General you can add further server addresses and fallback DNS servers. If the agent (0.46.0+) cannot resolve the server name it asks the fallback DNS servers; if the main address is unreachable it uses the next address. Agents keep the entries locally; the certificate is still verified against the main name.
+
 ## [0.45.0] - 2026-12-29
 
 ### Added

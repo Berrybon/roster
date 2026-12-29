@@ -149,6 +149,18 @@ type CheckinResponse struct {
 	LatestAgentVersion string `json:"latest_agent_version"`
 	// Policy ist die für dieses Gerät wirksame Policy (Checks + Tasks), nil wenn keine.
 	Policy *PolicyBundle `json:"policy,omitempty"`
+	// Network: zentral eingestellte Ausfall-Adressen und Ersatz-DNS-Server für die
+	// Verbindung zum Server (ab 0.46.0; immer gesetzt, leere Listen = keine).
+	Network *AgentNetwork `json:"network,omitempty"`
+}
+
+// AgentNetwork beschreibt, wie der Agent den Server erreicht, wenn die Hauptadresse
+// ausfällt: FallbackAddrs sind weitere Adressen desselben Servers ("host", "host:port"
+// oder URL), FallbackDNS Ersatz-Nameserver ("1.1.1.1" oder "ip:port"), die gefragt
+// werden, wenn der System-DNS einen Namen nicht auflösen kann.
+type AgentNetwork struct {
+	FallbackAddrs []string `json:"fallback_addresses"`
+	FallbackDNS   []string `json:"fallback_dns"`
 }
 
 // PolicyBundle ist die für ein Gerät aufgelöste Policy (vererbt über Client/Site/Gerät).

@@ -105,8 +105,9 @@ type program struct {
 	log        *slog.Logger
 	cancel     context.CancelFunc
 
-	client     *transport.Client // HTTP-Client zum Server (für Fortschritts-Posts)
-	agentToken string            // Agent-Token (für authentifizierte Posts)
+	client     *transport.Client    // HTTP-Client zum Server (für Fortschritts-Posts)
+	network    *shared.AgentNetwork // zuletzt übernommene Ersatzadressen/-DNS
+	agentToken string               // Agent-Token (für authentifizierte Posts)
 
 	mu      sync.Mutex
 	updates *shared.OSUpdateInfo // zuletzt ermittelte OS-Updates (Cache)
@@ -224,6 +225,9 @@ func (p *program) run(ctx context.Context) {
 	p.stateDir = filepath.Dir(cfg.StatePath)
 	setupScriptTempDir(p.stateDir, p.log)
 	response.Init(p.stateDir, cfg.ServerURL)
+	if n, ok := loadNetwork(p.stateDir); ok {
+		p.applyNetwork(client, n, false)
+	}
 	go p.responseExpireLoop(ctx)
 	p.fimNow = make(chan struct{}, 1)
 	go p.fimLoop(ctx)
@@ -413,6 +417,9 @@ func (p *program) checkin(ctx context.Context, client *transport.Client, state a
 	p.policy = resp.Policy
 	p.commandQueue = append(p.commandQueue, resp.Commands...)
 	p.mu.Unlock()
+	if resp.Network != nil {
+		p.applyNetwork(client, *resp.Network, true)
+	}
 	p.log.Info("checkin ok", "hostname", inv.Hostname, "interfaces", len(inv.Interfaces))
 	var next time.Duration
 	if resp.NextCheckinSec > 0 {

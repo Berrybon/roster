@@ -24,7 +24,7 @@ function useSettingsAreas() {
   const canOperate = isAdmin || user?.role === "technician";
   return [
     { key: "general" as const, label: t("Allgemein"), adminOnly: false,
-      render: () => <><Timezone />{isAdmin && <SelfBackupSettings />}</> },
+      render: () => <><Timezone /><AgentNetwork />{isAdmin && <SelfBackupSettings />}</> },
     { key: "users" as const, label: t("Benutzer & Rollen"), adminOnly: true,
       render: () => <><Users /><ExternalAuthSettings /><Roles /><Tokens /></> },
     { key: "notify" as const, label: t("Benachrichtigungen"), adminOnly: false,
@@ -235,6 +235,48 @@ function SecurityMonitoring() {
         </div>
         {err && <p className="error small">{err}</p>}
       </div>
+    </section>
+  );
+}
+
+// AgentNetwork: Ersatzadressen und Ersatz-DNS-Server, über die Agents den Server
+// erreichen, wenn die Hauptadresse oder der DNS des Systems ausfällt.
+function AgentNetwork() {
+  const { t } = useI18n();
+  const qc = useQueryClient();
+  const { data } = useQuery<{ fallback_addresses: string[]; fallback_dns: string[] }>({
+    queryKey: ["settings", "agent-network"], queryFn: () => api.get("/settings/agent-network"),
+  });
+  const [addrs, setAddrs] = useState<string | null>(null);
+  const [dns, setDns] = useState<string | null>(null);
+  const [msg, setMsg] = useState("");
+  const lines = (s: string) => s.split(/[\n,]/).map((x) => x.trim()).filter(Boolean);
+  const curAddrs = addrs ?? (data?.fallback_addresses ?? []).join("\n");
+  const curDns = dns ?? (data?.fallback_dns ?? []).join("\n");
+  const save = useMutation({
+    mutationFn: () => api.put("/settings/agent-network", { fallback_addresses: lines(curAddrs), fallback_dns: lines(curDns) }),
+    onSuccess: () => { setAddrs(null); setDns(null); setMsg(t("Gespeichert – die Agents übernehmen es beim nächsten Checkin.")); qc.invalidateQueries({ queryKey: ["settings", "agent-network"] }); },
+    onError: (e: Error) => setMsg(e.message),
+  });
+  return (
+    <section className="card">
+      <h2>{t("Agent-Verbindung (Ausfallsicherheit)")}</h2>
+      <p className="muted small">{t("Fällt die Hauptadresse des Servers aus oder kann der DNS des Geräts sie nicht auflösen, versucht der Agent zuerst die Ersatz-DNS-Server und dann die weiteren Adressen. Die Agents merken sich die Einträge, damit sie auch beim Ausfall greifen. Das Zertifikat wird bei IP-Adressen gegen den Hauptnamen geprüft – die Adresse muss also denselben Roster-Server mit demselben Zertifikat erreichen.")}</p>
+      <div className="form-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 14 }}>
+        <label>{t("Weitere Server-Adressen")}
+          <textarea rows={3} value={curAddrs} onChange={(e) => setAddrs(e.target.value)} placeholder={"192.168.1.10\nbackup.example.com:8443"} />
+          <span className="muted small">{t("Eine je Zeile: IP, Hostname oder URL, optional mit Port (sonst der Port der Hauptadresse).")}</span>
+        </label>
+        <label>{t("Ersatz-DNS-Server")}
+          <textarea rows={3} value={curDns} onChange={(e) => setDns(e.target.value)} placeholder={"192.168.1.1\n1.1.1.1"} />
+          <span className="muted small">{t("Eine IP je Zeile, optional mit Port (Standard 53).")}</span>
+        </label>
+      </div>
+      <div className="inline-form" style={{ marginTop: 10 }}>
+        <button className="btn primary" disabled={(addrs === null && dns === null) || save.isPending} onClick={() => { setMsg(""); save.mutate(); }}>{t("Speichern")}</button>
+        {msg && <span className="muted small">{msg}</span>}
+      </div>
+      <p className="muted small" style={{ marginTop: 8 }}>{t("Gilt ab Agent 0.46.0.")}</p>
     </section>
   );
 }

@@ -6,6 +6,9 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Neu
+- Agent-Verbindung mit Ausfallsicherheit: Unter Einstellungen → Allgemein lassen sich weitere Server-Adressen und Ersatz-DNS-Server hinterlegen. Kann der Agent (ab 0.46.0) den Server-Namen nicht auflösen, fragt er die Ersatz-DNS-Server; ist die Hauptadresse nicht erreichbar, nimmt er die nächste Adresse. Die Agents merken sich die Einträge lokal, das Zertifikat wird weiter gegen den Hauptnamen geprüft.
+
 ## [0.45.0] - 2026-12-29
 
 ### Neu
