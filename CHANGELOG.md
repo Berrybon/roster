@@ -6,6 +6,8 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-29
+
 ### Added
 - New navigation: left sidebar instead of the top bar, grouped into Monitor, Automate, Tools and Administration, collapsible to icons. On the devices page, clients/sites and tags sit next to it as their own collapsible "Device categories" bar. The browser remembers both states; on phones the menu opens as a drawer.
 - Device list: the "IP address" column shows the address of the interface holding the default route (agent 0.45.0+) instead of the alphabetically first one, with the other addresses (e.g. SAN, second NIC) below, excluding Docker/container bridges. The device's interface list marks the default route; CSV export includes all addresses.
@@ -792,7 +794,8 @@ All notable changes to Roster are documented here. The format follows
 - Proxmox guests via the agent on the PVE host (start/stop, backup status).
 - Temperature sensors with history and `temperature` check.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.44.0...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.45.0...HEAD
+[0.45.0]: https://github.com/boonkerz/roster/compare/v0.44.0...v0.45.0
 [0.44.0]: https://github.com/boonkerz/roster/compare/v0.43.0...v0.44.0
 [0.43.0]: https://github.com/boonkerz/roster/compare/v0.42.2...v0.43.0
 [0.42.2]: https://github.com/boonkerz/roster/compare/v0.42.1...v0.42.2
