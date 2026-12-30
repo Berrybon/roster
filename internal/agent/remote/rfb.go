@@ -71,6 +71,41 @@ func latin1Encode(s string) []byte {
 }
 
 // rfbPixelFormat: 32 bpp, Tiefe 24, little-endian, TrueColor, Shifts R=16/G=8/B=0.
+// pixFmt ist ein vom Client gewünschtes 32-bpp-True-Colour-Format (8 Bit je Kanal).
+type pixFmt struct {
+	rs, gs, bs uint
+	bigEndian  bool
+}
+
+// parsePixelFormat wertet die 16 Byte eines SetPixelFormat aus. nil, wenn es unser
+// eigenes Format ist oder nicht unterstützt wird (dann bleibt es bei BGRX).
+func parsePixelFormat(b []byte) *pixFmt {
+	if len(b) < 16 || b[0] != 32 || b[3] == 0 {
+		return nil
+	}
+	if binary.BigEndian.Uint16(b[4:]) != 255 || binary.BigEndian.Uint16(b[6:]) != 255 || binary.BigEndian.Uint16(b[8:]) != 255 {
+		return nil
+	}
+	pf := &pixFmt{rs: uint(b[10]), gs: uint(b[11]), bs: uint(b[12]), bigEndian: b[2] != 0}
+	if pf.rs > 24 || pf.gs > 24 || pf.bs > 24 || (*pf == pixFmt{rs: 16, gs: 8, bs: 0}) {
+		return nil
+	}
+	return pf
+}
+
+// appendBGRX wandelt BGRX-Pixel in das Client-Format um.
+func (pf *pixFmt) appendBGRX(dst, row []byte) []byte {
+	for i := 0; i+3 < len(row); i += 4 {
+		v := uint32(row[i+2])<<pf.rs | uint32(row[i+1])<<pf.gs | uint32(row[i])<<pf.bs
+		if pf.bigEndian {
+			dst = append(dst, byte(v>>24), byte(v>>16), byte(v>>8), byte(v))
+		} else {
+			dst = append(dst, byte(v), byte(v>>8), byte(v>>16), byte(v>>24))
+		}
+	}
+	return dst
+}
+
 func rfbPixelFormat() []byte {
 	return []byte{
 		32, 24, 0, 1, // bpp, depth, big-endian=0, true-colour=1
@@ -119,6 +154,7 @@ func rfbServe(ctx context.Context, conn io.ReadWriter, src screenSource, log *sl
 	var lastFrame, lastClipPoll time.Time
 	var cad cadDetector
 	tight := false // Client unterstützt Tight-Encoding (7)?
+	var clientPF *pixFmt // nil = unser BGRX-Format
 	fctx := &frameCtx{}
 	qualityLevel := 1 // 0=niedrig,1=mittel(adaptiv),2=hoch – via Steuerkanal (Typ 250)
 	hdr := make([]byte, 1)
@@ -130,10 +166,14 @@ func rfbServe(ctx context.Context, conn io.ReadWriter, src screenSource, log *sl
 			return err
 		}
 		switch hdr[0] {
-		case 0: // SetPixelFormat (3 padding + 16 pf) – wir bleiben bei unserem Format
-			if err := skip(conn, 19); err != nil {
+		case 0: // SetPixelFormat (3 padding + 16 pf): noVNC wünscht z. B. Rot bei Shift 0.
+			// Unterstützt wird 32 bpp True-Colour mit 8 Bit je Kanal; sonst bleibt unser Format.
+			b := make([]byte, 19)
+			if _, err := io.ReadFull(conn, b); err != nil {
 				return err
 			}
+			clientPF = parsePixelFormat(b[3:])
+			fctx.pf = clientPF
 		case 2: // SetEncodings (1 padding + 2 count + count*4)
 			b := make([]byte, 3)
 			if _, err := io.ReadFull(conn, b); err != nil {
@@ -164,7 +204,7 @@ func rfbServe(ctx context.Context, conn io.ReadWriter, src screenSource, log *sl
 			// frisches Vollbild in der neuen Größe schicken.
 			if nw, nh := src.Bounds(); (nw != w || nh != h) && nw > 0 && nh > 0 {
 				w, h = nw, nh
-				fctx = &frameCtx{}
+				fctx = &frameCtx{pf: clientPF}
 				incremental = false
 				if err := writeDesktopSize(conn, w, h); err != nil {
 					return err
@@ -261,7 +301,7 @@ func rfbServe(ctx context.Context, conn io.ReadWriter, src screenSource, log *sl
 				if qualityLevel > 2 {
 					qualityLevel = 2
 				}
-				fctx = &frameCtx{} // Neuaufbau, damit die neue Qualität sofort greift
+				fctx = &frameCtx{pf: clientPF} // Neuaufbau, damit die neue Qualität sofort greift
 			case 5: // Adaptive Auflösung: gewünschte Größe w(2)+h(2); 0,0 = nativ wiederherstellen
 				b := make([]byte, 4)
 				if _, err := io.ReadFull(conn, b); err != nil {
@@ -289,6 +329,7 @@ const jpegMinArea = 96 * 96
 // zuletzt verlustbehaftet (JPEG) gesendeter Bereich und Zeitpunkt der letzten
 // Änderung – für adaptive Qualität und den Nachschärf-Refresh im Leerlauf.
 type frameCtx struct {
+	pf                 *pixFmt // vom Client gewünschtes Pixelformat für Raw (nil = BGRX)
 	prev               []byte
 	hasLossy           bool
 	lx0, ly0, lx1, ly1 int
@@ -389,12 +430,12 @@ func (st *frameCtx) writeRect(conn io.Writer, cur []byte, x0, y0, x1, y1, w int,
 	if useJPEG {
 		return writeTightJPEG(conn, cur, x0, y0, rw, rh, w, quality)
 	}
-	return writeRawRect(conn, cur, x0, y0, x1, y1, w)
+	return writeRawRect(conn, cur, x0, y0, x1, y1, w, st.pf)
 }
 
 // writeRawRect schreibt die Pixel eines Teilrechtecks (BGRX) zeilenweise; Chunks
 // unter dem WS-Nachrichtenlimit.
-func writeRawRect(conn io.Writer, cur []byte, x0, y0, x1, y1, w int) error {
+func writeRawRect(conn io.Writer, cur []byte, x0, y0, x1, y1, w int, pf *pixFmt) error {
 	stride := w * 4
 	buf := make([]byte, 0, 256*1024)
 	flush := func() error {
@@ -412,7 +453,11 @@ func writeRawRect(conn io.Writer, cur []byte, x0, y0, x1, y1, w int) error {
 				return err
 			}
 		}
-		buf = append(buf, row...)
+		if pf == nil {
+			buf = append(buf, row...)
+		} else {
+			buf = pf.appendBGRX(buf, row)
+		}
 	}
 	return flush()
 }

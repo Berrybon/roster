@@ -152,3 +152,30 @@ func TestRFBTightJPEG(t *testing.T) {
 }
 
 func bytesReader(b []byte) *bytes.Reader { return bytes.NewReader(b) }
+
+// noVNC verlangt Rot bei Shift 0 (RGBX) – Raw-Rechtecke müssen umgewandelt werden.
+func TestPixelFormatNoVNC(t *testing.T) {
+	novnc := []byte{32, 24, 0, 1, 0, 255, 0, 255, 0, 255, 0, 8, 16, 0, 0, 0}
+	pf := parsePixelFormat(novnc)
+	if pf == nil {
+		t.Fatal("noVNC-Format nicht erkannt")
+	}
+	bgrx := []byte{0x10, 0x20, 0x30, 0} // B=0x10 G=0x20 R=0x30
+	if got := pf.appendBGRX(nil, bgrx); !bytes.Equal(got[:3], []byte{0x30, 0x20, 0x10}) {
+		t.Fatalf("RGBX erwartet, got % x", got)
+	}
+	if parsePixelFormat(rfbPixelFormat()) != nil {
+		t.Fatal("eigenes Format sollte keine Umwandlung brauchen")
+	}
+	if parsePixelFormat([]byte{16, 16, 0, 1, 0, 31, 0, 63, 0, 31, 11, 5, 0, 0, 0, 0}) != nil {
+		t.Fatal("16 bpp darf nicht angenommen werden")
+	}
+	var buf bytes.Buffer
+	cur := []byte{1, 2, 3, 0, 4, 5, 6, 0}
+	if err := writeRawRect(&buf, cur, 0, 0, 1, 0, 2, pf); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(buf.Bytes(), []byte{3, 2, 1, 0, 6, 5, 4, 0}) {
+		t.Fatalf("raw: % x", buf.Bytes())
+	}
+}
