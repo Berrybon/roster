@@ -6,6 +6,8 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-30
+
 ### Added
 - Remote control with multiple monitors: the agent reports the real screens with resolution; the web viewer lists them (plus "All monitors") and switches during the session without reconnecting. The native viewer cycles through them with the new "Monitor" button. On Linux/X11 single monitors can now be selected.
 - Vulnerabilities, bulk actions, tags, network scan, settings and "My account" are now pages instead of dialogs (with their own address, e.g. `/settings/notify`).
@@ -804,7 +806,8 @@ All notable changes to Roster are documented here. The format follows
 - Proxmox guests via the agent on the PVE host (start/stop, backup status).
 - Temperature sensors with history and `temperature` check.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.45.0...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.46.0...HEAD
+[0.46.0]: https://github.com/boonkerz/roster/compare/v0.45.0...v0.46.0
 [0.45.0]: https://github.com/boonkerz/roster/compare/v0.44.0...v0.45.0
 [0.44.0]: https://github.com/boonkerz/roster/compare/v0.43.0...v0.44.0
 [0.43.0]: https://github.com/boonkerz/roster/compare/v0.42.2...v0.43.0
