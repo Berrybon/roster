@@ -33,8 +33,14 @@ needs to be installed (no wayvnc, no x11vnc).
 
 If nobody is logged in, the viewer shows "No graphical session" and switches to the desktop on
 its own as soon as someone logs in. Characters the X11 keyboard layout lacks are mapped to a
-spare key on the fly. With several screens the first one is shown; monitor selection is not
-available on Linux yet.
+spare key on the fly. With several screens you can pick each monitor or the whole desktop on X11
+(via RandR), and each output on Wayland.
+
+**Multiple monitors:** the agent (0.46.0+) reports the real screens with their resolution when
+connecting. The web viewer's selector then lists exactly those monitors plus "All monitors"
+(Windows and X11) and switches **during the session** without reconnecting. In the native viewer
+the "Monitor" button cycles through the screens. Older agents get the previous fixed list and
+switch with a quick reconnect.
 
 **Clipboard:** text is synced in both directions – on X11 via the regular clipboard
 (Ctrl+C/Ctrl+V), on Wayland via the compositor's data-control protocol (offered by labwc, Sway,

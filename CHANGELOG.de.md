@@ -7,6 +7,7 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 ## [Unreleased]
 
 ### Neu
+- Fernsteuerung mit mehreren Monitoren: Der Agent meldet die echten Bildschirme samt Auflösung; der Web-Viewer zeigt sie in der Auswahl (plus „Alle Monitore“) und wechselt während der Sitzung ohne Neuverbinden. Der native Viewer schaltet über den neuen Knopf „Monitor“ reihum. Unter Linux/X11 lassen sich jetzt einzelne Monitore wählen.
 - Schwachstellen, Sammelaktion, Tags, Netzwerk-Scan, Einstellungen und „Mein Konto“ sind jetzt eigene Seiten statt Fenster (mit eigener Adresse, z. B. `/settings/notify`).
 - Agent-Verbindung mit Ausfallsicherheit: Unter Einstellungen → Allgemein lassen sich weitere Server-Adressen und Ersatz-DNS-Server hinterlegen. Kann der Agent (ab 0.46.0) den Server-Namen nicht auflösen, fragt er die Ersatz-DNS-Server; ist die Hauptadresse nicht erreichbar, nimmt er die nächste Adresse. Die Agents merken sich die Einträge lokal, das Zertifikat wird weiter gegen den Hauptnamen geprüft.
 

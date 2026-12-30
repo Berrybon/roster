@@ -179,3 +179,86 @@ func TestPixelFormatNoVNC(t *testing.T) {
 		t.Fatalf("raw: % x", buf.Bytes())
 	}
 }
+
+// monSource: Testquelle mit zwei Monitoren unterschiedlicher Größe.
+type monSource struct {
+	cur  int
+	w, h int
+}
+
+func (m *monSource) Bounds() (int, int)       { return m.w, m.h }
+func (m *monSource) Close() error             { return nil }
+func (m *monSource) Capture() ([]byte, error) { return make([]byte, m.w*m.h*4), nil }
+func (m *monSource) Monitor() int             { return m.cur }
+func (m *monSource) Monitors() []monitorInfo {
+	return []monitorInfo{{W: 64, H: 32, Primary: true}, {W: 32, H: 16}}
+}
+func (m *monSource) SetMonitor(n int) {
+	m.cur = n
+	switch n {
+	case 2:
+		m.w, m.h = 32, 16
+	case 0:
+		m.w, m.h = 96, 32
+	default:
+		m.w, m.h = 64, 32
+	}
+}
+
+// Monitorliste kommt im DesktopName, Wechsel per Steuerbefehl 6 meldet neue Größe.
+func TestRFBMonitorSwitch(t *testing.T) {
+	srv, cli := net.Pipe()
+	defer cli.Close()
+	src := &monSource{cur: 1, w: 64, h: 32}
+	go func() { _ = rfbServe(context.Background(), srv, src, slog.Default()); srv.Close() }()
+	_ = cli.SetDeadline(time.Now().Add(5 * time.Second))
+	readN := func(n int) []byte {
+		b := make([]byte, n)
+		if _, err := io.ReadFull(cli, b); err != nil {
+			t.Fatalf("read %d: %v", n, err)
+		}
+		return b
+	}
+	readN(12)
+	cli.Write([]byte("RFB 003.008\n"))
+	readN(2)
+	cli.Write([]byte{1})
+	readN(4)
+	cli.Write([]byte{1})
+	readN(4 + 16)
+	readN(int(binary.BigEndian.Uint32(readN(4))))
+	// SetEncodings: Raw + DesktopName
+	enc := []byte{2, 0, 0, 2, 0, 0, 0, 0}
+	enc = append(enc, 0xff, 0xff, 0xfe, 0xcd) // -307
+	cli.Write(enc)
+	req := []byte{3, 0, 0, 0, 0, 0, 0, 64, 0, 32}
+	cli.Write(req)
+	// erstes Update: DesktopName
+	hdr := readN(4 + 12)
+	if int32(binary.BigEndian.Uint32(hdr[12:])) != -307 {
+		t.Fatalf("erwartet DesktopName, got % x", hdr)
+	}
+	name := string(readN(int(binary.BigEndian.Uint32(readN(4)))))
+	if !bytes.Contains([]byte(name), []byte(`"monitors":[{"w":64,"h":32,"primary":true},{"w":32,"h":16}],"current":1`)) {
+		t.Fatalf("name: %s", name)
+	}
+	// danach das Bild (Raw, ganzer Bereich)
+	readN(4 + 12 + 64*32*4)
+	// Monitor 2 wählen
+	cli.Write([]byte{250, 6, 2})
+	cli.Write([]byte{3, 1, 0, 0, 0, 0, 0, 64, 0, 32})
+	// DesktopSize (neue Größe) …
+	ds := readN(4 + 12)
+	if int32(binary.BigEndian.Uint32(ds[12:])) != -223 || binary.BigEndian.Uint16(ds[8:]) != 32 || binary.BigEndian.Uint16(ds[10:]) != 16 {
+		t.Fatalf("DesktopSize erwartet: % x", ds)
+	}
+	// … dann der neue Name mit current=2
+	hdr = readN(4 + 12)
+	if int32(binary.BigEndian.Uint32(hdr[12:])) != -307 {
+		t.Fatalf("erwartet DesktopName nach Wechsel, got % x", hdr)
+	}
+	name = string(readN(int(binary.BigEndian.Uint32(readN(4)))))
+	if !bytes.Contains([]byte(name), []byte(`"current":2`)) {
+		t.Fatalf("name nach wechsel: %s", name)
+	}
+}

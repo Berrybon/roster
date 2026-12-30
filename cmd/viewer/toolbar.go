@@ -56,6 +56,7 @@ func newToolbar(txt *sdlui.Text) *toolbar {
 		{id: "lock", label: "Sperren"},
 		{id: "msg", label: "Meldung"},
 		{id: "files", label: "Dateien"},
+		{id: "mon", label: "Monitor: –"},
 		{id: "qual", label: "Qualität: M"},
 		{id: "res", label: "Auflösung: Nativ"},
 		{id: "zoomout", label: "A−"},

@@ -1,6 +1,7 @@
 package remote
 
 import (
+	"encoding/json"
 	"bytes"
 	"context"
 	"encoding/binary"
@@ -35,6 +36,47 @@ type screenSource interface {
 type inputSink interface {
 	Pointer(buttonMask, x, y int)
 	Key(down bool, keysym uint32)
+}
+
+// monitorInfo beschreibt einen Bildschirm des Geräts (Reihenfolge = Auswahl 1..N,
+// der primäre zuerst). W/H 0 = Größe unbekannt.
+type monitorInfo struct {
+	W       int  `json:"w"`
+	H       int  `json:"h"`
+	Primary bool `json:"primary,omitempty"`
+}
+
+// monitorSelector: Quellen mit Monitor-Auswahl (0 = alle, 1..N = einzelner Monitor),
+// umschaltbar während der Sitzung.
+type monitorSelector interface {
+	Monitors() []monitorInfo
+	Monitor() int
+	SetMonitor(n int)
+}
+
+// desktopName baut den RFB-Desktopnamen: „Roster“ plus JSON mit Monitorliste und
+// aktueller Auswahl. Viewer lesen ihn über das DesktopName-Pseudo-Encoding.
+func desktopName(src screenSource) string {
+	ms, ok := src.(monitorSelector)
+	if !ok {
+		return "Roster"
+	}
+	b, _ := json.Marshal(struct {
+		Monitors []monitorInfo `json:"monitors"`
+		Current  int           `json:"current"`
+	}{ms.Monitors(), ms.Monitor()})
+	return "Roster " + string(b)
+}
+
+// writeDesktopName sendet einen geänderten Desktopnamen (Pseudo-Encoding -307).
+func writeDesktopName(conn io.Writer, name string) error {
+	msg := []byte{0, 0}
+	msg = be16(msg, 1)
+	msg = append(msg, 0, 0, 0, 0, 0, 0, 0, 0)
+	msg = be32(msg, -307)
+	msg = be32(msg, len(name))
+	_, err := conn.Write(append(msg, name...))
+	return err
 }
 
 // inputBlocker sperrt/entsperrt lokale Maus/Tastatur am Gerät (Support-Sitzung).
@@ -155,6 +197,8 @@ func rfbServe(ctx context.Context, conn io.ReadWriter, src screenSource, log *sl
 	var cad cadDetector
 	tight := false // Client unterstützt Tight-Encoding (7)?
 	var clientPF *pixFmt // nil = unser BGRX-Format
+	// Monitorliste/-auswahl im Desktopnamen nachreichen (erstes Update und nach Wechsel).
+	wantName, nameDirty := false, true
 	fctx := &frameCtx{}
 	qualityLevel := 1 // 0=niedrig,1=mittel(adaptiv),2=hoch – via Steuerkanal (Typ 250)
 	hdr := make([]byte, 1)
@@ -185,8 +229,11 @@ func rfbServe(ctx context.Context, conn io.ReadWriter, src screenSource, log *sl
 				return err
 			}
 			for i := 0; i < n; i++ {
-				if int32(binary.BigEndian.Uint32(encs[i*4:])) == 7 { // Tight
+				switch int32(binary.BigEndian.Uint32(encs[i*4:])) {
+				case 7: // Tight
 					tight = true
+				case -307: // DesktopName: Monitorliste kann nachgereicht werden
+					wantName = true
 				}
 			}
 		case 3: // FramebufferUpdateRequest: incremental(1) + x,y,w,h (je 2)
@@ -208,6 +255,14 @@ func rfbServe(ctx context.Context, conn io.ReadWriter, src screenSource, log *sl
 				incremental = false
 				if err := writeDesktopSize(conn, w, h); err != nil {
 					return err
+				}
+			}
+			if wantName && nameDirty {
+				nameDirty = false
+				if _, ok := src.(monitorSelector); ok {
+					if err := writeDesktopName(conn, desktopName(src)); err != nil {
+						return err
+					}
 				}
 			}
 			if err := fctx.send(conn, src, w, h, incremental, tight, qualityLevel); err != nil {
@@ -311,6 +366,16 @@ func rfbServe(ctx context.Context, conn io.ReadWriter, src screenSource, log *sl
 				// deshalb über die Bildschirmquelle (Helfer/interaktiv), nicht hier im Dienst.
 				if rs, ok := src.(resolutionSetter); ok {
 					rs.SetResolution(int(binary.BigEndian.Uint16(b[0:])), int(binary.BigEndian.Uint16(b[2:])))
+				}
+			case 6: // Monitor wechseln: 1 Byte (0 = alle, 1..N)
+				b := make([]byte, 1)
+				if _, err := io.ReadFull(conn, b); err != nil {
+					return err
+				}
+				if ms, ok := src.(monitorSelector); ok {
+					ms.SetMonitor(int(b[0]))
+					nameDirty = true
+					fctx = &frameCtx{pf: clientPF} // Vollbild der neuen Auswahl
 				}
 			default:
 				return fmt.Errorf("unbekannter Steuerbefehl %d", sub[0])

@@ -281,7 +281,7 @@ func runSession(cfg *launchConfig) error {
 	done := make(chan error, 1)
 	go func() { done <- rc.readLoop(updates, cut) }()
 
-	if err := rc.setEncodings(7, 0, -223); err != nil { // Tight, Raw, DesktopSize
+	if err := rc.setEncodings(7, 0, -223, -307); err != nil { // Tight, Raw, DesktopSize, DesktopName
 		return err
 	}
 	if err := rc.requestUpdate(false); err != nil { // erstes Vollbild
@@ -313,6 +313,9 @@ func runSession(cfg *launchConfig) error {
 	}
 	quality := byte(1)
 	qName := []string{"N", "M", "H"}
+	// Monitorliste/-auswahl meldet der Agent (ab 0.46.0) im Desktopnamen.
+	var monitors []monInfo
+	monitor := 1
 	hoverID, lastHover := "", "?"
 	// Zwischenablage-Sync: lastClip verhindert Echos (Gerät→Viewer nicht sofort
 	// zurücksenden). pushClip sendet lokale Änderungen ans Gerät – aufgerufen beim
@@ -381,6 +384,12 @@ func runSession(cfg *launchConfig) error {
 			_ = rc.controlMessage("Fernwartung aktiv - bitte nicht ausschalten.")
 		case "files":
 			fm.toggle()
+		case "mon":
+			if next, ok := nextMonitor(monitors, monitor); ok {
+				monitor = next
+				_ = rc.controlMonitor(monitor)
+				tb.setLabel("mon", monitorLabel(monitors, monitor))
+			}
 		case "qual":
 			quality = (quality + 1) % 3
 			_ = rc.controlQuality(quality)
@@ -534,6 +543,13 @@ func runSession(cfg *launchConfig) error {
 		for {
 			select {
 			case up := <-updates:
+				if up.name != "" {
+					if mons, cur, ok := parseMonitors(up.name); ok {
+						monitors, monitor = mons, cur
+						tb.setLabel("mon", monitorLabel(monitors, monitor))
+					}
+					continue
+				}
 				if up.resize {
 					sdl.DestroyTexture(texture)
 					texture = sdl.CreateTexture(renderer, sdl.PixelFormatARGB8888, sdl.TextureAccessStreaming, int32(up.w), int32(up.h))

@@ -2144,6 +2144,7 @@ export const EN: Record<string, string> = {
   "Gespeichert – die Agents übernehmen es beim nächsten Checkin.": "Saved – agents pick it up at their next check-in.",
   "Gilt ab Agent 0.46.0.": "Requires agent 0.46.0 or later.",
   "Reihenfolge": "Order",
+  "Monitor {n}": "Monitor {n}",
   "Nach oben": "Move up",
   "Nach unten": "Move down",
   "Ziehen oder mit ↑ ↓ verschieben – von oben nach unten = von links nach rechts.": "Drag or use ↑ ↓ – top to bottom = left to right.",

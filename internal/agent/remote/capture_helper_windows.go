@@ -4,6 +4,7 @@ package remote
 
 import (
 	"encoding/binary"
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -179,6 +180,13 @@ func RunCaptureHelper(monitor int) {
 			if _, err := os.Stdout.Write([]byte{1}); err != nil { // Ack (Sync-Punkt)
 				return
 			}
+		case cmdMonitors: // Antwort: len(4 LE) + JSON []monitorInfo
+			b, _ := json.Marshal(winMonitors())
+			resp := make([]byte, 4, 4+len(b))
+			binary.LittleEndian.PutUint32(resp, uint32(len(b)))
+			if _, err := os.Stdout.Write(append(resp, b...)); err != nil {
+				return
+			}
 		default:
 			return
 		}
@@ -193,6 +201,7 @@ const (
 	cmdSetClipboard  = 5
 	cmdBlockInput    = 6
 	cmdSetResolution = 7
+	cmdMonitors      = 8
 )
 
 type helperSource struct {
@@ -384,6 +393,28 @@ func (h *helperSource) GetClipboard() (string, bool) {
 		return "", false
 	}
 	return string(text), true
+}
+
+// Monitors fragt den Helfer nach den Monitoren der Nutzer-Session.
+func (h *helperSource) Monitors() []monitorInfo {
+	if _, err := h.stdinW.Write([]byte{cmdMonitors}); err != nil {
+		return nil
+	}
+	l := make([]byte, 4)
+	if _, err := io.ReadFull(h.stdoutR, l); err != nil {
+		return nil
+	}
+	n := binary.LittleEndian.Uint32(l)
+	if n > 1<<16 {
+		return nil
+	}
+	b := make([]byte, n)
+	if _, err := io.ReadFull(h.stdoutR, b); err != nil {
+		return nil
+	}
+	var out []monitorInfo
+	_ = json.Unmarshal(b, &out)
+	return out
 }
 
 func (h *helperSource) Close() error {

@@ -32,7 +32,7 @@ func newScreenSource(log *slog.Logger, monitor int) (screenSource, error) {
 			continue
 		}
 		if s.display != "" {
-			src, err := newX11Source(s.display, s.xauth, s.home)
+			src, err := newX11Source(s.display, s.xauth, s.home, monitor)
 			if err == nil {
 				log.Info("fernsteuerung: x11-sitzung", "nutzer", s.user, "display", s.display, "groesse", fmt.Sprintf("%dx%d", src.w, src.h), "eingaben", src.input)
 				return src, nil

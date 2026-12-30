@@ -16,6 +16,7 @@ type resilientSource struct {
 	monitor int
 	inner   screenSource
 	w, h    int
+	mons    []monitorInfo // zuletzt bekannte Monitorliste
 }
 
 func newResilientSource(log *slog.Logger, monitor int) (*resilientSource, error) {
@@ -90,6 +91,42 @@ func (r *resilientSource) BlockInput(on bool) {
 func (r *resilientSource) SetResolution(w, h int) {
 	if rs, ok := r.inner.(resolutionSetter); ok {
 		rs.SetResolution(w, h)
+	}
+}
+
+// Monitors liefert die Bildschirme des Geräts (von der inneren Quelle, sonst
+// plattformweit ermittelt). Zuletzt bekannte Liste bleibt bei Unterbrechung erhalten.
+func (r *resilientSource) Monitors() []monitorInfo {
+	if ms, ok := r.inner.(interface{ Monitors() []monitorInfo }); ok {
+		if l := ms.Monitors(); len(l) > 0 {
+			r.mons = l
+		}
+	} else if l := localMonitors(); len(l) > 0 {
+		r.mons = l
+	}
+	return r.mons
+}
+
+func (r *resilientSource) Monitor() int { return r.monitor }
+
+// SetMonitor wechselt die Auswahl (0 = alle, 1..N) und baut die Quelle sofort neu
+// auf, damit Bounds() die neue Größe meldet (→ DesktopSize an den Client).
+func (r *resilientSource) SetMonitor(n int) {
+	if n == r.monitor {
+		return
+	}
+	r.monitor = n
+	if r.inner != nil {
+		r.inner.Close()
+		r.inner = nil
+	}
+	if s, err := newScreenSource(r.log, n); err == nil {
+		r.inner = s
+		if w, h := s.Bounds(); w > 0 && h > 0 {
+			r.w, r.h = w, h
+		}
+	} else {
+		r.log.Info("monitor-wechsel: quelle noch nicht bereit", "monitor", n, "err", err)
 	}
 }
 

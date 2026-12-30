@@ -11,6 +11,54 @@ import { LegacyError, MAX_TRANSFER, pollTransfer, uploadDirect, uploadFile } fro
 // startet on-demand einen VNC-Server am Gerät und tunnelt die RFB-Bytes über eine
 // WebSocket – gleiche Origin, daher Cookie-Auth. fill = füllt das Popout-Fenster;
 // autoStart = sofort verbinden (Popout).
+export interface MonitorInfo { w: number; h: number; primary?: boolean }
+
+// parseMonitorName liest Monitorliste und Auswahl aus dem Desktopnamen
+// („Roster {"monitors":[…],"current":1}“). null bei älteren Agents.
+export function parseMonitorName(name?: string): { monitors: MonitorInfo[]; current: number } | null {
+  if (!name) return null;
+  const i = name.indexOf("{");
+  if (i < 0) return null;
+  try {
+    const v = JSON.parse(name.slice(i));
+    if (!Array.isArray(v.monitors)) return null;
+    return { monitors: v.monitors, current: Number(v.current) || 0 };
+  } catch { return null; }
+}
+
+// monitorOptions: echte Monitore (falls bekannt), sonst die bisherige feste Auswahl.
+// „Alle Monitore“ nur, wenn die Größen bekannt sind (Wayland kann nicht zusammensetzen).
+function monitorOptions(list: MonitorInfo[] | null, t: (s: string, v?: Record<string, string | number>) => string) {
+  if (!list || list.length === 0) {
+    return [
+      <option key={1} value={1}>{t("Primär")}</option>,
+      <option key={0} value={0}>{t("Alle Monitore")}</option>,
+      <option key={2} value={2}>{t("Monitor 2")}</option>,
+      <option key={3} value={3}>{t("Monitor 3")}</option>,
+    ];
+  }
+  const opts = list.map((m, i) => (
+    <option key={i + 1} value={i + 1}>
+      {t("Monitor {n}", { n: i + 1 })}{m.primary ? ` (${t("Primär")})` : ""}{m.w > 0 ? ` – ${m.w}×${m.h}` : ""}
+    </option>
+  ));
+  if (list.length > 1 && list.every((m) => m.w > 0)) {
+    opts.push(<option key={0} value={0}>{t("Alle Monitore")}</option>);
+  }
+  return opts;
+}
+
+// sendMonitor schickt den Roster-Steuerbefehl „Monitor wechseln“ (250/6/n) über die
+// noVNC-Verbindung. false, wenn das nicht geht (dann neu verbinden).
+function sendMonitor(rfb: any, n: number): boolean {
+  const sock = rfb?._sock;
+  if (!sock?.sQpush8 || !sock?.flush) return false;
+  try {
+    sock.sQpush8(250); sock.sQpush8(6); sock.sQpush8(n); sock.flush();
+    return true;
+  } catch { return false; }
+}
+
 export function DeviceRemote({ id, os, fill, autoStart, initialMonitor }: {
   id: string; os: string; fill?: boolean; autoStart?: boolean; initialMonitor?: number;
 }) {
@@ -21,6 +69,13 @@ export function DeviceRemote({ id, os, fill, autoStart, initialMonitor }: {
   const [connected, setConnected] = useState(false);
   const [monitor, setMonitor] = useState(initialMonitor ?? 1); // 1=primär, 0=alle, N=Monitor N
   const [session, setSession] = useState(autoStart ? 1 : 0); // hochzählen = (neu) verbinden
+  // Echte Monitorliste vom Agent (ab 0.46.0, über den RFB-Desktopnamen); je Gerät gemerkt,
+  // damit schon der Starter die passenden Einträge zeigt.
+  const monKey = `roster-monitors-${id}`;
+  const [monList, setMonList] = useState<MonitorInfo[] | null>(() => {
+    try { const v = localStorage.getItem(monKey); return v ? JSON.parse(v) : null; } catch { return null; }
+  });
+  const [liveSwitch, setLiveSwitch] = useState(false); // Agent kann während der Sitzung wechseln
   const hostRef = useRef<HTMLDivElement>(null);
   const fillRef = useRef<HTMLDivElement>(null);
   const rfbRef = useRef<any>(null);
@@ -213,7 +268,16 @@ export function DeviceRemote({ id, os, fill, autoStart, initialMonitor }: {
       rfb.addEventListener("connect", () => { setStatus(t("verbunden")); setConnected(true); try { rfb.focus(); } catch { /* */ } });
       rfb.addEventListener("disconnect", (e: any) => {
         setConnected(false);
+        setLiveSwitch(false);
         setStatus(e?.detail?.clean ? t("getrennt") : t("Verbindung verloren"));
+      });
+      rfb.addEventListener("desktopname", (e: any) => {
+        const info = parseMonitorName(e?.detail?.name);
+        if (!info || cancelled) return;
+        setMonList(info.monitors);
+        setMonitor(info.current);
+        setLiveSwitch(true);
+        try { localStorage.setItem(monKey, JSON.stringify(info.monitors)); } catch { /* */ }
       });
       rfb.addEventListener("credentialsrequired", () => rfb.sendCredentials({ password: start.password }));
       rfb.addEventListener("securityfailure", () => setStatus(t("Authentifizierung fehlgeschlagen")));
@@ -250,10 +314,7 @@ export function DeviceRemote({ id, os, fill, autoStart, initialMonitor }: {
         <div className="inline-form">
           <label className="num">{t("Monitor")}
             <select value={monitor} onChange={(e) => setMonitor(Number(e.target.value))}>
-              <option value={1}>{t("Primär")}</option>
-              <option value={0}>{t("Alle Monitore")}</option>
-              <option value={2}>{t("Monitor 2")}</option>
-              <option value={3}>{t("Monitor 3")}</option>
+              {monitorOptions(monList, t)}
             </select>
           </label>
           <button className="btn primary" onClick={popout}>⧉ {t("Fernsteuerung öffnen")}</button>
@@ -330,11 +391,14 @@ export function DeviceRemote({ id, os, fill, autoStart, initialMonitor }: {
         <span className={`badge ${connected ? "badge-online" : "badge-unknown"}`}>{status || t("getrennt")}</span>
         <div className="spacer" />
         <select value={monitor} title={t("Monitor")}
-          onChange={(e) => { setMonitor(Number(e.target.value)); if (session > 0) setSession((n) => n + 1); }}>
-          <option value={1}>{t("Primär")}</option>
-          <option value={0}>{t("Alle Monitore")}</option>
-          <option value={2}>{t("Monitor 2")}</option>
-          <option value={3}>{t("Monitor 3")}</option>
+          onChange={(e) => {
+            const n = Number(e.target.value);
+            setMonitor(n);
+            // Neuer Agent: ohne Neuverbinden umschalten; älterer: Sitzung neu starten.
+            if (connected && liveSwitch && sendMonitor(rfbRef.current, n)) return;
+            if (session > 0) setSession((k) => k + 1);
+          }}>
+          {monitorOptions(monList, t)}
         </select>
         {connected && (
           <>
