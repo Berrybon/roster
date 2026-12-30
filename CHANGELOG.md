@@ -7,7 +7,13 @@ All notable changes to Roster are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Vulnerabilities, bulk actions, tags, network scan, settings and "My account" are now pages instead of dialogs (with their own address, e.g. `/settings/notify`).
 - Agent connection failover: under Settings → General you can add further server addresses and fallback DNS servers. If the agent (0.46.0+) cannot resolve the server name it asks the fallback DNS servers; if the main address is unreachable it uses the next address. Agents keep the entries locally; the certificate is still verified against the main name.
+
+### Fixed
+- Browser remote control: moving the mouse produced areas with swapped colours (blue/orange). The agent now honours the pixel format requested by the web viewer.
+- Remote control on Linux/Wayland: the monitor selection was off by one ("Primary" showed the second screen with two displays).
+- Sidebar: the collapse arrows sit at the top and no longer cover "+ New client".
 
 ## [0.45.0] - 2026-12-29
 

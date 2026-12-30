@@ -40,7 +40,7 @@ function useSettingsAreas() {
   ];
 }
 
-export function Settings({ initialArea }: { initialArea?: SettingsArea }) {
+export function Settings({ initialArea, onArea }: { initialArea?: SettingsArea; onArea?: (a: SettingsArea) => void }) {
   const { t } = useI18n();
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
@@ -53,6 +53,7 @@ export function Settings({ initialArea }: { initialArea?: SettingsArea }) {
   const root = useRef<HTMLDivElement>(null);
   const choose = (key: SettingsArea) => {
     setArea(key);
+    onArea?.(key);
     const scroller = root.current?.closest(".modal-body");
     if (scroller) scroller.scrollTop = 0; else window.scrollTo(0, 0);
   };

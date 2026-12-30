@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "./auth";
 import { Layout } from "./components/Layout";
 import { Login } from "./pages/Login";
@@ -13,6 +13,19 @@ import { Security } from "./pages/Security";
 import { TwoFactorSetup } from "./pages/TwoFactorSetup";
 import { TerminalPopout } from "./pages/TerminalPopout";
 import { RemotePopout } from "./pages/RemotePopout";
+import { Groups } from "./pages/Groups";
+import { Settings, type SettingsArea } from "./pages/Settings";
+import { Account } from "./pages/Account";
+import { BulkActions } from "./components/BulkActions";
+import { FleetVulnerabilities } from "./components/FleetVulnerabilities";
+import { NetworkScan } from "./components/NetworkScan";
+
+// Einstellungen als eigene Seite; der Bereich steht in der URL (/settings/notify …).
+function SettingsPage() {
+  const { area } = useParams();
+  const navigate = useNavigate();
+  return <Settings initialArea={area as SettingsArea | undefined} onArea={(a) => navigate(`/settings/${a}`, { replace: true })} />;
+}
 
 export default function App() {
   const { user, loading, hasPerm } = useAuth();
@@ -48,6 +61,13 @@ export default function App() {
             <Route path="/flows/new" element={guard("page.scripts", <FlowEditPage />)} />
             <Route path="/flows/:id" element={guard("page.scripts", <FlowEditPage />)} />
             <Route path="/flows/:id/run" element={guard("devices.operate", <FlowRunPage />)} />
+            <Route path="/vulnerabilities" element={guard("page.devices", <FleetVulnerabilities />)} />
+            <Route path="/tags" element={guard("page.devices", <Groups />)} />
+            <Route path="/bulk" element={guard("devices.operate", <BulkActions />)} />
+            <Route path="/netscan" element={guard("devices.operate", <NetworkScan />)} />
+            <Route path="/settings" element={guard("page.settings", <SettingsPage />)} />
+            <Route path="/settings/:area" element={guard("page.settings", <SettingsPage />)} />
+            <Route path="/account" element={<Account />} />
             <Route path="*" element={<Navigate to={home} replace />} />
           </Routes>
         </Layout>

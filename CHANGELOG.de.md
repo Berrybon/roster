@@ -7,7 +7,13 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 ## [Unreleased]
 
 ### Neu
+- Schwachstellen, Sammelaktion, Tags, Netzwerk-Scan, Einstellungen und „Mein Konto“ sind jetzt eigene Seiten statt Fenster (mit eigener Adresse, z. B. `/settings/notify`).
 - Agent-Verbindung mit Ausfallsicherheit: Unter Einstellungen → Allgemein lassen sich weitere Server-Adressen und Ersatz-DNS-Server hinterlegen. Kann der Agent (ab 0.46.0) den Server-Namen nicht auflösen, fragt er die Ersatz-DNS-Server; ist die Hauptadresse nicht erreichbar, nimmt er die nächste Adresse. Die Agents merken sich die Einträge lokal, das Zertifikat wird weiter gegen den Hauptnamen geprüft.
+
+### Behoben
+- Fernsteuerung im Browser: Beim Bewegen der Maus erschienen Bereiche mit vertauschten Farben (Blau/Orange). Der Agent übernimmt jetzt das vom Web-Viewer gewünschte Pixelformat.
+- Fernsteuerung unter Linux/Wayland: Die Monitor-Auswahl war um eins verschoben („Primär“ zeigte bei zwei Bildschirmen den zweiten).
+- Seitenleiste: Die Einklapp-Pfeile sitzen oben und verdecken nicht mehr „+ Neuer Client“.
 
 ## [0.45.0] - 2026-12-29
 

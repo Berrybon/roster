@@ -121,7 +121,8 @@ h2 { font-size: 15px; margin: 0 0 14px; letter-spacing: .02em; }
 .side-user-text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
 .side-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .side-collapse {
-  position: absolute; top: 50%; right: -11px; width: 22px; height: 34px; border-radius: 6px; padding: 0;
+  /* oben neben Logo/Überschrift – in der Mitte lag er über „Neuer Client“ u. Ä. */
+  position: absolute; top: 16px; right: -11px; width: 22px; height: 30px; border-radius: 6px; padding: 0;
   display: grid; place-items: center; cursor: pointer; z-index: 21;
   background: var(--surface); border: 1px solid var(--border); color: var(--muted);
 }
