@@ -69,6 +69,9 @@ func newWaylandSource(sock string, monitor int) (*waylandSource, error) {
 		c.Close()
 		return nil, errors.New("wayland: wl_shm oder wl_output fehlt")
 	}
+	// Auswahl wie unter Windows: 1 = erster Ausgang, N = Ausgang N. 0 („alle“) kann
+	// wlr-screencopy nicht zusammensetzen – dann der erste Ausgang.
+	monitor--
 	if monitor < 0 || monitor >= len(outs) {
 		monitor = 0
 	}
