@@ -6,6 +6,11 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Behoben
+
+- Speicherplatz-Check und Live-Metriken erfassen jetzt ZFS-Dateisysteme (z. B. Proxmox mit ZFS-Root); bisher wurden nur Pseudo-Dateisysteme wie `/etc/pve` geprüft (#54, danke @Berrybon).
+- apt: Gehaltene Pakete (`apt-mark hold`) zählen nicht mehr als offene Updates und lösen Update-Schwellen-Checks nicht mehr dauerhaft aus (#55, danke @Berrybon).
+
 ## [0.46.1] - 2026-12-31
 
 ### Neu

@@ -6,6 +6,11 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Disk space check and live metrics now include ZFS filesystems (e.g. Proxmox with ZFS root); previously only pseudo filesystems like `/etc/pve` were checked (#54, thanks @Berrybon).
+- apt: packages on hold (`apt-mark hold`) no longer count as pending updates and no longer keep update threshold checks failing (#55, thanks @Berrybon).
+
 ## [0.46.1] - 2026-12-31
 
 ### Added
