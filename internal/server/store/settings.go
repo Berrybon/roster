@@ -14,6 +14,12 @@ import (
 // Server, Tasks/Checks auf den Agenten). Leer = Systemzeit des jeweiligen Geräts.
 const SettingTimezone = "timezone"
 
+// Erneute Bestätigung vor dem Öffnen eines Terminals ("1" = an) und deren Gültigkeit in Minuten.
+const (
+	SettingTerminalReauth        = "terminal_reauth"
+	SettingTerminalReauthMinutes = "terminal_reauth_minutes"
+)
+
 // GetSetting liefert den gespeicherten Wert oder "" wenn der Schlüssel fehlt.
 func (s *Store) GetSetting(ctx context.Context, key string) (string, error) {
 	var v string

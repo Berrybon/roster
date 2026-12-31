@@ -164,6 +164,14 @@ func (s *Server) handleDeviceTerminal(w http.ResponseWriter, r *http.Request) {
 	c.SetReadLimit(1 << 20)
 	defer c.CloseNow()
 
+	// Erneute Bestätigung verlangt (Einstellung): Grund als Steuer-Frame melden, damit
+	// Web und Apps den Dialog zeigen können, statt nur „getrennt“.
+	if !s.terminalReauthOK(r) {
+		_ = c.Write(r.Context(), websocket.MessageText, []byte(`{"type":"exit","code":-1,"reason":"reauth_required"}`))
+		c.Close(websocket.StatusPolicyViolation, "bestätigung nötig")
+		return
+	}
+
 	// Terminal liegt außerhalb der Audit-Middleware (WebSocket, GET) – Öffnen und Ende
 	// samt Dauer hier protokollieren.
 	var uid, uname string

@@ -104,11 +104,28 @@ run as SYSTEM or as the logged-in user.
 
 ![Remote terminal](../screenshots/terminal.png){ .shadow }
 
+### Confirm again before opening a terminal
+
+A terminal runs as SYSTEM or root. Under *Settings → Security & audit → Terminal access* you can
+require users to **confirm their identity again** before opening one: with their **2FA code** (or
+a backup code) if 2FA is set up, otherwise with their **password** (local or LDAP). The
+confirmation applies to the user's own login (session or API token) for a configurable time
+(default 15 minutes). OIDC users without 2FA have to set up 2FA first. Successful and failed
+confirmations are written to the audit log; too many failures lock briefly. The setting is off by
+default; the apps (iOS, tray app) don't ask for the confirmation yet and can't open a terminal
+while it is on.
+
 ## Consent (attended vs unattended)
 
 Remote sessions can require **consent at the device** (a prompt the user must accept) or run
 **unattended** — configurable per company/site/device, so user PCs can prompt while servers
 connect unattended.
+
+In between there is **unattended with notice**: the connection is established right away, but the
+logged-in user gets a message (currently in German, like the consent prompt) that a technician
+(name) is now connected via remote support, and another one when the session ends. Handy when usually nobody sits at the PC
+but you don't want to switch modes every time. The notice is shown on Windows and needs agent
+0.48.0 or later; older agents connect without a notice in this mode.
 
 ## Security
 

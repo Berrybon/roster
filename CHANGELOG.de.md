@@ -7,6 +7,7 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 ## [Unreleased]
 
 ### Neu
+- Terminal: optional erneute Bestätigung vor dem Öffnen (2FA-Code, sonst Passwort), gültig für eine einstellbare Zeit – *Einstellungen → Sicherheit & Protokoll → Terminal-Zugriff*. Standardmäßig aus (#53).
 - Fernsteuerung: neuer Zustimmungs-Modus „unbeaufsichtigt mit Hinweis“ – verbindet ohne Rückfrage, der angemeldete Benutzer sieht aber eine Meldung, dass die Fernwartung aktiv ist (und wann sie endet). Windows, Agent ab dieser Version (#53).
 
 ### Geändert

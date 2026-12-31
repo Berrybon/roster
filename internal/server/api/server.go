@@ -35,6 +35,7 @@ type Server struct {
 	log           *slog.Logger
 	webFS         fs.FS           // gebautes React-Frontend (kann nil sein)
 	version       string          // Version der eingebetteten Agent-Binaries (für Auto-Update)
+	reauth        reauthStore     // Terminal-Bestätigungen je Zugang
 	startedAt     time.Time       // Serverstart = Beginn der gestaffelten Agent-Update-Welle
 	term          *termHub        // flüchtiger Zustand für Remote-Terminal-Sessions
 	files         *fileHub        // flüchtige Datei-Übertragungen
@@ -162,6 +163,8 @@ func (s *Server) routes() http.Handler {
 				r.Use(s.audit) // ändernde Aktionen protokollieren
 				// Immer erlaubt – auch während der 2FA-Einrichtung:
 				r.Get("/auth/me", s.handleMe)
+				r.Get("/auth/reauth", s.handleReauthStatus)
+				r.Post("/auth/reauth", s.handleReauth)
 				r.Get("/version", s.handleVersion)
 				r.Put("/auth/me/theme", s.handleSetTheme)
 				r.Get("/auth/me/prefs", s.handleGetUserPrefs)

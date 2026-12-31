@@ -1093,6 +1093,16 @@ export interface GeneralSettings {
   eol_alerts?: boolean;   // Alarme bei nahendem/erreichtem Support-Ende
   warranty_warn_days?: number; // Vorwarnzeit Garantie (Tage)
   warranty_alerts?: boolean;   // Alarme bei nahendem/abgelaufenem Garantieende
+  terminal_reauth?: boolean;         // vor dem Terminal erneut bestätigen
+  terminal_reauth_minutes?: number;  // Gültigkeit der Bestätigung
+}
+
+// ReauthStatus: Stand der erneuten Bestätigung vor dem Terminal (GET/POST /auth/reauth).
+export interface ReauthStatus {
+  required: boolean;
+  enabled: boolean;
+  method: "totp" | "password" | "";
+  valid_until?: string;
 }
 
 // DeviceLifecycle sind Inventarnummer, Kauf- und Garantiedaten eines Geräts (Daten JJJJ-MM-TT).

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../i18n";
+import { api } from "../api";
+import type { ReauthStatus } from "../types";
 import { Terminal as XTerm } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
@@ -17,7 +19,16 @@ export function DeviceTerminal({ id, os, fill, autoStart, initialShell, initialR
   const [shell, setShell] = useState(initialShell || (isWindows ? "cmd" : "shell"));
   const [runas, setRunas] = useState<"system" | "user">(initialRunas || "system");
   const [status, setStatus] = useState<string>("");
-  const [session, setSession] = useState(autoStart ? 1 : 0); // hochzählen = (neu) verbinden
+  const [session, setSession] = useState(0); // hochzählen = (neu) verbinden
+  // Erneute Bestätigung vor dem Terminal (Einstellung „Terminal-Zugriff“): vor dem
+  // Verbinden prüfen und ggf. Code/Passwort abfragen.
+  const [reauth, setReauth] = useState<ReauthStatus | null>(null);
+  const connect = async () => {
+    const st = await api.get<ReauthStatus>("/auth/reauth").catch(() => null);
+    if (st?.required) { setReauth(st); return; }
+    setSession((n) => n + 1);
+  };
+  useEffect(() => { if (autoStart) connect(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const hostRef = useRef<HTMLDivElement>(null);
   const wsRef = useRef<WebSocket | null>(null);
   // Sondertasten-Leiste für Touch-Geräte (dort fehlen Esc/Tab/Strg/Pfeile auf der Bildschirmtastatur).
@@ -75,7 +86,11 @@ export function DeviceTerminal({ id, os, fill, autoStart, initialShell, initialR
       if (typeof ev.data === "string") {
         try {
           const m = JSON.parse(ev.data);
-          if (m.type === "exit") {
+          if (m.type === "exit" && m.reason === "reauth_required") {
+            term.write(`\r\n\x1b[90m[${t("Bestätigung nötig")}]\x1b[0m\r\n`);
+            setStatus(t("beendet ({code})", { code: t("Bestätigung nötig") }));
+            api.get<ReauthStatus>("/auth/reauth").then(setReauth).catch(() => {});
+          } else if (m.type === "exit") {
             term.write(`\r\n\x1b[90m[Sitzung beendet – Exit-Code ${m.code}]\x1b[0m\r\n`);
             setStatus(t("beendet ({code})", { code: m.code }));
           }
@@ -131,7 +146,7 @@ export function DeviceTerminal({ id, os, fill, autoStart, initialShell, initialR
         {connected ? (
           <button className="btn" onClick={disconnect}>{t("Trennen")}</button>
         ) : (
-          <button className="btn primary" onClick={() => setSession((n) => n + 1)}>
+          <button className="btn primary" onClick={connect}>
             {status ? t("Neu verbinden") : t("Verbinden")}
           </button>
         )}
@@ -162,6 +177,48 @@ export function DeviceTerminal({ id, os, fill, autoStart, initialShell, initialR
           {t("Läuft mit den Rechten des Agent-Dienstes bzw. des gewählten Benutzers – wie eine lokale Konsole.")}
         </p>
       )}
+      {reauth && <ReauthDialog status={reauth} onClose={() => setReauth(null)} onDone={() => { setReauth(null); setSession((n) => n + 1); }} />}
     </section>
+  );
+}
+
+// ReauthDialog fragt vor dem Terminal den 2FA-Code bzw. das Passwort erneut ab.
+function ReauthDialog({ status, onClose, onDone }: { status: ReauthStatus; onClose: () => void; onDone: () => void }) {
+  const { t } = useI18n();
+  const [value, setValue] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const totp = status.method === "totp";
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true); setErr("");
+    try {
+      await api.post("/auth/reauth", totp ? { code: value } : { password: value });
+      onDone();
+    } catch (ex) {
+      setErr((ex as Error).message); setValue("");
+    } finally { setBusy(false); }
+  };
+  return (
+    <div className="dialog-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
+      <form className="dialog-box" role="dialog" aria-modal="true" onSubmit={submit}>
+        <p className="dialog-msg"><strong>{t("Terminal: Bestätigung nötig")}</strong></p>
+        {status.method === "" ? (
+          <p className="muted small">{t("Für die Bestätigung ist Zwei-Faktor-Anmeldung nötig – bitte unter „Mein Konto“ einrichten.")}</p>
+        ) : (
+          <>
+            <p className="muted small">{totp ? t("Bitte den aktuellen Code aus der Authenticator-App (oder einen Backup-Code) eingeben.") : t("Bitte das eigene Passwort erneut eingeben.")}</p>
+            <input autoFocus type={totp ? "text" : "password"} inputMode={totp ? "numeric" : undefined} autoComplete={totp ? "one-time-code" : "current-password"}
+              value={value} onChange={(e) => setValue(e.target.value)} placeholder={totp ? "123456" : t("Passwort")} style={{ width: "100%" }} />
+          </>
+        )}
+        {err && <p className="form-error" style={{ marginTop: 8 }}>{err}</p>}
+        <div className="dialog-actions">
+          <button type="button" className="btn ghost" onClick={onClose}>{t("Abbrechen")}</button>
+          {status.method !== "" && <button type="submit" className="btn primary" disabled={!value || busy}>{t("Bestätigen")}</button>}
+        </div>
+      </form>
+    </div>
   );
 }

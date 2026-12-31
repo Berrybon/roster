@@ -7,6 +7,7 @@ All notable changes to Roster are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Terminal: optionally confirm again before opening one (2FA code, otherwise password), valid for a configurable time – *Settings → Security & audit → Terminal access*. Off by default (#53).
 - Remote desktop: new consent mode “unattended with notice” – connects without asking, but the logged-in user sees a message that remote support is active (and when it ends). Windows, requires this agent version (#53).
 
 ### Changed
