@@ -25,6 +25,7 @@ const (
 
 type waylandSource struct {
 	c         *wlConn
+	nOutputs  int // Anzahl Ausgänge (für die Monitorauswahl)
 	output    uint32
 	shm       uint32
 	sc        uint32
@@ -69,9 +70,13 @@ func newWaylandSource(sock string, monitor int) (*waylandSource, error) {
 		c.Close()
 		return nil, errors.New("wayland: wl_shm oder wl_output fehlt")
 	}
+	// Auswahl wie unter Windows: 1 = erster Ausgang, N = Ausgang N. 0 („alle“) kann
+	// wlr-screencopy nicht zusammensetzen – dann der erste Ausgang.
+	monitor--
 	if monitor < 0 || monitor >= len(outs) {
 		monitor = 0
 	}
+	s.nOutputs = len(outs)
 	if s.sc, s.scVersion, err = c.bind(reg, scG[0], 3); err != nil {
 		return nil, s.fail(err)
 	}
@@ -363,4 +368,13 @@ func clampInt(v, lo, hi int) int {
 		return hi
 	}
 	return v
+}
+
+// Monitors meldet die Wayland-Ausgänge (Größe unbekannt; „alle“ gibt es hier nicht).
+func (s *waylandSource) Monitors() []monitorInfo {
+	out := make([]monitorInfo, s.nOutputs)
+	if len(out) > 0 {
+		out[0].Primary = true
+	}
+	return out
 }

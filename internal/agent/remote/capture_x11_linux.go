@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/jezek/xgb"
+	"github.com/jezek/xgb/randr"
 	"github.com/jezek/xgb/xfixes"
 	"github.com/jezek/xgb/xproto"
 	"github.com/jezek/xgb/xtest"
@@ -27,7 +28,11 @@ func init() { xgb.Logger = log.New(io.Discard, "", 0) } // eigene Fehler genüge
 type x11Source struct {
 	c        *xgb.Conn
 	root     xproto.Window
-	w, h     int
+	w, h     int // aufgenommener Bereich (ganzer Root oder ein Monitor)
+	ox, oy   int // Versatz des Bereichs im Root-Fenster
+	rootW    int
+	rootH    int
+	mons     []x11Monitor
 	cursor   bool
 	input    bool
 	minKC    xproto.Keycode
@@ -68,7 +73,41 @@ func x11Connect(display, xauth, home string) (*xgb.Conn, error) {
 	return c, nil
 }
 
-func newX11Source(display, xauth, home string) (*x11Source, error) {
+type x11Monitor struct {
+	x, y, w, h int
+	primary    bool
+}
+
+// x11Monitors liefert die Monitore über RandR 1.5 (primärer zuerst); leer ohne RandR.
+func x11Monitors(c *xgb.Conn, root xproto.Window) []x11Monitor {
+	if randr.Init(c) != nil {
+		return nil
+	}
+	r, err := randr.GetMonitors(c, root, true).Reply()
+	if err != nil {
+		return nil
+	}
+	var out []x11Monitor
+	for _, m := range r.Monitors {
+		mm := x11Monitor{int(m.X), int(m.Y), int(m.Width), int(m.Height), m.Primary}
+		if m.Primary {
+			out = append([]x11Monitor{mm}, out...)
+		} else {
+			out = append(out, mm)
+		}
+	}
+	return out
+}
+
+func (s *x11Source) Monitors() []monitorInfo {
+	var out []monitorInfo
+	for _, m := range s.mons {
+		out = append(out, monitorInfo{W: m.w, H: m.h, Primary: m.primary})
+	}
+	return out
+}
+
+func newX11Source(display, xauth, home string, monitor int) (*x11Source, error) {
 	c, err := x11Connect(display, xauth, home)
 	if err != nil {
 		return nil, err
@@ -79,6 +118,15 @@ func newX11Source(display, xauth, home string) (*x11Source, error) {
 		return nil, fmt.Errorf("X11: Farbtiefe %d wird nicht unterstützt", scr.RootDepth)
 	}
 	s := &x11Source{c: c, root: scr.Root, w: int(scr.WidthInPixels), h: int(scr.HeightInPixels)}
+	s.rootW, s.rootH = s.w, s.h
+	// Monitor-Auswahl: 0 = ganzer Desktop, 1..N = einzelner Monitor (RandR).
+	s.mons = x11Monitors(c, scr.Root)
+	if monitor >= 1 && monitor <= len(s.mons) && len(s.mons) > 1 {
+		m := s.mons[monitor-1]
+		if m.w > 0 && m.h > 0 && m.x+m.w <= s.rootW && m.y+m.h <= s.rootH {
+			s.ox, s.oy, s.w, s.h = m.x, m.y, m.w, m.h
+		}
+	}
 	if xfixes.Init(c) == nil {
 		if _, err := xfixes.QueryVersion(c, 4, 0).Reply(); err == nil {
 			s.cursor = true
@@ -111,11 +159,11 @@ func (s *x11Source) Capture() ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		if int(g.Width) != s.w || int(g.Height) != s.h {
+		if int(g.Width) != s.rootW || int(g.Height) != s.rootH {
 			return nil, fmt.Errorf("X11: Größe geändert (%dx%d)", g.Width, g.Height)
 		}
 	}
-	img, err := xproto.GetImage(s.c, xproto.ImageFormatZPixmap, xproto.Drawable(s.root), 0, 0, uint16(s.w), uint16(s.h), 0xffffffff).Reply()
+	img, err := xproto.GetImage(s.c, xproto.ImageFormatZPixmap, xproto.Drawable(s.root), int16(s.ox), int16(s.oy), uint16(s.w), uint16(s.h), 0xffffffff).Reply()
 	if err != nil {
 		return nil, err
 	}
@@ -125,7 +173,7 @@ func (s *x11Source) Capture() ([]byte, error) {
 	copy(s.out, img.Data[:s.w*s.h*4])
 	if s.cursor {
 		if cur, err := xfixes.GetCursorImage(s.c).Reply(); err == nil {
-			blendCursor(s.out, s.w, s.h, int(cur.X)-int(cur.Xhot), int(cur.Y)-int(cur.Yhot), int(cur.Width), int(cur.Height), cur.CursorImage)
+			blendCursor(s.out, s.w, s.h, int(cur.X)-int(cur.Xhot)-s.ox, int(cur.Y)-int(cur.Yhot)-s.oy, int(cur.Width), int(cur.Height), cur.CursorImage)
 		}
 	}
 	return s.out, nil
@@ -214,7 +262,7 @@ func (s *x11Source) Pointer(mask, x, y int) {
 	if !s.input {
 		return
 	}
-	xtest.FakeInput(s.c, xproto.MotionNotify, 0, 0, s.root, int16(clampInt(x, 0, s.w-1)), int16(clampInt(y, 0, s.h-1)), 0)
+	xtest.FakeInput(s.c, xproto.MotionNotify, 0, 0, s.root, int16(s.ox+clampInt(x, 0, s.w-1)), int16(s.oy+clampInt(y, 0, s.h-1)), 0)
 	for bit := 0; bit < 7; bit++ {
 		was, is := s.prevMask&(1<<bit) != 0, mask&(1<<bit) != 0
 		if was == is {

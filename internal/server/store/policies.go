@@ -81,7 +81,7 @@ func (s *Store) DeleteScript(ctx context.Context, id string) error {
 // --- Policies ---
 
 func (s *Store) ListPolicies(ctx context.Context) ([]model.Policy, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, name, description, software_alerts, software_alert_kinds, software_ignore, security_alert_kinds, security_alert_skip_blocked
+	rows, err := s.db.QueryContext(ctx, `SELECT id, name, description, software_alerts, software_alert_kinds, software_ignore, security_alert_kinds, security_alert_skip_blocked, offline_alerts
 		FROM policies ORDER BY name`)
 	if err != nil {
 		return nil, err
@@ -91,7 +91,7 @@ func (s *Store) ListPolicies(ctx context.Context) ([]model.Policy, error) {
 	for rows.Next() {
 		var p model.Policy
 		var kinds, ignore, secKinds string
-		if err := rows.Scan(&p.ID, &p.Name, &p.Description, &p.Notifications.SoftwareAlerts, &kinds, &ignore, &secKinds, &p.Notifications.SecurityAlertSkipBlocked); err != nil {
+		if err := rows.Scan(&p.ID, &p.Name, &p.Description, &p.Notifications.SoftwareAlerts, &kinds, &ignore, &secKinds, &p.Notifications.SecurityAlertSkipBlocked, &p.Notifications.OfflineAlerts); err != nil {
 			return nil, err
 		}
 		p.Notifications.SoftwareAlertKinds = kindsSplit(kinds)

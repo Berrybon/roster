@@ -66,6 +66,25 @@ Terminate TLS at your proxy and set `ROSTER_BEHIND_PROXY=true` and
 `ROSTER_SECURE_COOKIE=true`. Forward **WebSocket upgrades** and use generous timeouts
 (≥ 60 s) for the `/agent/wait` long-poll and the terminal/remote endpoints.
 
+## Agent connection: fallback addresses and DNS
+
+Under *Settings → General → Agent connection (failover)* you can add further addresses
+of the server (IP, hostname or URL, optionally with port) and fallback DNS servers.
+Agents (0.46.0+) receive the list at check-in and keep it locally (`network.json` in the
+state directory) so it still applies during an outage:
+
+1. First the main address from `server_url` via the system DNS.
+2. If the system DNS cannot resolve the name, it is resolved via the fallback DNS
+   servers.
+3. If the main address is unreachable, the additional addresses are tried in order.
+   A working fallback is used first for 5 minutes, then the agent tries the main
+   address again.
+
+For IP addresses the TLS certificate is checked against the main name, for fallback
+hostnames against that name. A fallback must therefore reach the same Roster server with
+a matching certificate, e.g. the internal IP of the reverse proxy. These addresses are
+also protected from Active Response blocks.
+
 ## Production notes
 
 - **Do not** set a fixed seed enrollment token in production — create tokens in the UI.

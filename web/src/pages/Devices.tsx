@@ -5,6 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../api";
 import type { Device, Policy, ClientTree as Tree, CustomField, Group } from "../types";
 import { ClientTree, OrgFilter } from "../components/ClientTree";
+import { NavIcon } from "../components/NavIcon";
+import { SidePanel } from "../components/SidePanel";
 import { AddComputerDialog } from "../components/AddComputerDialog";
 import { DevicePanel } from "../components/DevicePanel";
 import { DeviceFilter, evalFilter, hasFieldConditions, DFilter, FilterCtx, CheckOption, tagScope, hasTag, tagOptions } from "../components/DeviceFilter";
@@ -46,6 +48,9 @@ export function Devices() {
   const [showAdd, setShowAdd] = useState(false);
   // Filterauswahl über Navigation hinweg merken (z.B. Gerätedetail -> zurück).
   const [org, setOrg] = useState<OrgFilter>(() => {
+    // Von den Kacheln der Übersicht (all=1): Deren Zahlen gelten für alle Geräte – nicht
+    // im zuletzt gewählten Standort hängen bleiben (Discussion #45).
+    if (new URLSearchParams(window.location.search).get("all") === "1") return { kind: "all" };
     try {
       const s = sessionStorage.getItem("roster-org");
       if (s) return JSON.parse(s) as OrgFilter;
@@ -76,6 +81,9 @@ export function Devices() {
   // Höhe des oberen (Listen-)Panels – per Trenner ziehbar, in localStorage gemerkt.
   // Schmale Bildschirme: Firmen-/Tag-Baum ist einklappbar (Desktop zeigt ihn immer).
   const [treeOpen, setTreeOpen] = useState(false);
+  // Spalte „Gerätekategorien“ auf einen schmalen Reiter einklappen (gemerkt).
+  const [catsCollapsed, setCatsCollapsed] = useState(() => { try { return localStorage.getItem("roster-cats-collapsed") === "1"; } catch { return false; } });
+  useEffect(() => { try { localStorage.setItem("roster-cats-collapsed", catsCollapsed ? "1" : "0"); } catch { /* */ } }, [catsCollapsed]);
   const [listH, setListH] = useState<number>(() => {
     const v = Number(localStorage.getItem("roster-devices-list-h"));
     return v >= 150 ? v : 380;
@@ -143,6 +151,8 @@ export function Devices() {
   const matchesHealth = (d: Device) => {
     if (healthCheck) return (d.failing_checks ?? []).some((fc) => fc.id === healthCheck);
     switch (health) {
+      case "online": return d.status === "online";
+      case "offline": return d.status === "offline";
       case "failing-checks": return (d.checks_failing ?? 0) > 0;
       case "failing-tasks": return (d.tasks_failing ?? 0) > 0;
       case "vulns": return (d.vuln_count ?? 0) > 0;
@@ -155,6 +165,8 @@ export function Devices() {
     }
   };
   const healthLabel: Record<string, string> = {
+    "online": t("Nur Geräte, die online sind"),
+    "offline": t("Nur Geräte, die offline sind"),
     "failing-checks": t("Nur Geräte mit fehlerhaften Checks"),
     "failing-tasks": t("Nur Geräte mit fehlerhaften Tasks"),
     "vulns": t("Nur Geräte mit Schwachstellen"),
@@ -278,6 +290,32 @@ export function Devices() {
           <ClientTree tree={tree} total={data?.length ?? 0} selected={org} onSelect={(f) => { setOrg(f); setTreeOpen(false); }} isAdmin={isAdmin} tags={tagRows} />
         )}
       </aside>
+      {/* Breite Fenster: Gerätekategorien als eigene Leiste neben der Navigation */}
+      <SidePanel>
+        <aside className={`cats-panel${catsCollapsed ? " collapsed" : ""}`}>
+          {catsCollapsed ? (
+            <button type="button" className="cats-rail" onClick={() => setCatsCollapsed(false)} title={t("Gerätekategorien ausklappen")}>
+              <NavIcon name="categories" size={16} />
+              <span className="cats-rail-label">{t("Gerätekategorien")}</span>
+            </button>
+          ) : (
+            <>
+              <div className="cats-head">
+                <div className="cats-title">{t("Gerätekategorien")}</div>
+                <div className="muted small">{t("Kunden und Tags")}</div>
+              </div>
+              <div className="cats-body">
+                {tree && <ClientTree tree={tree} total={data?.length ?? 0} selected={org} onSelect={setOrg} isAdmin={isAdmin} tags={tagRows} />}
+              </div>
+            </>
+          )}
+          <button type="button" className="side-collapse" onClick={() => setCatsCollapsed((c) => !c)}
+            title={catsCollapsed ? t("Gerätekategorien ausklappen") : t("Gerätekategorien einklappen")}
+            aria-label={catsCollapsed ? t("Gerätekategorien ausklappen") : t("Gerätekategorien einklappen")}>
+            <NavIcon name={catsCollapsed ? "right" : "left"} size={14} />
+          </button>
+        </aside>
+      </SidePanel>
 
       <div className="devices-main">
         <header className="page-head">

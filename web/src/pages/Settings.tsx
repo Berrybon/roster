@@ -24,7 +24,7 @@ function useSettingsAreas() {
   const canOperate = isAdmin || user?.role === "technician";
   return [
     { key: "general" as const, label: t("Allgemein"), adminOnly: false,
-      render: () => <><Timezone />{isAdmin && <SelfBackupSettings />}</> },
+      render: () => <><Timezone /><AgentNetwork />{isAdmin && <SelfBackupSettings />}</> },
     { key: "users" as const, label: t("Benutzer & Rollen"), adminOnly: true,
       render: () => <><Users /><ExternalAuthSettings /><Roles /><Tokens /></> },
     { key: "notify" as const, label: t("Benachrichtigungen"), adminOnly: false,
@@ -40,7 +40,7 @@ function useSettingsAreas() {
   ];
 }
 
-export function Settings({ initialArea }: { initialArea?: SettingsArea }) {
+export function Settings({ initialArea, onArea }: { initialArea?: SettingsArea; onArea?: (a: SettingsArea) => void }) {
   const { t } = useI18n();
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
@@ -53,6 +53,7 @@ export function Settings({ initialArea }: { initialArea?: SettingsArea }) {
   const root = useRef<HTMLDivElement>(null);
   const choose = (key: SettingsArea) => {
     setArea(key);
+    onArea?.(key);
     const scroller = root.current?.closest(".modal-body");
     if (scroller) scroller.scrollTop = 0; else window.scrollTo(0, 0);
   };
@@ -235,6 +236,48 @@ function SecurityMonitoring() {
         </div>
         {err && <p className="error small">{err}</p>}
       </div>
+    </section>
+  );
+}
+
+// AgentNetwork: Ersatzadressen und Ersatz-DNS-Server, über die Agents den Server
+// erreichen, wenn die Hauptadresse oder der DNS des Systems ausfällt.
+function AgentNetwork() {
+  const { t } = useI18n();
+  const qc = useQueryClient();
+  const { data } = useQuery<{ fallback_addresses: string[]; fallback_dns: string[] }>({
+    queryKey: ["settings", "agent-network"], queryFn: () => api.get("/settings/agent-network"),
+  });
+  const [addrs, setAddrs] = useState<string | null>(null);
+  const [dns, setDns] = useState<string | null>(null);
+  const [msg, setMsg] = useState("");
+  const lines = (s: string) => s.split(/[\n,]/).map((x) => x.trim()).filter(Boolean);
+  const curAddrs = addrs ?? (data?.fallback_addresses ?? []).join("\n");
+  const curDns = dns ?? (data?.fallback_dns ?? []).join("\n");
+  const save = useMutation({
+    mutationFn: () => api.put("/settings/agent-network", { fallback_addresses: lines(curAddrs), fallback_dns: lines(curDns) }),
+    onSuccess: () => { setAddrs(null); setDns(null); setMsg(t("Gespeichert – die Agents übernehmen es beim nächsten Checkin.")); qc.invalidateQueries({ queryKey: ["settings", "agent-network"] }); },
+    onError: (e: Error) => setMsg(e.message),
+  });
+  return (
+    <section className="card">
+      <h2>{t("Agent-Verbindung (Ausfallsicherheit)")}</h2>
+      <p className="muted small">{t("Fällt die Hauptadresse des Servers aus oder kann der DNS des Geräts sie nicht auflösen, versucht der Agent zuerst die Ersatz-DNS-Server und dann die weiteren Adressen. Die Agents merken sich die Einträge, damit sie auch beim Ausfall greifen. Das Zertifikat wird bei IP-Adressen gegen den Hauptnamen geprüft – die Adresse muss also denselben Roster-Server mit demselben Zertifikat erreichen.")}</p>
+      <div className="form-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 14 }}>
+        <label>{t("Weitere Server-Adressen")}
+          <textarea rows={3} value={curAddrs} onChange={(e) => setAddrs(e.target.value)} placeholder={"192.168.1.10\nbackup.example.com:8443"} />
+          <span className="muted small">{t("Eine je Zeile: IP, Hostname oder URL, optional mit Port (sonst der Port der Hauptadresse).")}</span>
+        </label>
+        <label>{t("Ersatz-DNS-Server")}
+          <textarea rows={3} value={curDns} onChange={(e) => setDns(e.target.value)} placeholder={"192.168.1.1\n1.1.1.1"} />
+          <span className="muted small">{t("Eine IP je Zeile, optional mit Port (Standard 53).")}</span>
+        </label>
+      </div>
+      <div className="inline-form" style={{ marginTop: 10 }}>
+        <button className="btn primary" disabled={(addrs === null && dns === null) || save.isPending} onClick={() => { setMsg(""); save.mutate(); }}>{t("Speichern")}</button>
+        {msg && <span className="muted small">{msg}</span>}
+      </div>
+      <p className="muted small" style={{ marginTop: 8 }}>{t("Gilt ab Agent 0.46.0.")}</p>
     </section>
   );
 }
@@ -994,6 +1037,7 @@ function Alerts() {
 
   const setEnabled = useMutation({ mutationFn: (en: boolean) => api.put("/settings/alerts", { enabled: en, alert_software: alerts?.alert_software ?? false }), onSuccess: inval });
   const setSoftware = useMutation({ mutationFn: (on: boolean) => api.put("/settings/alerts", { enabled: alerts?.enabled ?? false, alert_software: on }), onSuccess: inval });
+  const setOffline = useMutation({ mutationFn: (on: boolean) => api.put("/settings/alerts", { enabled: alerts?.enabled ?? false, alert_offline: on }), onSuccess: inval });
   const setAfterRemediation = useMutation({ mutationFn: (on: boolean) => api.put("/settings/alerts", { enabled: alerts?.enabled ?? false, alert_after_remediation: on }), onSuccess: inval });
   const toggleCh = useMutation({
     mutationFn: (ch: AlertChannel) => api.put(`/settings/alert-channels/${ch.id}`, { name: ch.name, enabled: !ch.enabled, config: ch.config }),
@@ -1019,6 +1063,10 @@ function Alerts() {
       </label>
       <label className="chip" style={{ width: "fit-content", marginBottom: 8 }}>
         <input type="checkbox" checked={alerts?.alert_software ?? false} disabled={!alerts?.enabled} onChange={(e) => setSoftware.mutate(e.target.checked)} /> {t("Auch bei Software-Änderungen benachrichtigen")}
+      </label>
+      <label className="chip" style={{ width: "fit-content", marginBottom: 8 }}
+        title={t("Meldet, wenn ein Gerät offline geht und wenn es wieder online ist. Lässt sich zusätzlich je Kanal, per Richtlinie (Client/Standort/Gerät) und direkt am Gerät abschalten.")}>
+        <input type="checkbox" checked={alerts?.alert_offline ?? true} disabled={!alerts?.enabled} onChange={(e) => setOffline.mutate(e.target.checked)} /> {t("Offline/Online-Meldungen senden")}
       </label>
       <label className="chip" style={{ width: "fit-content", marginBottom: 12 }}
         title={t("An: Ein Check mit Auto-Remediation meldet erst, wenn er nach dem Remediation-Lauf immer noch fehlschlägt; heilt er sich selbst, bleibt es still. Aus: jeder Fehlschlag wird sofort gemeldet, auch wenn gerade eine Remediation läuft (Verhalten vor 0.16.3).")}>
@@ -1078,6 +1126,7 @@ function ChannelForm({ providers, channel, onClose, onSaved }: {
   const [config, setConfig] = useState<Record<string, string>>(channel?.config ?? {});
   const [minSeverity, setMinSeverity] = useState<"warning" | "critical">(channel?.min_severity ?? "warning");
   const [assignments, setAssignments] = useState<ChannelScope[]>(channel?.assignments ?? []);
+  const [offlineAlerts, setOfflineAlerts] = useState(channel?.offline_alerts ?? true);
   const [aType, setAType] = useState<"client" | "site" | "device">("client");
   const [aTarget, setATarget] = useState("");
   const prov = providers.find((p) => p.type === type);
@@ -1101,7 +1150,7 @@ function ChannelForm({ providers, channel, onClose, onSaved }: {
 
   const save = useMutation({
     mutationFn: () => {
-      const body = { name, config, min_severity: minSeverity, assignments };
+      const body = { name, config, min_severity: minSeverity, assignments, offline_alerts: offlineAlerts };
       return isEdit
         ? api.put(`/settings/alert-channels/${channel!.id}`, { ...body, enabled: channel!.enabled })
         : api.post("/settings/alert-channels", { ...body, type, enabled: true });
@@ -1150,6 +1199,9 @@ function ChannelForm({ providers, channel, onClose, onSaved }: {
         <option value="warning">{t("Bei jedem Fehler benachrichtigen")}</option>
         <option value="critical">{t("Nur bei kritischen Checks")}</option>
       </select>
+      <label className="chip" style={{ width: "fit-content", marginTop: 8 }}>
+        <input type="checkbox" checked={offlineAlerts} onChange={(e) => setOfflineAlerts(e.target.checked)} /> {t("Offline/Online-Meldungen über diesen Kanal")}
+      </label>
 
       <h4 style={{ marginBottom: 4, marginTop: 14 }}>{t("Geltungsbereich")}</h4>
       <p className="muted small" style={{ marginTop: 0 }}>

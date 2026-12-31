@@ -133,3 +133,64 @@ func (s *Server) handlePackageLookup(w http.ResponseWriter, r *http.Request) {
 	}
 	s.writeJSON(w, http.StatusAccepted, map[string]string{"command_id": cid})
 }
+
+// uninstallPayload prüft Name/Version eines zu entfernenden Programms.
+func uninstallPayload(name, version string) (map[string]any, string, bool) {
+	name, version = strings.TrimSpace(name), strings.TrimSpace(version)
+	if name == "" || len(name) > 300 || len(version) > 100 {
+		return nil, "", false
+	}
+	label := "Deinstallieren: " + name
+	if version != "" {
+		label += " " + version
+	}
+	return map[string]any{"name": name, "version": version}, label, true
+}
+
+// handleUninstallSoftware reiht die stille Deinstallation eines Programms aus der
+// Softwareliste eines Geräts ein. POST /devices/{id}/uninstall-software {"name","version"}
+func (s *Server) handleUninstallSoftware(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Name    string `json:"name"`
+		Version string `json:"version"`
+	}
+	if !s.decodeJSON(w, r, &req) {
+		return
+	}
+	payload, label, ok := uninstallPayload(req.Name, req.Version)
+	if !ok {
+		s.writeErr(w, http.StatusBadRequest, "Programmname fehlt oder ist zu lang")
+		return
+	}
+	id, err := s.queueCommand(r.Context(), chi.URLParam(r, "id"), "uninstall_software", label, payload)
+	if err != nil {
+		s.mapStoreErr(w, err)
+		return
+	}
+	s.writeJSON(w, http.StatusCreated, map[string]string{"command_id": id, "status": "eingereiht"})
+}
+
+// handleBulkUninstallSoftware reiht die Deinstallation eines Programms (exakter Name)
+// für alle Geräte eines Ziels ein; Geräte ohne das Programm melden „nicht installiert“.
+func (s *Server) handleBulkUninstallSoftware(w http.ResponseWriter, r *http.Request) {
+	var req bulkRequest
+	if !s.decodeJSON(w, r, &req) {
+		return
+	}
+	payload, label, ok := uninstallPayload(req.SoftwareName, req.SoftwareVersion)
+	if !ok {
+		s.writeErr(w, http.StatusBadRequest, "software_name fehlt oder ist zu lang")
+		return
+	}
+	ids, ok := s.resolveBulkDevices(w, r, req)
+	if !ok {
+		return
+	}
+	queued := 0
+	for _, dev := range ids {
+		if _, err := s.queueCommand(r.Context(), dev, "uninstall_software", label, payload); err == nil {
+			queued++
+		}
+	}
+	s.writeJSON(w, http.StatusCreated, map[string]int{"queued": queued})
+}

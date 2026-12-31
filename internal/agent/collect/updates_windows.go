@@ -16,7 +16,7 @@ func osUpdateList(ctx context.Context) ([]shared.UpdateItem, bool) {
 		`try { $s=New-Object -ComObject Microsoft.Update.Session; ` +
 		`$r=$s.CreateUpdateSearcher().Search('IsInstalled=0 and IsHidden=0'); ` +
 		`$r.Updates | ForEach-Object { [pscustomobject]@{Name=$_.Title; Severity=$_.MsrcSeverity; URL=$_.SupportUrl; ` +
-		`Cats=@($_.Categories | ForEach-Object { $_.Name }); KBs=@($_.KBArticleIDs); BrowseOnly=$_.BrowseOnly} } | ConvertTo-Json -Compress -Depth 3 } catch { exit 1 }`
+		`Cats=@($_.Categories | ForEach-Object { $_.Name }); KBs=@($_.KBArticleIDs); BrowseOnly=$_.BrowseOnly; RebootRequired=$_.RebootRequired} } | ConvertTo-Json -Compress -Depth 3 } catch { exit 1 }`
 	type wu struct {
 		Name       string
 		Severity   string
@@ -24,11 +24,15 @@ func osUpdateList(ctx context.Context) ([]shared.UpdateItem, bool) {
 		Cats       []string
 		KBs        []string
 		BrowseOnly bool
+		// RebootRequired: schon installiert, wartet nur auf den Neustart. Der Suchdienst
+		// liefert solche Updates bis zum Neustart weiter als „nicht installiert“ – sie
+		// sollen nicht mehr als offen zählen (das Gerät meldet „Neustart ausstehend“).
+		RebootRequired bool
 	}
 	items := psJSON[wu](ctx, script)
 	out := make([]shared.UpdateItem, 0, len(items))
 	for _, it := range items {
-		if it.Name == "" {
+		if it.Name == "" || it.RebootRequired {
 			continue
 		}
 		sev := it.Severity

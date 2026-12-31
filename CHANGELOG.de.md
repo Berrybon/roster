@@ -6,6 +6,65 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+## [0.46.1] - 2026-12-31
+
+### Neu
+- Offline/Online-Meldungen lassen sich abschalten: global (Einstellungen → Benachrichtigungen), je Kanal und per Richtlinie für Client, Standort oder Gerät – z. B. für Notebooks, die abends ausgeschaltet werden. Auf der Geräteseite kann man zuletzt überschreiben.
+
+### Behoben
+- Haken-Schalter (z. B. in den Einstellungen) zeigen den Haken wieder neben dem Text statt darüber.
+
+## [0.46.0] - 2026-12-30
+
+### Neu
+- Fernsteuerung mit mehreren Monitoren: Der Agent meldet die echten Bildschirme samt Auflösung; der Web-Viewer zeigt sie in der Auswahl (plus „Alle Monitore“) und wechselt während der Sitzung ohne Neuverbinden. Der native Viewer schaltet über den neuen Knopf „Monitor“ reihum. Unter Linux/X11 lassen sich jetzt einzelne Monitore wählen.
+- Schwachstellen, Sammelaktion, Tags, Netzwerk-Scan, Einstellungen und „Mein Konto“ sind jetzt eigene Seiten statt Fenster (mit eigener Adresse, z. B. `/settings/notify`).
+- Agent-Verbindung mit Ausfallsicherheit: Unter Einstellungen → Allgemein lassen sich weitere Server-Adressen und Ersatz-DNS-Server hinterlegen. Kann der Agent (ab 0.46.0) den Server-Namen nicht auflösen, fragt er die Ersatz-DNS-Server; ist die Hauptadresse nicht erreichbar, nimmt er die nächste Adresse. Die Agents merken sich die Einträge lokal, das Zertifikat wird weiter gegen den Hauptnamen geprüft.
+
+### Behoben
+- Fernsteuerung im Browser: Beim Bewegen der Maus erschienen Bereiche mit vertauschten Farben (Blau/Orange). Der Agent übernimmt jetzt das vom Web-Viewer gewünschte Pixelformat.
+- Fernsteuerung unter Linux/Wayland: Die Monitor-Auswahl war um eins verschoben („Primär“ zeigte bei zwei Bildschirmen den zweiten).
+- Seitenleiste: Die Einklapp-Pfeile sitzen oben und verdecken nicht mehr „+ Neuer Client“.
+
+## [0.45.0] - 2026-12-29
+
+### Neu
+- Neue Navigation: Seitenleiste links statt Kopfleiste, gruppiert in Überwachen, Automatisieren, Werkzeuge und Verwaltung, auf Symbole einklappbar. Auf der Geräteseite stehen Clients/Standorte und Tags als eigene, ebenfalls einklappbare Leiste „Gerätekategorien“ daneben. Beide Zustände merkt sich der Browser; auf dem Handy öffnet sich das Menü als Schublade.
+- Geräteliste: Die Spalte „IP-Adresse“ zeigt die Adresse der Schnittstelle mit der Standardroute (Agent ab 0.45.0) statt der alphabetisch ersten – darunter die weiteren Adressen (z. B. SAN, zweite Netzwerkkarte), ohne Docker-/Container-Brücken. In der Schnittstellenliste des Geräts ist die Standardroute markiert; der CSV-Export enthält alle Adressen.
+- Geräteliste: Die Spalten lassen sich unter „☷ Spalten“ frei anordnen (ziehen oder ↑/↓); neu eingeschaltete Spalten kommen ans Ende. Die Reihenfolge wird im Benutzerkonto gespeichert.
+- Windows: Per GPO/Active Directory verbundene Netzwerkdrucker (Druckerverbindungen der angemeldeten Benutzer) erscheinen in der Druckerliste.
+
+### Behoben
+- Fernsteuerung im Browser: „Strg+Alt+Entf“ löst auf Windows jetzt eine echte Secure Attention Sequence aus, sodass die Anmeldung an Windows Server 2019/2022 funktioniert. Bisher kam die Tastenfolge nur als normale Tastendrücke an.
+
+## [0.44.0] - 2026-12-28
+
+### Neu
+- Software-Notizen: Freitext-Notiz je Programm für alle Geräte (Patches → Pakete, mit Filter „Nur mit Notiz“) und je Gerät (Softwareliste), z. B. „nicht updaten“ oder „Support-Ende“. Beide Listen lassen sich als CSV exportieren (#47).
+
+### Behoben
+- Windows-Softwareinventar zeigt jetzt auch Store-/MSIX-Apps (z. B. PowerShell 7 aus dem Microsoft Store) und pro Benutzer installierte Programme; beide lassen sich auch deinstallieren. Nach einem Agent-Update gilt der erste Checkin als neue Software-Baseline, statt jede neu erkannte App als „installiert“ zu protokollieren (#45).
+
+## [0.43.0] - 2026-12-28
+
+### Neu
+
+- **Software deinstallieren** aus Roster: Knopf „Deinstallieren“ in der Softwareliste eines Geräts und Sammelaktion „Software deinstallieren“ (per exaktem Programmnamen, z. B. für alte Versionen mit Sicherheitslücken auf vielen PCs). Unter Windows werden MSI-Produkte per `msiexec /x … /qn` entfernt, andere Programme über ihren hinterlegten stillen Deinstallationsbefehl, sonst über winget; ein interaktiver Deinstallations-Assistent wird nie gestartet. Unter Linux über den Paketmanager (apt/dnf/pacman/apk, ohne Purge). Braucht das Recht, Geräte zu bedienen, und eine Bestätigung; das Ergebnis steht unter „Ausführen“ (#45).
+
+### Behoben
+
+- Linux-Updates: Die vollständige Aktualisierung (`apt-get dist-upgrade`) scheiterte auf Debian 13 und Proxmox VE 9 mit „--with-new-pkgs kann in Kombination mit den anderen Optionen nicht interpretiert werden“; die Option geht jetzt nur noch an `apt-get upgrade` (#45).
+- Übersicht: Die Kacheln „Online“ und „Offline“ öffneten die komplette Geräteliste; jetzt zeigen sie nur die Geräte, die online bzw. offline sind. Alle Kacheln der Übersicht öffnen die Liste für alle Geräte statt für den zuletzt gewählten Standort – passend zu den Zahlen auf den Kacheln (#45).
+- Windows-Updates: Bereits installierte Updates, die nur noch auf den Neustart warten, gelten nicht mehr als ausstehend; Windows Update führt sie bis zum Neustart weiter als „nicht installiert“. Das Gerät zeigt stattdessen „Neustart ausstehend“ (#45).
+
+## [0.42.2] - 2026-12-26
+
+### Behoben
+
+- Windows-Agent-Protokoll: `C:\ProgramData\Roster\agent.log` blieb seit 0.18.12 auf jedem Windows-Dienst leer. Der Agent schrieb zuerst nach stderr, das ein Dienst nicht hat, und der kombinierte Schreiber brach dort ab; jetzt schreibt er nur in die Datei (#42).
+- „winget installieren“ auf Windows Server: Administratoren konnten winget in der Konsole nicht starten („Zugriff verweigert“), weil der Paketordner nur dem System gehört; der Task gibt Administratoren dort Lesen und Ausführen, wie das Community-Skript winget-install. Scheitert die Installation bei ausstehendem Neustart, steht das in der Ausgabe, und ein leerer Fehler von Repair-WinGetPackageManager zeigt jetzt den vollständigen Fehlerdatensatz (#36).
+- Gerät → Ausführen: Lange Skript-Ausgaben (z. B. von „winget installieren“) wurden nach 160 Zeichen abgeschnitten, ohne dass man den Rest sehen konnte; ein Klick auf die Ausgabe zeigt sie jetzt vollständig (#36).
+
 ## [0.42.1] - 2026-12-26
 
 ### Behoben
@@ -755,7 +814,13 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 - Proxmox-Gäste über den Agent auf dem PVE-Host (Start/Stop, Backup-Status).
 - Temperatursensoren mit Verlauf und Check `temperature`.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.42.1...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.46.1...HEAD
+[0.46.1]: https://github.com/boonkerz/roster/compare/v0.46.0...v0.46.1
+[0.46.0]: https://github.com/boonkerz/roster/compare/v0.45.0...v0.46.0
+[0.45.0]: https://github.com/boonkerz/roster/compare/v0.44.0...v0.45.0
+[0.44.0]: https://github.com/boonkerz/roster/compare/v0.43.0...v0.44.0
+[0.43.0]: https://github.com/boonkerz/roster/compare/v0.42.2...v0.43.0
+[0.42.2]: https://github.com/boonkerz/roster/compare/v0.42.1...v0.42.2
 [0.42.1]: https://github.com/boonkerz/roster/compare/v0.42.0...v0.42.1
 [0.42.0]: https://github.com/boonkerz/roster/compare/v0.41.0...v0.42.0
 [0.41.0]: https://github.com/boonkerz/roster/compare/v0.40.0...v0.41.0

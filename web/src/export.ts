@@ -1,5 +1,5 @@
 import type { Device } from "./types";
-import { primaryIPv4, formatBytes } from "./devutil";
+import { primaryIPv4, otherIPv4, formatBytes } from "./devutil";
 
 // Feldwert eines Geräts aus dem Sammelabruf GET /custom-field-values?model=device.
 export interface EntityFieldValue {
@@ -54,7 +54,7 @@ export function baseColumns(t: Tr): ExportColumn[] {
     { key: "cpu", label: "CPU", value: (d) => d.cpu_model },
     { key: "cores", label: t("Kerne"), value: (d) => (d.cpu_cores ? String(d.cpu_cores) : "") },
     { key: "ram", label: "RAM", value: (d) => (d.memory_bytes ? formatBytes(d.memory_bytes) : "") },
-    { key: "ip", label: t("IP-Adresse"), value: (d) => primaryIPv4(d).replace("—", "") },
+    { key: "ip", label: t("IP-Adresse"), value: (d) => [primaryIPv4(d).replace("—", ""), ...otherIPv4(d)].filter(Boolean).join(", ") },
     { key: "public_ip", label: t("Öffentliche IP"), value: (d) => d.public_ip ?? "" },
     { key: "mac", label: "MAC", value: (d) => (d.interfaces ?? []).map((i) => i.mac).filter(Boolean).join(", ") },
     { key: "users", label: t("Benutzer"), value: (d) => (d.logged_in_users ?? []).join(", ") },

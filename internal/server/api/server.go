@@ -21,6 +21,7 @@ import (
 	"github.com/boonkerz/roster/internal/server/model"
 	"github.com/boonkerz/roster/internal/server/netguard"
 	"github.com/boonkerz/roster/internal/server/store"
+	"github.com/boonkerz/roster/internal/shared"
 )
 
 // Server bündelt Abhängigkeiten der HTTP-Handler.
@@ -51,12 +52,14 @@ type Server struct {
 	responses     chan responseJob // Aufträge für den seriellen Reaktions-Worker (Sperren usw.)
 	imageVulnKick chan struct{}    // stößt den OSV-Abgleich der Container-Images an
 
-	tzMu        sync.RWMutex    // schützt den Zeitzonen-Cache (siehe timezone.go)
-	tzName      string          // zuletzt gelesener IANA-Name aus app_settings
-	tzLoc       *time.Location  // dazu aufgelöste Zone
-	userLimiter *attemptLimiter // kontoweite Fehlversuche über alle IPs (höhere Grenze)
-	totpSteps   *totpStepGuard  // verhindert die Wiederverwendung von TOTP-Codes
-	releases    *releaseChecker // neuestes GitHub-Release für die Versionsanzeige
+	netMu       sync.RWMutex         // schützt den Cache der Agent-Netzwerkeinstellung (agent_network.go)
+	netCache    *shared.AgentNetwork // nil = noch nicht gelesen
+	tzMu        sync.RWMutex         // schützt den Zeitzonen-Cache (siehe timezone.go)
+	tzName      string               // zuletzt gelesener IANA-Name aus app_settings
+	tzLoc       *time.Location       // dazu aufgelöste Zone
+	userLimiter *attemptLimiter      // kontoweite Fehlversuche über alle IPs (höhere Grenze)
+	totpSteps   *totpStepGuard       // verhindert die Wiederverwendung von TOTP-Codes
+	releases    *releaseChecker      // neuestes GitHub-Release für die Versionsanzeige
 
 	authCfg atomic.Pointer[model.AuthConfig] // Konfiguration der externen Anmeldung (Cache)
 	oidc    *extauth.OIDC                    // OIDC-Anbieter (Discovery-Cache)
@@ -207,6 +210,7 @@ func (s *Server) routes() http.Handler {
 						r.Get("/devices/{id}/events", s.handleDeviceEvents)
 						r.Get("/devices/{id}/remote-consent", s.handleGetDeviceConsent)
 						r.Get("/devices/{id}/software-alerts", s.handleGetDeviceSoftwareAlerts)
+						r.Get("/devices/{id}/offline-alerts", s.handleGetDeviceOfflineAlerts)
 						r.Get("/devices/{id}/metrics-history", s.handleMetricsHistory)
 						r.Get("/devices/{id}/checks/{checkID}/history", s.handleCheckHistory)
 						r.Get("/devices/{id}/vulnerabilities", s.handleDeviceVulns)
@@ -247,6 +251,8 @@ func (s *Server) routes() http.Handler {
 						r.Get("/devices/{id}/backup-runs", s.handleDeviceBackupRuns)
 						r.Get("/backup-runs/{id}", s.handleGetBackupRun)
 						r.Get("/devices/{id}/software-events", s.handleDeviceSoftwareEvents)
+						r.Get("/devices/{id}/software-notes", s.handleDeviceSoftwareNotes)
+						r.Get("/software/notes", s.handleFleetSoftwareNotes)
 						r.Post("/devices/{id}/scan-dir", s.handleScanDir)
 						r.Post("/devices/{id}/services", s.handleListServices)
 						r.Post("/devices/{id}/processes", s.handleListProcesses)
@@ -286,6 +292,8 @@ func (s *Server) routes() http.Handler {
 						Get("/settings/general", s.handleGetGeneralSettings)
 					r.With(s.requirePermAny(model.PermSettings, model.PermPolicies)).
 						Get("/settings/security", s.handleGetSecuritySettings)
+					r.With(s.requirePerm(model.PermSettings)).
+						Get("/settings/agent-network", s.handleGetAgentNetwork)
 
 					// --- Einstellungen lesen (page.settings) ---
 					r.Group(func(r chi.Router) {
@@ -298,6 +306,8 @@ func (s *Server) routes() http.Handler {
 					r.Group(func(r chi.Router) {
 						r.Use(s.requirePerm(model.PermDevicesOperate))
 						r.Put("/devices/{id}/notes", s.handleSetDeviceNotes)
+						r.Put("/devices/{id}/software-notes", s.handleSetDeviceSoftwareNote)
+						r.Put("/software/notes", s.handleSetFleetSoftwareNote)
 						r.Post("/devices/{id}/todos", s.handleCreateTodo)
 						r.Patch("/todos/{id}", s.handleUpdateTodo)
 						r.Delete("/todos/{id}", s.handleDeleteTodo)
@@ -307,6 +317,7 @@ func (s *Server) routes() http.Handler {
 						r.Put("/devices/{id}/lifecycle", s.handleSetDeviceLifecycle)
 						r.Post("/lifecycle/import", s.handleImportLifecycle)
 						r.Put("/devices/{id}/software-alerts", s.handleSetDeviceSoftwareAlerts)
+						r.Put("/devices/{id}/offline-alerts", s.handleSetDeviceOfflineAlerts)
 						r.Post("/devices/{id}/run", s.handleRunScript)
 						r.Post("/devices/{id}/checks/{checkID}/run", s.handleRunCheck)
 						r.Post("/devices/{id}/tasks/{taskID}/run", s.handleRunTask)
@@ -327,6 +338,8 @@ func (s *Server) routes() http.Handler {
 						r.Get("/software-packages", s.handleListPackages)
 						r.Post("/bulk/install-package", s.handleBulkInstallPackage)
 						r.Post("/bulk/install-winget", s.handleBulkInstallWinget)
+						r.Post("/bulk/uninstall-software", s.handleBulkUninstallSoftware)
+						r.Post("/devices/{id}/uninstall-software", s.handleUninstallSoftware)
 						r.Post("/devices/{id}/scan-updates", s.handleScanUpdates)
 						r.Post("/devices/{id}/install-winget", s.handleInstallWinget)
 						r.Post("/devices/{id}/scan-cve", s.handleScanCVE)
@@ -441,6 +454,7 @@ func (s *Server) routes() http.Handler {
 					r.Group(func(r chi.Router) {
 						r.Use(s.requirePerm(model.PermSettings))
 						r.Put("/settings/general", s.handleSetGeneralSettings)
+						r.Put("/settings/agent-network", s.handleSetAgentNetwork)
 						r.Post("/eol/refresh", s.handleEOLRefresh)
 						r.Post("/security/threat/refresh", s.handleThreatRefresh)
 						r.Put("/settings/security", s.handleSetSecuritySettings)

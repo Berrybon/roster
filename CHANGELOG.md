@@ -6,6 +6,65 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.46.1] - 2026-12-31
+
+### Added
+- Offline/online notifications can be turned off: globally (Settings → Notifications), per channel and via policy for a client, site or device – e.g. for laptops that are switched off in the evening. The device page can override last.
+
+### Fixed
+- Checkbox chips (e.g. in settings) show the checkbox next to the label again instead of above it.
+
+## [0.46.0] - 2026-12-30
+
+### Added
+- Remote control with multiple monitors: the agent reports the real screens with resolution; the web viewer lists them (plus "All monitors") and switches during the session without reconnecting. The native viewer cycles through them with the new "Monitor" button. On Linux/X11 single monitors can now be selected.
+- Vulnerabilities, bulk actions, tags, network scan, settings and "My account" are now pages instead of dialogs (with their own address, e.g. `/settings/notify`).
+- Agent connection failover: under Settings → General you can add further server addresses and fallback DNS servers. If the agent (0.46.0+) cannot resolve the server name it asks the fallback DNS servers; if the main address is unreachable it uses the next address. Agents keep the entries locally; the certificate is still verified against the main name.
+
+### Fixed
+- Browser remote control: moving the mouse produced areas with swapped colours (blue/orange). The agent now honours the pixel format requested by the web viewer.
+- Remote control on Linux/Wayland: the monitor selection was off by one ("Primary" showed the second screen with two displays).
+- Sidebar: the collapse arrows sit at the top and no longer cover "+ New client".
+
+## [0.45.0] - 2026-12-29
+
+### Added
+- New navigation: left sidebar instead of the top bar, grouped into Monitor, Automate, Tools and Administration, collapsible to icons. On the devices page, clients/sites and tags sit next to it as their own collapsible "Device categories" bar. The browser remembers both states; on phones the menu opens as a drawer.
+- Device list: the "IP address" column shows the address of the interface holding the default route (agent 0.45.0+) instead of the alphabetically first one, with the other addresses (e.g. SAN, second NIC) below, excluding Docker/container bridges. The device's interface list marks the default route; CSV export includes all addresses.
+- Device list: columns can be reordered freely under "☷ Columns" (drag or ↑/↓); newly enabled columns are appended. The order is saved in the user account.
+- Windows: network printers connected via GPO/Active Directory (per-user printer connections of signed-in users) now appear in the printer list.
+
+### Fixed
+- Browser remote control: "Ctrl+Alt+Del" now triggers a real Secure Attention Sequence on Windows, so signing in to Windows Server 2019/2022 works. Previously the sequence only arrived as ordinary key presses.
+
+## [0.44.0] - 2026-12-28
+
+### Added
+- Software notes: a free-text note per program for all devices (Patches → Packages, with a "with note only" filter) and per device (software list), e.g. "do not update" or "end of support". Both lists can be exported as CSV (#47).
+
+### Fixed
+- Windows software inventory now also lists Store/MSIX apps (e.g. PowerShell 7 from the Microsoft Store) and programs installed per user; both can also be uninstalled. After an agent update, the first check-in sets a new software baseline instead of logging every newly detected app as "installed" (#45).
+
+## [0.43.0] - 2026-12-28
+
+### Added
+
+- **Uninstall software** from Roster: an "Uninstall" button in a device's software list and the bulk action "Uninstall software" (by exact program name, e.g. for old versions with known vulnerabilities on many PCs). Windows removes MSI products with `msiexec /x … /qn` and other programs with their registered silent uninstall command, falling back to winget; it never starts an interactive uninstaller. Linux uses the package manager (apt/dnf/pacman/apk, without purge). Requires the permission to operate devices and a confirmation; the result appears under "Run" (#45).
+
+### Fixed
+
+- Linux updates: the full upgrade (`apt-get dist-upgrade`) failed on Debian 13 and Proxmox VE 9 with "--with-new-pkgs is not understood in combination with the other options"; that option is now only passed to `apt-get upgrade` (#45).
+- Overview: the "Online" and "Offline" tiles opened the full device list; they now show only online or offline devices. All overview tiles open the list for all devices instead of the site selected last, matching the counts on the tiles (#45).
+- Windows updates: updates that are already installed and only wait for the reboot no longer show as pending; Windows Update keeps listing them as "not installed" until the restart. The device shows "Reboot pending" instead (#45).
+
+## [0.42.2] - 2026-12-26
+
+### Fixed
+
+- Windows agent log: `C:\ProgramData\Roster\agent.log` stayed empty on every Windows service since 0.18.12. The agent wrote to stderr first, which a service doesn't have, and the combined writer stopped there; it now writes only to the file (#42).
+- "Install winget" on Windows Server: administrators could not run winget from the console ("access denied") because the package folder only allows the system; the task now grants administrators read and execute there, as the community script winget-install does. If the installation fails while a reboot is pending, the output says so, and an empty error from Repair-WinGetPackageManager now shows the full error record (#36).
+- Device → Run: long script output (e.g. from "Install winget") was cut off after 160 characters with no way to see the rest; a click on the output now shows it in full (#36).
+
 ## [0.42.1] - 2026-12-26
 
 ### Fixed
@@ -755,7 +814,13 @@ All notable changes to Roster are documented here. The format follows
 - Proxmox guests via the agent on the PVE host (start/stop, backup status).
 - Temperature sensors with history and `temperature` check.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.42.1...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.46.1...HEAD
+[0.46.1]: https://github.com/boonkerz/roster/compare/v0.46.0...v0.46.1
+[0.46.0]: https://github.com/boonkerz/roster/compare/v0.45.0...v0.46.0
+[0.45.0]: https://github.com/boonkerz/roster/compare/v0.44.0...v0.45.0
+[0.44.0]: https://github.com/boonkerz/roster/compare/v0.43.0...v0.44.0
+[0.43.0]: https://github.com/boonkerz/roster/compare/v0.42.2...v0.43.0
+[0.42.2]: https://github.com/boonkerz/roster/compare/v0.42.1...v0.42.2
 [0.42.1]: https://github.com/boonkerz/roster/compare/v0.42.0...v0.42.1
 [0.42.0]: https://github.com/boonkerz/roster/compare/v0.41.0...v0.42.0
 [0.41.0]: https://github.com/boonkerz/roster/compare/v0.40.0...v0.41.0

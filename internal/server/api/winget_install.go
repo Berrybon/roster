@@ -31,6 +31,12 @@ function Set-WingetPath($exe) {
   $old = [Environment]::GetEnvironmentVariable('Path', 'Machine')
   $parts = @($old -split ';' | Where-Object { $_ -and $_ -notlike '*\WindowsApps\Microsoft.DesktopAppInstaller_*' })
   $new = (@($parts) + $dir) -join ';'
+  # Den Paketordner duerfen Administratoren sonst nicht ausfuehren ("Zugriff verweigert" beim
+  # Aufruf von winget in der Konsole). Wie winget-install den Besitz an die Administratoren
+  # geben (takeown /A, ohne /R: dessen /D-Antwort ist sprachabhaengig) und Lesen/Ausfuehren
+  # fuer S-1-5-32-544 vererben (SID, sprachunabhaengig).
+  & takeown.exe /F $dir /A 2>&1 | Out-Null
+  & icacls.exe $dir /grant '*S-1-5-32-544:(OI)(CI)RX' /T /C /Q 2>&1 | Out-Null
   if ($new -ne $old) {
     try {
       [Environment]::SetEnvironmentVariable('Path', $new, 'Machine')
@@ -54,6 +60,11 @@ try {
   Repair-WinGetPackageManager -AllUsers -Latest -Force | Out-Null
 } catch {
   $primaryErr = $_.Exception.Message
+  if (-not $primaryErr) { $primaryErr = ($_ | Out-String).Trim() }
+}
+function Test-RebootPending {
+  (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending') -or
+  (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired')
 }
 # Rueckfall (v. a. Windows Server 2019, dort meldet Repair-WinGetPackageManager "The App Installer
 # is not registered"): App Installer samt Abhaengigkeiten und Lizenz direkt aus dem offiziellen
@@ -91,11 +102,16 @@ if (-not (Find-Winget)) {
     Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
   } catch {
     Write-Output "Fehler: $($_.Exception.Message)"
+    if (Test-RebootPending) { Write-Output "Auf dem System steht ein Neustart aus - App-Pakete lassen sich dann oft nicht bereitstellen. Bitte neu starten und den Task erneut ausfuehren." }
     exit 1
   }
 }
 $w = Find-Winget
-if (-not $w) { Write-Output "Installation abgeschlossen, winget.exe aber nicht gefunden."; exit 1 }
+if (-not $w) {
+  Write-Output "Installation abgeschlossen, winget.exe aber nicht gefunden."
+  if (Test-RebootPending) { Write-Output "Auf dem System steht ein Neustart aus - bitte neu starten und den Task erneut ausfuehren." }
+  exit 1
+}
 Write-Output "winget installiert: $($w.FullName)"
 & $w.FullName --version
 Set-WingetPath $w.FullName

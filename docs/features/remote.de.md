@@ -34,8 +34,14 @@ nichts nachinstalliert werden (kein wayvnc, kein x11vnc).
 
 Ist niemand angemeldet, zeigt der Viewer „Keine grafische Sitzung“ und wechselt von selbst auf den
 Desktop, sobald sich jemand anmeldet. Zeichen, die das X11-Tastaturlayout nicht kennt, legt der
-Agent kurzzeitig auf eine freie Taste. Bei mehreren Bildschirmen wird der erste übertragen;
-eine Monitorauswahl gibt es unter Linux noch nicht.
+Agent kurzzeitig auf eine freie Taste. Bei mehreren Bildschirmen lässt sich unter X11 jeder
+Monitor einzeln oder der ganze Desktop wählen (über RandR), unter Wayland jeder Ausgang einzeln.
+
+**Mehrere Monitore:** Der Agent (ab 0.46.0) meldet beim Verbinden die echten Bildschirme mit
+Auflösung. Die Auswahl im Web-Viewer zeigt dann genau diese Monitore plus „Alle Monitore“ (Windows
+und X11) und wechselt **während der Sitzung**, ohne neu zu verbinden. Im nativen Viewer schaltet
+der Knopf „Monitor“ reihum durch die Bildschirme. Ältere Agents bekommen die bisherige feste
+Auswahl und wechseln mit einem kurzen Neuverbinden.
 
 **Zwischenablage:** Text wird in beide Richtungen abgeglichen – unter X11 über die übliche
 Zwischenablage (Strg+C/Strg+V), unter Wayland über das Data-Control-Protokoll des Compositors

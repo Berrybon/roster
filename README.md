@@ -22,6 +22,9 @@ getting started, all features, configuration and security. Also available in
 **Try it:** [demo.roster-rmm.dev](https://demo.roster-rmm.dev) (sign in with `demo` / `demo`, all devices
 are simulated, reset daily).
 
+**iPhone app:** [Roster RMM on the App Store](https://apps.apple.com/app/roster-rmm/id6798240244) — devices, checks, terminal and
+updates on the go; sign in to your own Roster server.
+
 ## Screenshots
 
 **Dashboard** with configurable charts
@@ -293,6 +296,9 @@ Einstieg, alle Funktionen, Konfiguration und Sicherheit (auch auf
 
 **Ausprobieren:** [demo.roster-rmm.dev](https://demo.roster-rmm.dev) (Anmeldung mit `demo` / `demo`, alle
 Geräte sind simuliert, täglich zurückgesetzt).
+
+**iPhone-App:** [Roster RMM im App Store](https://apps.apple.com/de/app/roster-rmm/id6798240244) – Geräte, Checks, Terminal und
+Updates unterwegs; Anmeldung am eigenen Roster-Server.
 
 ## Funktionen
 

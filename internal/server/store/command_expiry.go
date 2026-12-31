@@ -26,7 +26,7 @@ const (
 // (Sammelaktionen, Wartung, Sicherheitsreaktionen).
 var queueLong = map[string]bool{
 	"run_script": true, "run_flow": true, "scan_updates": true, "install_updates": true,
-	"install_package": true, "compliance_scan": true, "rootcheck_now": true, "scan_images": true,
+	"install_package": true, "uninstall_software": true, "compliance_scan": true, "rootcheck_now": true, "scan_images": true,
 	"fim_rescan": true, "fim_reset": true, "block_ip": true, "unblock_ip": true,
 	"lock_user": true, "unlock_user": true, "proxmox_backup": true, "proxmox_prune": true,
 	"network_scan": true, "update_apps": true, "docker_update": true, "update_agent": true,
@@ -42,7 +42,7 @@ var queueShort = map[string]bool{
 
 // Befehle, die lange laufen dürfen, bevor „keine Rückmeldung“ gilt.
 var runLong = map[string]bool{
-	"run_flow": true, "install_updates": true, "install_package": true, "scan_updates": true,
+	"run_flow": true, "install_updates": true, "install_package": true, "uninstall_software": true, "scan_updates": true,
 	"proxmox_backup": true, "proxmox_prune": true, "scan_images": true, "network_scan": true,
 	"compliance_scan": true, "rootcheck_now": true,
 	// Dateiübertragungen bis 4 GB und Verzeichnis-Scans großer Platten.
@@ -79,7 +79,7 @@ func CommandRunTimeout(typ string) time.Duration {
 // „Geräte bedienen“ auslösbar und ohne Bezug auf einen anderen Datensatz (Lauf, Sperre …).
 func RetryableCommand(typ string) bool {
 	switch typ {
-	case "run_script", "scan_updates", "install_updates", "install_package", "reboot",
+	case "run_script", "scan_updates", "install_updates", "install_package", "uninstall_software", "reboot",
 		"compliance_scan", "rootcheck_now", "scan_images", "fim_rescan", "update_apps", "docker_update", "update_agent":
 		return true
 	}

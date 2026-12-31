@@ -56,3 +56,22 @@ func captureRect(monitor int) (x, y, w, h int) {
 	}
 	return 0, 0, sysMetric(smCXScreen), sysMetric(smCYScreen) // primär
 }
+
+// winMonitors liefert die Monitore der aktuellen Sitzung (primärer zuerst). Nur in der
+// Nutzer-Session aussagekräftig (Helfer oder interaktiver Agent).
+func winMonitors() []monitorInfo {
+	var out []monitorInfo
+	for i, r := range monitorRects() {
+		out = append(out, monitorInfo{W: int(r.Right - r.Left), H: int(r.Bottom - r.Top), Primary: i == 0 && r.Left == 0 && r.Top == 0})
+	}
+	return out
+}
+
+// localMonitors: als Dienst (Session 0) sieht der Agent die Monitore nicht – dann leer,
+// die Liste kommt vom Aufnahme-Helfer.
+func localMonitors() []monitorInfo {
+	if inSession0() {
+		return nil
+	}
+	return winMonitors()
+}

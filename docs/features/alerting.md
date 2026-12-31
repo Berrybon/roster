@@ -23,6 +23,22 @@ over the **company**; a policy set to *Default* stays transparent. The device's 
 setting (*As policy / Notify / Don't notify* on the device page) has the final say over the
 switch, while the filters still come from the winning policy.
 
+### Offline/online notifications
+
+When a managed device goes offline, Roster reports it once (critical) and its return once
+(warning). This can be turned off on three levels:
+
+- **Globally** – *Send offline/online notifications* under *Settings → Notifications*
+  (default: on).
+- **Per channel** – *Offline/online notifications via this channel* in the channel form,
+  e.g. yes by email, no by push.
+- **Per client, site or device** – *Report offline/online* in a policy's **Notifications**
+  section (*Default / Yes / No*), e.g. *No* for laptops that are switched off in the evening.
+  Same precedence as above: device before site before client; *Offline/online* on the device
+  page can override last.
+
+If a device went offline silently (turned off), its return isn't reported either.
+
 ![Notification settings](../screenshots/alerting.png){ .shadow }
 
 ## Reports

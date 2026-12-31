@@ -131,7 +131,7 @@ func TestLiveX11(t *testing.T) {
 	}
 	defer x.Process.Kill()
 	time.Sleep(time.Second)
-	s, err := newX11Source(":77", "", os.Getenv("HOME"))
+	s, err := newX11Source(":77", "", os.Getenv("HOME"), 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -193,12 +193,12 @@ func TestLiveX11Clipboard(t *testing.T) {
 	}
 	defer x.Process.Kill()
 	time.Sleep(time.Second)
-	a, err := newX11Source(":78", "", os.Getenv("HOME"))
+	a, err := newX11Source(":78", "", os.Getenv("HOME"), 0)
 	if err != nil || a.clip == nil {
 		t.Fatal(err, a.clip)
 	}
 	defer a.Close()
-	b, err := newX11Source(":78", "", os.Getenv("HOME"))
+	b, err := newX11Source(":78", "", os.Getenv("HOME"), 0)
 	if err != nil || b.clip == nil {
 		t.Fatal(err)
 	}

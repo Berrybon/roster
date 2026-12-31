@@ -225,6 +225,45 @@ func (s *Server) handleGetDeviceSoftwareAlerts(w http.ResponseWriter, r *http.Re
 	}{dev.SoftwareAlerts, eff})
 }
 
+// handleSetDeviceOfflineAlerts setzt den Geräte-Override für Offline/Online-Meldungen:
+// "" = wie Richtlinie/Standard, "on" = melden, "off" = nicht melden.
+func (s *Server) handleSetDeviceOfflineAlerts(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Mode string `json:"mode"`
+	}
+	if !s.decodeJSON(w, r, &req) {
+		return
+	}
+	if req.Mode != "" && req.Mode != "on" && req.Mode != "off" {
+		s.writeErr(w, http.StatusBadRequest, "mode muss on|off (oder leer) sein")
+		return
+	}
+	if err := s.store.SetDeviceOfflineAlerts(r.Context(), chi.URLParam(r, "id"), req.Mode); err != nil {
+		s.mapStoreErr(w, err)
+		return
+	}
+	s.writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+// handleGetDeviceOfflineAlerts liefert den eigenen Wert des Geräts und die wirksame Einstellung.
+func (s *Server) handleGetDeviceOfflineAlerts(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	mode, err := s.store.DeviceOfflineAlerts(r.Context(), id)
+	if err != nil {
+		s.mapStoreErr(w, err)
+		return
+	}
+	eff, err := s.store.ResolveOfflineAlerts(r.Context(), id)
+	if err != nil {
+		s.mapStoreErr(w, err)
+		return
+	}
+	s.writeJSON(w, http.StatusOK, struct {
+		Device string `json:"device"`
+		store.OfflineAlertSetting
+	}{mode, eff})
+}
+
 // handleDeviceEvents liefert den Check-Statuswechsel-Verlauf eines Geräts.
 func (s *Server) handleDeviceEvents(w http.ResponseWriter, r *http.Request) {
 	events, err := s.store.CheckEventsFor(r.Context(), chi.URLParam(r, "id"), 100)

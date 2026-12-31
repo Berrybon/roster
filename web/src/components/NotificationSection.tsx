@@ -23,6 +23,7 @@ export function NotificationSection({ policy }: { policy: Policy }) {
   const [ignore, setIgnore] = useState("");
   const [secKinds, setSecKinds] = useState<string[]>(SEC_KINDS);
   const [skipBlocked, setSkipBlocked] = useState(false);
+  const [offline, setOffline] = useState<PolicyNotifications["offline_alerts"]>("");
   const [err, setErr] = useState("");
 
   useEffect(() => {
@@ -31,8 +32,9 @@ export function NotificationSection({ policy }: { policy: Policy }) {
     setIgnore((n?.software_ignore ?? []).join("\n"));
     setSecKinds(n?.security_alert_kinds ?? SEC_KINDS);
     setSkipBlocked(n?.security_alert_skip_blocked ?? false);
+    setOffline(n?.offline_alerts ?? "");
     setErr("");
-  }, [policy.id, n?.software_alerts, n?.software_alert_kinds, n?.software_ignore, n?.security_alert_kinds, n?.security_alert_skip_blocked]);
+  }, [policy.id, n?.software_alerts, n?.software_alert_kinds, n?.software_ignore, n?.security_alert_kinds, n?.security_alert_skip_blocked, n?.offline_alerts]);
 
   const save = useMutation({
     mutationFn: () => api.put<PolicyNotifications>(`/policies/${policy.id}/notifications`, {
@@ -41,6 +43,7 @@ export function NotificationSection({ policy }: { policy: Policy }) {
       software_ignore: ignore.split("\n").map((l) => l.trim()).filter(Boolean),
       security_alert_kinds: secKinds,
       security_alert_skip_blocked: skipBlocked,
+      offline_alerts: offline,
     }),
     onSuccess: () => { setErr(""); qc.invalidateQueries({ queryKey: ["policies"] }); },
     onError: (e) => setErr((e as Error).message),
@@ -50,7 +53,8 @@ export function NotificationSection({ policy }: { policy: Policy }) {
     || kinds.join(",") !== (n?.software_alert_kinds ?? KINDS.map(([k]) => k)).join(",")
     || ignore.trim() !== (n?.software_ignore ?? []).join("\n").trim()
     || secKinds.join(",") !== (n?.security_alert_kinds ?? SEC_KINDS).join(",")
-    || skipBlocked !== (n?.security_alert_skip_blocked ?? false);
+    || skipBlocked !== (n?.security_alert_skip_blocked ?? false)
+    || offline !== (n?.offline_alerts ?? "");
   const toggleSec = (k: string, on: boolean) => setSecKinds((cur) => (on ? SEC_KINDS.filter((x) => x === k || cur.includes(x)) : cur.filter((x) => x !== k)));
   const filtersActive = mode === "on";
   const toggleKind = (k: string, on: boolean) =>
@@ -87,6 +91,14 @@ export function NotificationSection({ policy }: { policy: Policy }) {
       />
       {filtersActive && kinds.length === 0 && <p className="muted small">{t("Keine Änderungsart gewählt – es wird nichts gemeldet.")}</p>}
       {!filtersActive && <p className="muted small">{t("Filter gelten nur bei „Ja“.")}</p>}
+
+      <h3 className="muted small" style={{ marginTop: 18 }}>{t("Offline/Online melden")}</h3>
+      <p className="muted small">{t("Ob gemeldet wird, wenn ein zugewiesenes Gerät offline geht bzw. wieder online ist – z. B. „Nein“ für Notebooks, die abends ausgeschaltet werden. Gerät vor Standort vor Client; das Gerät selbst kann zuletzt überschreiben.")}</p>
+      <select value={offline} onChange={(e) => setOffline(e.target.value as PolicyNotifications["offline_alerts"])}>
+        <option value="">{t("Standard (globale Einstellung)")}</option>
+        <option value="on">{t("Ja")}</option>
+        <option value="off">{t("Nein")}</option>
+      </select>
 
       <h3 className="muted small" style={{ marginTop: 18 }}>{t("Sicherheitsvorfälle melden")}</h3>
       <p className="muted small">{t("Welche Vorfälle der Sicherheitsüberwachung über die Alarmkanäle gemeldet werden (Push, E-Mail …). Nur Warnungen und kritische Vorfälle werden gemeldet; die Vorfälle selbst erscheinen immer auf der Seite „Sicherheit“. Bei mehreren Richtlinien gilt die erste mit eigener Auswahl: Gerät vor Standort vor Client.")}</p>

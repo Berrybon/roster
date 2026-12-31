@@ -10,7 +10,7 @@ import (
 )
 
 // logWriter liefert das Ziel des Agent-Protokolls: stderr – und als Windows-Dienst
-// zusätzlich die Datei agent.log neben der Konfiguration (C:\ProgramData\Roster), weil
+// stattdessen die Datei agent.log neben der Konfiguration (C:\ProgramData\Roster), weil
 // der Service Control Manager stderr verwirft und ein Hänger sonst nicht nachvollziehbar
 // ist. Ab 5 MB wird die Datei zu agent.log.1 gedreht.
 func logWriter(configPath string) io.Writer {
@@ -25,5 +25,8 @@ func logWriter(configPath string) io.Writer {
 	if err != nil {
 		return os.Stderr
 	}
-	return io.MultiWriter(os.Stderr, f)
+	// Nur in die Datei: Ein Dienst hat kein gültiges stderr, und io.MultiWriter bricht
+	// beim ersten Fehler ab – mit stderr vorne kam nie etwas in der Datei an, agent.log
+	// blieb seit 0.18.12 auf jedem Windows-Dienst leer (Discussion #42).
+	return f
 }

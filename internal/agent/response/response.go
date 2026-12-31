@@ -35,6 +35,26 @@ var (
 // protectedUsers werden nie gesperrt (Aussperren wäre schlimmer als der Vorfall).
 var protectedUsers = map[string]bool{"root": true, "administrator": true, "system": true, "localsystem": true}
 
+// ProtectHosts nimmt die Adressen weiterer Hosts (Ersatzadressen des Servers) in die
+// Liste der nie zu sperrenden IPs auf. Namen werden best-effort aufgelöst.
+func ProtectHosts(hosts []string) {
+	var add []net.IP
+	for _, h := range hosts {
+		if hh, _, err := net.SplitHostPort(h); err == nil {
+			h = hh
+		}
+		h = strings.Trim(h, "[]")
+		if ip := net.ParseIP(h); ip != nil {
+			add = append(add, ip)
+		} else if addrs, err := net.LookupIP(h); err == nil {
+			add = append(add, addrs...)
+		}
+	}
+	mu.Lock()
+	protected = append(protected, add...)
+	mu.Unlock()
+}
+
 // Init setzt das Zustandsverzeichnis und die geschützten Adressen (Server-URL wird aufgelöst).
 func Init(dir, serverURL string) {
 	mu.Lock()

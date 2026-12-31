@@ -24,6 +24,10 @@ type bulkRequest struct {
 	SecurityOnly bool   `json:"security_only"`
 	AptMode      string `json:"apt_mode"`
 	Phased       bool   `json:"phased"`
+	// Nur bei uninstall-software: exakter Programmname aus der Softwareliste, optional
+	// die Version (leer = jede Version).
+	SoftwareName    string `json:"software_name"`
+	SoftwareVersion string `json:"software_version"`
 }
 
 // resolveBulkDevices löst die Zielgeräte auf oder schreibt eine Fehlerantwort.

@@ -23,6 +23,7 @@ type rectUpdate struct {
 	x, y, w, h int
 	pix        []byte // len = w*h*4
 	resize     bool
+	name       string // DesktopName (Monitorliste vom Agent), sonst leer
 }
 
 type rfbClient struct {
@@ -145,7 +146,13 @@ const (
 	ctrlMessage    = 3 // Meldung am Gerät anzeigen (4-Byte-Länge + UTF-8)
 	ctrlQuality    = 4 // Qualitätsstufe (0=niedrig,1=mittel,2=hoch)
 	ctrlResolution = 5 // adaptive Auflösung: gewünschte Größe w(2)+h(2); 0,0 = nativ
+	ctrlMonitor    = 6 // Monitor wechseln: 1 Byte (0 = alle, 1..N)
 )
+
+// controlMonitor wechselt den aufgenommenen Monitor während der Sitzung.
+func (c *rfbClient) controlMonitor(n int) error {
+	return c.write([]byte{ctrlMsgType, ctrlMonitor, byte(n)})
+}
 
 func (c *rfbClient) controlSAS() error { return c.write([]byte{ctrlMsgType, ctrlSAS}) }
 
@@ -250,6 +257,22 @@ func (c *rfbClient) readRect(updates chan<- rectUpdate) error {
 	w := int(binary.BigEndian.Uint16(rh[4:]))
 	h := int(binary.BigEndian.Uint16(rh[6:]))
 	enc := int32(binary.BigEndian.Uint32(rh[8:]))
+	if enc == -307 { // DesktopName: 4-Byte-Länge + Name (Monitorliste)
+		lb := make([]byte, 4)
+		if _, err := io.ReadFull(c.br, lb); err != nil {
+			return err
+		}
+		n := binary.BigEndian.Uint32(lb)
+		if n > 1<<16 {
+			return fmt.Errorf("desktopname zu lang: %d", n)
+		}
+		nb := make([]byte, n)
+		if _, err := io.ReadFull(c.br, nb); err != nil {
+			return err
+		}
+		updates <- rectUpdate{name: string(nb)}
+		return nil
+	}
 	if w == 0 || h == 0 {
 		return nil
 	}

@@ -46,11 +46,14 @@ func InstallUpdates(ctx context.Context, names []string, full, phased bool) (int
 		if specific {
 			install = append(append(install, "install", "--only-upgrade", "-y", "--"), names...)
 		} else {
-			mode := "upgrade"
 			if full {
-				mode = "dist-upgrade"
+				// dist-upgrade installiert neue Abhängigkeiten ohnehin; --with-new-pkgs gilt
+				// nur für upgrade – apt 3 (Debian 13, Proxmox 9) bricht mit der Kombination ab
+				// („--with-new-pkgs is not understood in combination with the other options“).
+				install = append(install, "-y", "dist-upgrade")
+			} else {
+				install = append(install, "--with-new-pkgs", "-y", "upgrade")
 			}
-			install = append(install, "--with-new-pkgs", "-y", mode)
 		}
 		steps = [][]string{{"apt-get", "update"}, install}
 	case have("dnf"):

@@ -41,18 +41,18 @@ export function Dashboard() {
       </header>
 
       <div className="dash-grid">
-        <Tile label={t("Geräte gesamt")} value={data.devices_total} onClick={() => nav("/devices")} />
-        <Tile label={t("Online")} value={data.devices_online} sub={`${onlinePct}%`} tone="ok" onClick={() => nav("/devices")} />
-        <Tile label={t("Offline")} value={data.devices_offline} tone={data.devices_offline > 0 ? "bad" : undefined} onClick={() => nav("/devices")} />
-        <Tile label={t("Checks fehlerhaft")} value={data.failing_checks} sub={t("{n} Gerät(e)", { n: data.devices_with_failing_checks })} tone={data.failing_checks > 0 ? "bad" : "ok"} onClick={() => nav("/devices?filter=failing-checks")} />
-        <Tile label={t("Tasks fehlerhaft")} value={data.failing_tasks} sub={t("{n} Gerät(e)", { n: data.devices_with_failing_tasks })} tone={data.failing_tasks > 0 ? "warn" : "ok"} onClick={() => nav("/devices?filter=failing-tasks")} />
+        <Tile label={t("Geräte gesamt")} value={data.devices_total} onClick={() => nav("/devices?all=1")} />
+        <Tile label={t("Online")} value={data.devices_online} sub={`${onlinePct}%`} tone="ok" onClick={() => nav("/devices?filter=online&all=1")} />
+        <Tile label={t("Offline")} value={data.devices_offline} tone={data.devices_offline > 0 ? "bad" : undefined} onClick={() => nav("/devices?filter=offline&all=1")} />
+        <Tile label={t("Checks fehlerhaft")} value={data.failing_checks} sub={t("{n} Gerät(e)", { n: data.devices_with_failing_checks })} tone={data.failing_checks > 0 ? "bad" : "ok"} onClick={() => nav("/devices?filter=failing-checks&all=1")} />
+        <Tile label={t("Tasks fehlerhaft")} value={data.failing_tasks} sub={t("{n} Gerät(e)", { n: data.devices_with_failing_tasks })} tone={data.failing_tasks > 0 ? "warn" : "ok"} onClick={() => nav("/devices?filter=failing-tasks&all=1")} />
         <Tile label={t("Ausstehende Patches")} value={data.pending_patches} sub={t("{n} Gerät(e)", { n: data.devices_with_pending_patches })} tone={data.pending_patches > 0 ? "warn" : "ok"} onClick={() => nav("/patches")} />
         <Tile label={t("Sicherheits-Updates")} value={data.security_patches ?? 0} sub={t("{n} Gerät(e)", { n: data.devices_with_security_patches ?? 0 })} tone={(data.security_patches ?? 0) > 0 ? "bad" : "ok"} onClick={() => nav("/patches?security=1")} />
         <Tile label={t("Support-Ende")} value={(data.devices_eol ?? 0) + (data.devices_eol_soon ?? 0)} sub={t("{n} erreicht · {m} bald", { n: data.devices_eol ?? 0, m: data.devices_eol_soon ?? 0 })} tone={(data.devices_eol ?? 0) > 0 ? "bad" : (data.devices_eol_soon ?? 0) > 0 ? "warn" : "ok"} onClick={() => nav("/patches?tab=eol")} />
-        {((data.devices_warranty_expired ?? 0) + (data.devices_warranty_soon ?? 0)) > 0 && <Tile label={t("Garantie")} value={(data.devices_warranty_expired ?? 0) + (data.devices_warranty_soon ?? 0)} sub={t("{n} abgelaufen · {m} bald", { n: data.devices_warranty_expired ?? 0, m: data.devices_warranty_soon ?? 0 })} tone={(data.devices_warranty_expired ?? 0) > 0 ? "bad" : "warn"} onClick={() => nav("/devices?filter=warranty")} />}
+        {((data.devices_warranty_expired ?? 0) + (data.devices_warranty_soon ?? 0)) > 0 && <Tile label={t("Garantie")} value={(data.devices_warranty_expired ?? 0) + (data.devices_warranty_soon ?? 0)} sub={t("{n} abgelaufen · {m} bald", { n: data.devices_warranty_expired ?? 0, m: data.devices_warranty_soon ?? 0 })} tone={(data.devices_warranty_expired ?? 0) > 0 ? "bad" : "warn"} onClick={() => nav("/devices?filter=warranty&all=1")} />}
         <Tile label={t("Offene Vorfälle")} value={data.open_incidents ?? 0} sub={t("{n} Fehlversuche (24 h)", { n: data.failed_logins_24h ?? 0 })} tone={(data.open_incidents ?? 0) > 0 ? "bad" : "ok"} onClick={() => nav("/security")} />
         {(data.devices_compliance_checked ?? 0) > 0 && <Tile label={t("Compliance Ø")} value={`${data.compliance_avg ?? 0}%`} sub={t("{n} unter 80 %", { n: data.devices_low_compliance ?? 0 })} tone={(data.compliance_avg ?? 0) >= 90 ? "ok" : (data.compliance_avg ?? 0) >= 70 ? "warn" : "bad"} onClick={() => nav("/security?tab=compliance")} />}
-        <Tile label={t("Schwachstellen")} value={data.vulnerabilities} sub={t("{n} Gerät(e)", { n: data.devices_with_vulns })} tone={data.vulnerabilities > 0 ? "bad" : "ok"} onClick={() => nav("/devices?filter=vulns")} />
+        <Tile label={t("Schwachstellen")} value={data.vulnerabilities} sub={t("{n} Gerät(e)", { n: data.devices_with_vulns })} tone={data.vulnerabilities > 0 ? "bad" : "ok"} onClick={() => nav("/devices?filter=vulns&all=1")} />
       </div>
 
       {/* Alles unterhalb der Kennzahlen ist das konfigurierbare Kachel-Raster (Geräte-Status

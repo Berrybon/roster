@@ -1,6 +1,7 @@
 package remote
 
 import (
+	"encoding/json"
 	"bytes"
 	"context"
 	"encoding/binary"
@@ -37,6 +38,47 @@ type inputSink interface {
 	Key(down bool, keysym uint32)
 }
 
+// monitorInfo beschreibt einen Bildschirm des Geräts (Reihenfolge = Auswahl 1..N,
+// der primäre zuerst). W/H 0 = Größe unbekannt.
+type monitorInfo struct {
+	W       int  `json:"w"`
+	H       int  `json:"h"`
+	Primary bool `json:"primary,omitempty"`
+}
+
+// monitorSelector: Quellen mit Monitor-Auswahl (0 = alle, 1..N = einzelner Monitor),
+// umschaltbar während der Sitzung.
+type monitorSelector interface {
+	Monitors() []monitorInfo
+	Monitor() int
+	SetMonitor(n int)
+}
+
+// desktopName baut den RFB-Desktopnamen: „Roster“ plus JSON mit Monitorliste und
+// aktueller Auswahl. Viewer lesen ihn über das DesktopName-Pseudo-Encoding.
+func desktopName(src screenSource) string {
+	ms, ok := src.(monitorSelector)
+	if !ok {
+		return "Roster"
+	}
+	b, _ := json.Marshal(struct {
+		Monitors []monitorInfo `json:"monitors"`
+		Current  int           `json:"current"`
+	}{ms.Monitors(), ms.Monitor()})
+	return "Roster " + string(b)
+}
+
+// writeDesktopName sendet einen geänderten Desktopnamen (Pseudo-Encoding -307).
+func writeDesktopName(conn io.Writer, name string) error {
+	msg := []byte{0, 0}
+	msg = be16(msg, 1)
+	msg = append(msg, 0, 0, 0, 0, 0, 0, 0, 0)
+	msg = be32(msg, -307)
+	msg = be32(msg, len(name))
+	_, err := conn.Write(append(msg, name...))
+	return err
+}
+
 // inputBlocker sperrt/entsperrt lokale Maus/Tastatur am Gerät (Support-Sitzung).
 // Muss in der Nutzer-Sitzung ausgeführt werden (Helfer bzw. interaktiver Agent).
 type inputBlocker interface {
@@ -71,6 +113,41 @@ func latin1Encode(s string) []byte {
 }
 
 // rfbPixelFormat: 32 bpp, Tiefe 24, little-endian, TrueColor, Shifts R=16/G=8/B=0.
+// pixFmt ist ein vom Client gewünschtes 32-bpp-True-Colour-Format (8 Bit je Kanal).
+type pixFmt struct {
+	rs, gs, bs uint
+	bigEndian  bool
+}
+
+// parsePixelFormat wertet die 16 Byte eines SetPixelFormat aus. nil, wenn es unser
+// eigenes Format ist oder nicht unterstützt wird (dann bleibt es bei BGRX).
+func parsePixelFormat(b []byte) *pixFmt {
+	if len(b) < 16 || b[0] != 32 || b[3] == 0 {
+		return nil
+	}
+	if binary.BigEndian.Uint16(b[4:]) != 255 || binary.BigEndian.Uint16(b[6:]) != 255 || binary.BigEndian.Uint16(b[8:]) != 255 {
+		return nil
+	}
+	pf := &pixFmt{rs: uint(b[10]), gs: uint(b[11]), bs: uint(b[12]), bigEndian: b[2] != 0}
+	if pf.rs > 24 || pf.gs > 24 || pf.bs > 24 || (*pf == pixFmt{rs: 16, gs: 8, bs: 0}) {
+		return nil
+	}
+	return pf
+}
+
+// appendBGRX wandelt BGRX-Pixel in das Client-Format um.
+func (pf *pixFmt) appendBGRX(dst, row []byte) []byte {
+	for i := 0; i+3 < len(row); i += 4 {
+		v := uint32(row[i+2])<<pf.rs | uint32(row[i+1])<<pf.gs | uint32(row[i])<<pf.bs
+		if pf.bigEndian {
+			dst = append(dst, byte(v>>24), byte(v>>16), byte(v>>8), byte(v))
+		} else {
+			dst = append(dst, byte(v), byte(v>>8), byte(v>>16), byte(v>>24))
+		}
+	}
+	return dst
+}
+
 func rfbPixelFormat() []byte {
 	return []byte{
 		32, 24, 0, 1, // bpp, depth, big-endian=0, true-colour=1
@@ -117,7 +194,11 @@ func rfbServe(ctx context.Context, conn io.ReadWriter, src screenSource, log *sl
 	}
 
 	var lastFrame, lastClipPoll time.Time
+	var cad cadDetector
 	tight := false // Client unterstützt Tight-Encoding (7)?
+	var clientPF *pixFmt // nil = unser BGRX-Format
+	// Monitorliste/-auswahl im Desktopnamen nachreichen (erstes Update und nach Wechsel).
+	wantName, nameDirty := false, true
 	fctx := &frameCtx{}
 	qualityLevel := 1 // 0=niedrig,1=mittel(adaptiv),2=hoch – via Steuerkanal (Typ 250)
 	hdr := make([]byte, 1)
@@ -129,10 +210,14 @@ func rfbServe(ctx context.Context, conn io.ReadWriter, src screenSource, log *sl
 			return err
 		}
 		switch hdr[0] {
-		case 0: // SetPixelFormat (3 padding + 16 pf) – wir bleiben bei unserem Format
-			if err := skip(conn, 19); err != nil {
+		case 0: // SetPixelFormat (3 padding + 16 pf): noVNC wünscht z. B. Rot bei Shift 0.
+			// Unterstützt wird 32 bpp True-Colour mit 8 Bit je Kanal; sonst bleibt unser Format.
+			b := make([]byte, 19)
+			if _, err := io.ReadFull(conn, b); err != nil {
 				return err
 			}
+			clientPF = parsePixelFormat(b[3:])
+			fctx.pf = clientPF
 		case 2: // SetEncodings (1 padding + 2 count + count*4)
 			b := make([]byte, 3)
 			if _, err := io.ReadFull(conn, b); err != nil {
@@ -144,8 +229,11 @@ func rfbServe(ctx context.Context, conn io.ReadWriter, src screenSource, log *sl
 				return err
 			}
 			for i := 0; i < n; i++ {
-				if int32(binary.BigEndian.Uint32(encs[i*4:])) == 7 { // Tight
+				switch int32(binary.BigEndian.Uint32(encs[i*4:])) {
+				case 7: // Tight
 					tight = true
+				case -307: // DesktopName: Monitorliste kann nachgereicht werden
+					wantName = true
 				}
 			}
 		case 3: // FramebufferUpdateRequest: incremental(1) + x,y,w,h (je 2)
@@ -163,10 +251,18 @@ func rfbServe(ctx context.Context, conn io.ReadWriter, src screenSource, log *sl
 			// frisches Vollbild in der neuen Größe schicken.
 			if nw, nh := src.Bounds(); (nw != w || nh != h) && nw > 0 && nh > 0 {
 				w, h = nw, nh
-				fctx = &frameCtx{}
+				fctx = &frameCtx{pf: clientPF}
 				incremental = false
 				if err := writeDesktopSize(conn, w, h); err != nil {
 					return err
+				}
+			}
+			if wantName && nameDirty {
+				nameDirty = false
+				if _, ok := src.(monitorSelector); ok {
+					if err := writeDesktopName(conn, desktopName(src)); err != nil {
+						return err
+					}
 				}
 			}
 			if err := fctx.send(conn, src, w, h, incremental, tight, qualityLevel); err != nil {
@@ -189,8 +285,16 @@ func rfbServe(ctx context.Context, conn io.ReadWriter, src screenSource, log *sl
 			if _, err := io.ReadFull(conn, b); err != nil {
 				return err
 			}
+			down, ks := b[0] != 0, binary.BigEndian.Uint32(b[3:])
+			// Strg+Alt+Entf als Tasten (Web-Viewer/noVNC) lässt sich per SendInput
+			// nicht erzeugen – Windows Server verlangt sie aber am Anmeldebildschirm.
+			// Darum als echte SAS auslösen und die Entf-Taste nicht weiterreichen.
+			if sasOnKeys && cad.key(down, ks) {
+				agentSendSAS(log)
+				continue
+			}
 			if in, ok := src.(inputSink); ok {
-				in.Key(b[0] != 0, binary.BigEndian.Uint32(b[3:]))
+				in.Key(down, ks)
 			}
 		case 5: // PointerEvent: button-mask(1) + x(2) + y(2)
 			b := make([]byte, 5)
@@ -252,7 +356,7 @@ func rfbServe(ctx context.Context, conn io.ReadWriter, src screenSource, log *sl
 				if qualityLevel > 2 {
 					qualityLevel = 2
 				}
-				fctx = &frameCtx{} // Neuaufbau, damit die neue Qualität sofort greift
+				fctx = &frameCtx{pf: clientPF} // Neuaufbau, damit die neue Qualität sofort greift
 			case 5: // Adaptive Auflösung: gewünschte Größe w(2)+h(2); 0,0 = nativ wiederherstellen
 				b := make([]byte, 4)
 				if _, err := io.ReadFull(conn, b); err != nil {
@@ -262,6 +366,16 @@ func rfbServe(ctx context.Context, conn io.ReadWriter, src screenSource, log *sl
 				// deshalb über die Bildschirmquelle (Helfer/interaktiv), nicht hier im Dienst.
 				if rs, ok := src.(resolutionSetter); ok {
 					rs.SetResolution(int(binary.BigEndian.Uint16(b[0:])), int(binary.BigEndian.Uint16(b[2:])))
+				}
+			case 6: // Monitor wechseln: 1 Byte (0 = alle, 1..N)
+				b := make([]byte, 1)
+				if _, err := io.ReadFull(conn, b); err != nil {
+					return err
+				}
+				if ms, ok := src.(monitorSelector); ok {
+					ms.SetMonitor(int(b[0]))
+					nameDirty = true
+					fctx = &frameCtx{pf: clientPF} // Vollbild der neuen Auswahl
 				}
 			default:
 				return fmt.Errorf("unbekannter Steuerbefehl %d", sub[0])
@@ -280,6 +394,7 @@ const jpegMinArea = 96 * 96
 // zuletzt verlustbehaftet (JPEG) gesendeter Bereich und Zeitpunkt der letzten
 // Änderung – für adaptive Qualität und den Nachschärf-Refresh im Leerlauf.
 type frameCtx struct {
+	pf                 *pixFmt // vom Client gewünschtes Pixelformat für Raw (nil = BGRX)
 	prev               []byte
 	hasLossy           bool
 	lx0, ly0, lx1, ly1 int
@@ -380,12 +495,12 @@ func (st *frameCtx) writeRect(conn io.Writer, cur []byte, x0, y0, x1, y1, w int,
 	if useJPEG {
 		return writeTightJPEG(conn, cur, x0, y0, rw, rh, w, quality)
 	}
-	return writeRawRect(conn, cur, x0, y0, x1, y1, w)
+	return writeRawRect(conn, cur, x0, y0, x1, y1, w, st.pf)
 }
 
 // writeRawRect schreibt die Pixel eines Teilrechtecks (BGRX) zeilenweise; Chunks
 // unter dem WS-Nachrichtenlimit.
-func writeRawRect(conn io.Writer, cur []byte, x0, y0, x1, y1, w int) error {
+func writeRawRect(conn io.Writer, cur []byte, x0, y0, x1, y1, w int, pf *pixFmt) error {
 	stride := w * 4
 	buf := make([]byte, 0, 256*1024)
 	flush := func() error {
@@ -403,7 +518,11 @@ func writeRawRect(conn io.Writer, cur []byte, x0, y0, x1, y1, w int) error {
 				return err
 			}
 		}
-		buf = append(buf, row...)
+		if pf == nil {
+			buf = append(buf, row...)
+		} else {
+			buf = pf.appendBGRX(buf, row)
+		}
 	}
 	return flush()
 }

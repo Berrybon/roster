@@ -18,6 +18,7 @@ type alertsResponse struct {
 	Enabled               bool                 `json:"enabled"`
 	AlertSoftware         bool                 `json:"alert_software"`
 	AlertAfterRemediation bool                 `json:"alert_after_remediation"`
+	AlertOffline          bool                 `json:"alert_offline"`
 	Channels              []model.AlertChannel `json:"channels"`
 }
 
@@ -37,7 +38,7 @@ func (s *Server) handleGetAlerts(w http.ResponseWriter, r *http.Request) {
 		maskSecrets(&channels[i])
 	}
 	s.writeJSON(w, http.StatusOK, alertsResponse{Enabled: cfg.Enabled, AlertSoftware: cfg.AlertSoftware,
-		AlertAfterRemediation: cfg.AlertAfterRemediation, Channels: channels})
+		AlertAfterRemediation: cfg.AlertAfterRemediation, AlertOffline: cfg.AlertOffline, Channels: channels})
 }
 
 // handleSetAlertsEnabled schaltet das Alerting global an/aus (inkl. Software-Alarm).
@@ -46,6 +47,7 @@ func (s *Server) handleSetAlertsEnabled(w http.ResponseWriter, r *http.Request) 
 		Enabled               bool  `json:"enabled"`
 		AlertSoftware         *bool `json:"alert_software"`
 		AlertAfterRemediation *bool `json:"alert_after_remediation"`
+		AlertOffline          *bool `json:"alert_offline"`
 	}
 	if !s.decodeJSON(w, r, &req) {
 		return
@@ -61,6 +63,9 @@ func (s *Server) handleSetAlertsEnabled(w http.ResponseWriter, r *http.Request) 
 	}
 	if req.AlertAfterRemediation != nil {
 		cfg.AlertAfterRemediation = *req.AlertAfterRemediation
+	}
+	if req.AlertOffline != nil {
+		cfg.AlertOffline = *req.AlertOffline
 	}
 	if err := s.store.SaveAlertConfig(r.Context(), cfg); err != nil {
 		s.mapStoreErr(w, err)
@@ -81,6 +86,15 @@ type channelRequest struct {
 	Config      map[string]string    `json:"config"`
 	MinSeverity string               `json:"min_severity"`
 	Assignments []model.ChannelScope `json:"assignments"`
+	// OfflineAlerts: fehlt das Feld (ältere Clients), bleibt der bisherige Wert bzw. an.
+	OfflineAlerts *bool `json:"offline_alerts"`
+}
+
+func offlineFlag(v *bool, def bool) bool {
+	if v == nil {
+		return def
+	}
+	return *v
 }
 
 func (s *Server) handleCreateAlertChannel(w http.ResponseWriter, r *http.Request) {
@@ -94,7 +108,7 @@ func (s *Server) handleCreateAlertChannel(w http.ResponseWriter, r *http.Request
 	}
 	ch := model.AlertChannel{
 		ID: store.NewID(), Type: req.Type, Name: req.Name, Enabled: req.Enabled, Config: req.Config,
-		MinSeverity: req.MinSeverity, Assignments: req.Assignments,
+		MinSeverity: req.MinSeverity, Assignments: req.Assignments, OfflineAlerts: offlineFlag(req.OfflineAlerts, true),
 	}
 	if ch.Config == nil {
 		ch.Config = map[string]string{}
@@ -150,7 +164,7 @@ func (s *Server) handleUpdateAlertChannel(w http.ResponseWriter, r *http.Request
 	}
 	ch := model.AlertChannel{
 		ID: id, Type: cur.Type, Name: req.Name, Enabled: req.Enabled, Config: cfg,
-		MinSeverity: req.MinSeverity, Assignments: req.Assignments,
+		MinSeverity: req.MinSeverity, Assignments: req.Assignments, OfflineAlerts: offlineFlag(req.OfflineAlerts, cur.OfflineAlerts),
 	}
 	if err := s.store.SaveAlertChannel(r.Context(), ch); err != nil {
 		s.mapStoreErr(w, err)

@@ -15,15 +15,31 @@ function isPrivateIPv4(ip: string): boolean {
   return false;
 }
 
-// primaryIPv4 liefert bevorzugt die erste öffentliche (nicht-interne) IPv4,
-// sonst die erste interne. Schnittstellen können mehrere IPs (komma-getrennt) haben.
+// Container-/Virtualisierungs-Brücken (Docker, libvirt, Kubernetes-CNI …): deren
+// Adressen sind für die Übersicht nur Rauschen. Proxmox-vmbr bleibt sichtbar.
+const VIRTUAL_IF = /^(docker\d*|br-[0-9a-f]{6,}|virbr|lxcbr|lxdbr|cni|flannel|cali|vxlan|podman|kube-|cilium|weave|tunl)/;
+
+function ipsOf(i: { ipv4: string }): string[] {
+  return (i.ipv4 || "").split(",").map((s) => s.trim()).filter(Boolean);
+}
+
+// primaryIPv4 liefert die IPv4 der Schnittstelle mit der Standardroute (Agent ab
+// 0.45.0); sonst bevorzugt die erste öffentliche, sonst die erste interne Adresse
+// außerhalb von Container-Brücken.
 export function primaryIPv4(d: Device): string {
-  const all: string[] = [];
-  for (const i of d.interfaces ?? []) {
-    if (!i.ipv4) continue;
-    for (const ip of i.ipv4.split(",").map((s) => s.trim()).filter(Boolean)) all.push(ip);
-  }
+  const ifs = d.interfaces ?? [];
+  const prim = ifs.find((i) => i.primary && ipsOf(i).length);
+  if (prim) return ipsOf(prim)[0];
+  const real = ifs.filter((i) => !VIRTUAL_IF.test(i.name)).flatMap(ipsOf);
+  const all = real.length ? real : ifs.flatMap(ipsOf);
   return all.find((ip) => !isPrivateIPv4(ip)) ?? all[0] ?? "—";
+}
+
+// otherIPv4 liefert die übrigen IPv4-Adressen (ohne Container-Brücken), etwa
+// SAN-, Backup- oder zweite LAN-Schnittstelle.
+export function otherIPv4(d: Device): string[] {
+  const p = primaryIPv4(d);
+  return (d.interfaces ?? []).filter((i) => !VIRTUAL_IF.test(i.name)).flatMap(ipsOf).filter((ip) => ip !== p);
 }
 
 export function formatBytes(n: number): string {

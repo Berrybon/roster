@@ -3,7 +3,7 @@ import { dcSummary } from "./dcInfo";
 import type { Device, CustomField } from "./types";
 import { StatusBadge, UpdatesBadge, SecurityUpdatesBadge, AutoUpdatesBadge, KernelBadge, EolBadge, WarrantyBadge, HealthBadge, TaskHealthBadge, relTime } from "./components/StatusBadge";
 import { CopyText } from "./components/CopyText";
-import { primaryIPv4, formatBytes } from "./devutil";
+import { primaryIPv4, otherIPv4, formatBytes } from "./devutil";
 import { fieldDisplay } from "./export";
 
 // Spalten der Geräteliste: feste Stammdaten-Spalten plus eine je benutzerdefiniertem
@@ -53,7 +53,7 @@ export function baseDeviceColumns(t: Tr): DevColumn[] {
     { key: "vendor", label: t("Hersteller"), render: (d) => <td className="muted">{d.vendor || "—"}</td> },
     { key: "model", label: t("Modell"), render: (d) => <td className="muted">{d.model || "—"}</td> },
     { key: "serial", label: t("Seriennummer"), render: (d) => <td className="mono muted">{d.serial ? <CopyText value={d.serial} /> : "—"}</td> },
-    { key: "ip", label: t("IP-Adresse"), render: (d) => <td className="mono"><CopyText value={primaryIPv4(d)} /></td> },
+    { key: "ip", label: t("IP-Adresse"), render: (d) => <td className="mono"><CopyText value={primaryIPv4(d)} />{otherIPv4(d).map((ip) => <div key={ip} className="muted small"><CopyText value={ip} /></div>)}</td> },
     { key: "public_ip", label: t("Öffentliche IP"), render: (d) => <td className="mono muted">{d.public_ip ? <CopyText value={d.public_ip} /> : "—"}</td> },
     { key: "mac", label: "MAC", render: (d) => <td className="mono muted">{(d.interfaces ?? []).map((i) => i.mac).filter(Boolean).join(", ") || "—"}</td> },
     { key: "cpu", label: "CPU", render: (d, ctx) => <td className="muted">{d.cpu_cores ? ctx.t("{n} Kerne", { n: d.cpu_cores }) : "—"}</td> },

@@ -76,6 +76,12 @@ The **Packages** tab aggregates installed software across all devices by package
 version – useful to spot version spread or a vulnerable version that is still around.
 Expand a package to see the devices per version.
 
+Use ✎ to attach a **note for all devices** to any package, such as "do not update", "end of
+support" or "new version available". "With note only" filters the list, and **⬇ CSV** exports it
+with versions, device counts and notes. Only users without a scope restriction can set notes for
+all devices. A device's software list shows the note with 🌐 and can add a note for that device
+only.
+
 The **Repositories** tab lists every package source the agents report: apt
 (`sources.list`, `sources.list.d`, deb822 `.sources`), dnf/yum and zypper `.repo` files,
 `pacman.conf`, apk, winget sources and Homebrew taps. Sources whose host does not belong to

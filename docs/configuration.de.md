@@ -68,6 +68,26 @@ Terminiere TLS an deinem Proxy und setze `ROSTER_BEHIND_PROXY=true` sowie
 `ROSTER_SECURE_COOKIE=true`. Leite **WebSocket-Upgrades** weiter und verwende großzügige
 Timeouts (≥ 60 s) für den Long-Poll `/agent/wait` sowie die Terminal-/Fernsteuerungs-Endpunkte.
 
+## Agent-Verbindung: Ersatzadressen und Ersatz-DNS
+
+Unter *Einstellungen → Allgemein → Agent-Verbindung (Ausfallsicherheit)* lassen sich
+weitere Adressen des Servers (IP, Hostname oder URL, optional mit Port) und
+Ersatz-DNS-Server eintragen. Die Agents (ab 0.46.0) bekommen die Liste beim Checkin
+und merken sie sich lokal (`network.json` im Zustandsverzeichnis), damit sie auch
+während eines Ausfalls greift:
+
+1. Zuerst die Hauptadresse aus `server_url` über den DNS des Systems.
+2. Kann der System-DNS den Namen nicht auflösen, wird er über die Ersatz-DNS-Server
+   aufgelöst.
+3. Ist die Hauptadresse nicht erreichbar, folgen die weiteren Adressen der Reihe nach.
+   Eine funktionierende Ersatzadresse wird 5 Minuten lang zuerst genommen, danach
+   versucht der Agent wieder die Hauptadresse.
+
+Das TLS-Zertifikat wird bei IP-Adressen gegen den Hauptnamen geprüft, bei
+Ersatz-Hostnamen gegen diesen Namen. Eine Ersatzadresse muss also denselben
+Roster-Server mit einem passenden Zertifikat erreichen, z. B. die interne IP des
+Reverse-Proxys. Die Adressen sind zudem vor Sperren der Active Response geschützt.
+
 ## Hinweise für die Produktion
 
 - Setze in Produktion **kein** festes Seed-Enrollment-Token – lege Tokens in der UI an.
