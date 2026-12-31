@@ -352,7 +352,7 @@ a.btn { text-align: center; text-decoration: none; font-size: 13.333px; display:
 
 /* ---- Chips ---- */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { display: flex; align-items: center; gap: 7px; padding: 7px 12px; border: 1px solid var(--border); border-radius: 20px; cursor: pointer; color: var(--muted); }
+.chip { display: flex; flex-direction: row; align-items: center; gap: 7px; padding: 7px 12px; border: 1px solid var(--border); border-radius: 20px; cursor: pointer; color: var(--muted); }
 .chip-on { border-color: var(--accent); color: var(--text); background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .chip input { accent-color: var(--accent); }
 .chip-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }

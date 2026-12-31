@@ -9,6 +9,9 @@ All notable changes to Roster are documented here. The format follows
 ### Added
 - Offline/online notifications can be turned off: globally (Settings → Notifications), per channel and via policy for a client, site or device – e.g. for laptops that are switched off in the evening. The device page can override last.
 
+### Fixed
+- Checkbox chips (e.g. in settings) show the checkbox next to the label again instead of above it.
+
 ## [0.46.0] - 2026-12-30
 
 ### Added

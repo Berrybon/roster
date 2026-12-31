@@ -9,6 +9,9 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 ### Neu
 - Offline/Online-Meldungen lassen sich abschalten: global (Einstellungen → Benachrichtigungen), je Kanal und per Richtlinie für Client, Standort oder Gerät – z. B. für Notebooks, die abends ausgeschaltet werden. Auf der Geräteseite kann man zuletzt überschreiben.
 
+### Behoben
+- Haken-Schalter (z. B. in den Einstellungen) zeigen den Haken wieder neben dem Text statt darüber.
+
 ## [0.46.0] - 2026-12-30
 
 ### Neu
