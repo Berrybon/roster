@@ -6,6 +6,8 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-31
+
 ### Added
 - Device overview: a read-only “Custom fields” block shows the filled-in fields, with a shortcut to edit them (#53).
 - Device list: saved filters can be picked right next to the “Filter” button; deleting a saved filter asks for confirmation; switching client/site/tag closes the previously selected device (#53).
@@ -822,7 +824,8 @@ All notable changes to Roster are documented here. The format follows
 - Proxmox guests via the agent on the PVE host (start/stop, backup status).
 - Temperature sensors with history and `temperature` check.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.46.1...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.47.0...HEAD
+[0.47.0]: https://github.com/boonkerz/roster/compare/v0.46.1...v0.47.0
 [0.46.1]: https://github.com/boonkerz/roster/compare/v0.46.0...v0.46.1
 [0.46.0]: https://github.com/boonkerz/roster/compare/v0.45.0...v0.46.0
 [0.45.0]: https://github.com/boonkerz/roster/compare/v0.44.0...v0.45.0

@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-31
+
 ### Neu
 - Geräteübersicht: Block „Benutzerdefinierte Felder“ zeigt die gefüllten Felder nur lesend an, mit Sprung zum Bearbeiten (#53).
 - Geräteliste: Gespeicherte Filter lassen sich direkt neben dem „Filter“-Knopf auswählen; Löschen eines gespeicherten Filters fragt nach; beim Wechsel von Client/Standort/Tag wird das zuvor gewählte Gerät geschlossen (#53).
@@ -822,7 +824,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 - Proxmox-Gäste über den Agent auf dem PVE-Host (Start/Stop, Backup-Status).
 - Temperatursensoren mit Verlauf und Check `temperature`.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.46.1...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.47.0...HEAD
+[0.47.0]: https://github.com/boonkerz/roster/compare/v0.46.1...v0.47.0
 [0.46.1]: https://github.com/boonkerz/roster/compare/v0.46.0...v0.46.1
 [0.46.0]: https://github.com/boonkerz/roster/compare/v0.45.0...v0.46.0
 [0.45.0]: https://github.com/boonkerz/roster/compare/v0.44.0...v0.45.0
