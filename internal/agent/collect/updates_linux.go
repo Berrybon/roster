@@ -20,6 +20,8 @@ func osUpdateList(ctx context.Context) ([]shared.UpdateItem, bool) {
 		return parsePacmanUpgrades(run(ctx, "checkupdates")), true
 	case have("apt"):
 		items := parseAptUpgradable(run(ctx, "apt", "list", "--upgradable"))
+		// Gehaltene Pakete (apt-mark hold) installiert apt nie – nicht als offen zählen.
+		items = dropHeld(items, parseAptHold(run(ctx, "apt-mark", "showhold")))
 		// Ubuntu Phased Updates: die Simulation nennt zurückgestellte Pakete.
 		markPhased(items, parseAptPhased(run(ctx, "apt-get", "-s", "-o", "Debug::NoLocking=1", "dist-upgrade")))
 		return items, true

@@ -280,3 +280,32 @@ func securityCount(items []shared.UpdateItem) int {
 	}
 	return n
 }
+
+// parseAptHold liest die Ausgabe von `apt-mark showhold` (ein Paketname je Zeile,
+// bei Multiarch ggf. mit ":arch") als Menge der Paketnamen.
+func parseAptHold(out string) map[string]bool {
+	held := map[string]bool{}
+	for _, l := range nonEmptyLines(out) {
+		name, _, _ := strings.Cut(strings.TrimSpace(l), ":")
+		if name != "" {
+			held[name] = true
+		}
+	}
+	return held
+}
+
+// dropHeld entfernt Updates für gehaltene Pakete (apt-mark hold). `apt list --upgradable`
+// listet sie weiter auf, apt installiert sie aber nie – sie würden sonst nach jedem
+// Lauf als offen zählen und Update-Schwellen-Checks dauerhaft auslösen.
+func dropHeld(items []shared.UpdateItem, held map[string]bool) []shared.UpdateItem {
+	if len(held) == 0 {
+		return items
+	}
+	kept := items[:0:0]
+	for _, it := range items {
+		if !held[it.Name] && !held[strings.SplitN(it.Name, ":", 2)[0]] {
+			kept = append(kept, it)
+		}
+	}
+	return kept
+}
