@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+## [0.46.1] - 2026-12-31
+
 ### Neu
 - Offline/Online-Meldungen lassen sich abschalten: global (Einstellungen → Benachrichtigungen), je Kanal und per Richtlinie für Client, Standort oder Gerät – z. B. für Notebooks, die abends ausgeschaltet werden. Auf der Geräteseite kann man zuletzt überschreiben.
 
@@ -812,7 +814,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 - Proxmox-Gäste über den Agent auf dem PVE-Host (Start/Stop, Backup-Status).
 - Temperatursensoren mit Verlauf und Check `temperature`.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.46.0...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.46.1...HEAD
+[0.46.1]: https://github.com/boonkerz/roster/compare/v0.46.0...v0.46.1
 [0.46.0]: https://github.com/boonkerz/roster/compare/v0.45.0...v0.46.0
 [0.45.0]: https://github.com/boonkerz/roster/compare/v0.44.0...v0.45.0
 [0.44.0]: https://github.com/boonkerz/roster/compare/v0.43.0...v0.44.0
