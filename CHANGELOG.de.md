@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-31
+
 ### Neu
 - Terminal: optional erneute Bestätigung vor dem Öffnen (2FA-Code, sonst Passwort), gültig für eine einstellbare Zeit – *Einstellungen → Sicherheit & Protokoll → Terminal-Zugriff*. Standardmäßig aus (#53).
 - Fernsteuerung: neuer Zustimmungs-Modus „unbeaufsichtigt mit Hinweis“ – verbindet ohne Rückfrage, der angemeldete Benutzer sieht aber eine Meldung, dass die Fernwartung aktiv ist (und wann sie endet). Windows, Agent ab dieser Version (#53).
@@ -831,7 +833,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 - Proxmox-Gäste über den Agent auf dem PVE-Host (Start/Stop, Backup-Status).
 - Temperatursensoren mit Verlauf und Check `temperature`.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.47.0...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.48.0...HEAD
+[0.48.0]: https://github.com/boonkerz/roster/compare/v0.47.0...v0.48.0
 [0.47.0]: https://github.com/boonkerz/roster/compare/v0.46.1...v0.47.0
 [0.46.1]: https://github.com/boonkerz/roster/compare/v0.46.0...v0.46.1
 [0.46.0]: https://github.com/boonkerz/roster/compare/v0.45.0...v0.46.0

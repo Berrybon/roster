@@ -6,6 +6,8 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-31
+
 ### Added
 - Terminal: optionally confirm again before opening one (2FA code, otherwise password), valid for a configurable time – *Settings → Security & audit → Terminal access*. Off by default (#53).
 - Remote desktop: new consent mode “unattended with notice” – connects without asking, but the logged-in user sees a message that remote support is active (and when it ends). Windows, requires this agent version (#53).
@@ -831,7 +833,8 @@ All notable changes to Roster are documented here. The format follows
 - Proxmox guests via the agent on the PVE host (start/stop, backup status).
 - Temperature sensors with history and `temperature` check.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.47.0...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.48.0...HEAD
+[0.48.0]: https://github.com/boonkerz/roster/compare/v0.47.0...v0.48.0
 [0.47.0]: https://github.com/boonkerz/roster/compare/v0.46.1...v0.47.0
 [0.46.1]: https://github.com/boonkerz/roster/compare/v0.46.0...v0.46.1
 [0.46.0]: https://github.com/boonkerz/roster/compare/v0.45.0...v0.46.0
