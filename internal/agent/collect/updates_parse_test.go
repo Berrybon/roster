@@ -136,3 +136,28 @@ func TestClassifyWindowsUpdate(t *testing.T) {
 		t.Error("kind=upgrade erwartet")
 	}
 }
+
+func TestDropHeld(t *testing.T) {
+	items := parseAptUpgradable(`Listing... Done
+bash/jammy-updates,jammy-security 5.1-6ubuntu1.1 amd64 [upgradable from: 5.1-6ubuntu1]
+curl/jammy-updates 7.81.0-1ubuntu1.16 amd64 [upgradable from: 7.81.0-1ubuntu1.15]
+linux-image-generic/jammy-updates 5.15.0.100 amd64 [upgradable from: 5.15.0.90]
+`)
+	held := parseAptHold("linux-image-generic\ncurl:amd64\n\n")
+	if !held["linux-image-generic"] || !held["curl"] || len(held) != 2 {
+		t.Fatalf("held=%v", held)
+	}
+	got := dropHeld(items, held)
+	if len(got) != 1 || got[0].Name != "bash" {
+		t.Fatalf("nur bash darf offen bleiben, erhalten: %+v", got)
+	}
+	if securityCount(got) != 1 {
+		t.Errorf("securityCount=%d", securityCount(got))
+	}
+	if len(items) != 3 {
+		t.Errorf("Eingabeliste darf nicht verändert werden: %d", len(items))
+	}
+	if got := dropHeld(items, nil); len(got) != 3 {
+		t.Errorf("ohne Holds unverändert, erhalten %d", len(got))
+	}
+}
