@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+## [0.48.1] - 2026-12-31
+
 ### Neu
 - Neue Seite **To-dos** in der Seitenleiste: alle To-dos über alle Geräte, filterbar nach Status, Client, Standort und Text, mit Sprung zum Gerät und Hinweis auf das Dashboard-Widget (#53).
 
@@ -836,7 +838,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 - Proxmox-Gäste über den Agent auf dem PVE-Host (Start/Stop, Backup-Status).
 - Temperatursensoren mit Verlauf und Check `temperature`.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.48.0...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.48.1...HEAD
+[0.48.1]: https://github.com/boonkerz/roster/compare/v0.48.0...v0.48.1
 [0.48.0]: https://github.com/boonkerz/roster/compare/v0.47.0...v0.48.0
 [0.47.0]: https://github.com/boonkerz/roster/compare/v0.46.1...v0.47.0
 [0.46.1]: https://github.com/boonkerz/roster/compare/v0.46.0...v0.46.1
