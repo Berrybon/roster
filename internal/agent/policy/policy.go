@@ -96,7 +96,7 @@ func threshold(c shared.CheckSpec, def float64) float64 {
 
 func diskCheck(ctx context.Context, c shared.CheckSpec) shared.CheckResult {
 	minFree := threshold(c, 15)
-	parts, err := disk.PartitionsWithContext(ctx, false)
+	parts, err := diskPartitions(ctx)
 	if err != nil {
 		return shared.CheckResult{CheckID: c.ID, Status: "unknown", Output: err.Error()}
 	}
@@ -119,6 +119,36 @@ func diskCheck(ctx context.Context, c shared.CheckSpec) shared.CheckResult {
 		CheckID: c.ID, Status: status, Value: worst,
 		Output: fmt.Sprintf("geringster freier Platz: %.1f%% (%s), Schwelle %.0f%%", worst, where, minFree),
 	}
+}
+
+// diskPartitions liefert die zu prüfenden Partitionen. gopsutil überspringt bei
+// all=false jedes Dateisystem, dessen Quelle nicht mit "/" beginnt – ZFS-Datasets
+// ("rpool/ROOT/pve-1") fallen deshalb heraus, und auf ZFS-Root-Systemen bliebe nur
+// ein Pseudo-Dateisystem wie /etc/pve übrig. ZFS wird daher gezielt nachgereicht.
+func diskPartitions(ctx context.Context) ([]disk.PartitionStat, error) {
+	parts, err := disk.PartitionsWithContext(ctx, false)
+	if err != nil {
+		return nil, err
+	}
+	if all, err := disk.PartitionsWithContext(ctx, true); err == nil {
+		parts = addZFSPartitions(parts, all)
+	}
+	return parts, nil
+}
+
+// addZFSPartitions hängt die ZFS-Einhängepunkte aus all an parts an (ohne Doppelte).
+func addZFSPartitions(parts, all []disk.PartitionStat) []disk.PartitionStat {
+	seen := make(map[string]bool, len(parts))
+	for _, p := range parts {
+		seen[p.Mountpoint] = true
+	}
+	for _, p := range all {
+		if strings.EqualFold(p.Fstype, "zfs") && !seen[p.Mountpoint] {
+			seen[p.Mountpoint] = true
+			parts = append(parts, p)
+		}
+	}
+	return parts
 }
 
 func memCheck(ctx context.Context, c shared.CheckSpec) shared.CheckResult {
