@@ -123,6 +123,9 @@ func validateNotifications(n model.PolicyNotifications) (model.PolicyNotificatio
 	if n.SoftwareAlerts != "" && n.SoftwareAlerts != "on" && n.SoftwareAlerts != "off" {
 		return n, errors.New("software_alerts muss on|off (oder leer) sein")
 	}
+	if n.OfflineAlerts != "" && n.OfflineAlerts != "on" && n.OfflineAlerts != "off" {
+		return n, errors.New("offline_alerts muss on|off (oder leer) sein")
+	}
 	seen := map[string]bool{}
 	kinds := []string{}
 	for _, k := range n.SoftwareAlertKinds {

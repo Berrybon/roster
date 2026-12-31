@@ -421,12 +421,14 @@ export interface AlertChannel {
   config: Record<string, string>;
   min_severity: "warning" | "critical";
   assignments: ChannelScope[];
+  offline_alerts: boolean; // Offline/Online-Meldungen über diesen Kanal
 }
 
 export interface AlertsResponse {
   enabled: boolean;
   alert_software: boolean;
   alert_after_remediation: boolean; // Checks mit Auto-Remediation erst nach deren Lauf melden
+  alert_offline: boolean; // Meldungen „Gerät offline“/„wieder online“
   channels: AlertChannel[];
 }
 
@@ -704,6 +706,17 @@ export interface PolicyNotifications {
   software_ignore: string[];           // Glob-Muster auf Programmnamen
   security_alert_kinds: string[];
   security_alert_skip_blocked: boolean;
+  offline_alerts: "" | "on" | "off"; // "" = Standard (globale Einstellung)
+}
+
+// Wirksame Offline/Online-Meldung eines Geräts (GET /devices/{id}/offline-alerts).
+export interface DeviceOfflineAlerts {
+  device: "" | "on" | "off";
+  enabled: boolean;
+  inherited: boolean;
+  source: "device" | "policy" | "global";
+  policy_id?: string;
+  policy_name?: string;
 }
 
 // Wirksame Software-Alarm-Einstellung eines Geräts (GET /devices/{id}/software-alerts).

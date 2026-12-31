@@ -28,8 +28,8 @@ type SoftwareAlertSetting struct {
 // SetPolicyNotifications speichert den Bereich „Benachrichtigungen“ einer Richtlinie.
 func (s *Store) SetPolicyNotifications(ctx context.Context, policyID string, n model.PolicyNotifications) error {
 	return s.affect(s.db.ExecContext(ctx, s.rebind(
-		`UPDATE policies SET software_alerts=?, software_alert_kinds=?, software_ignore=?, security_alert_kinds=?, security_alert_skip_blocked=? WHERE id=?`),
-		n.SoftwareAlerts, kindsJoin(n.SoftwareAlertKinds), ignoreJoin(n.SoftwareIgnore), securityKindsJoin(n.SecurityAlertKinds), n.SecurityAlertSkipBlocked, policyID))
+		`UPDATE policies SET software_alerts=?, software_alert_kinds=?, software_ignore=?, security_alert_kinds=?, security_alert_skip_blocked=?, offline_alerts=? WHERE id=?`),
+		n.SoftwareAlerts, kindsJoin(n.SoftwareAlertKinds), ignoreJoin(n.SoftwareIgnore), securityKindsJoin(n.SecurityAlertKinds), n.SecurityAlertSkipBlocked, n.OfflineAlerts, policyID))
 }
 
 // securityKinds liest die gespeicherten Vorfallsarten ('*' = alle).

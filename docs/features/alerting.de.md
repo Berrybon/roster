@@ -24,6 +24,22 @@ der an der **Firma**; eine Richtlinie auf *Standard* bleibt transparent. Die Ein
 Gerät selbst (*Wie Richtlinie / Melden / Nicht melden* auf der Geräteseite) hat das letzte
 Wort über den Schalter, die Filter kommen weiterhin aus der gewinnenden Richtlinie.
 
+### Offline/Online-Meldungen
+
+Geht ein verwaltetes Gerät offline, meldet Roster das einmal (kritisch) und ebenso einmal die
+Rückkehr (Warnung). Abschalten lässt sich das auf drei Ebenen:
+
+- **Global** – *Offline/Online-Meldungen senden* unter *Einstellungen → Benachrichtigungen*
+  (Standard: an).
+- **Je Kanal** – *Offline/Online-Meldungen über diesen Kanal* im Kanal-Formular, z. B. per
+  E-Mail ja, per Push nein.
+- **Je Client, Standort oder Gerät** – *Offline/Online melden* im Bereich
+  **Benachrichtigungen** einer Richtlinie (*Standard / Ja / Nein*), etwa *Nein* für Notebooks,
+  die abends ausgeschaltet werden. Vorrang wie oben: Gerät vor Standort vor Client; auf der
+  Geräteseite kann *Offline/Online* zuletzt überschreiben.
+
+Wird ein Gerät still offline (abgeschaltet), kommt auch keine Meldung, wenn es zurückkehrt.
+
 ![Benachrichtigungseinstellungen](../screenshots/alerting.png){ .shadow }
 
 ## Berichte

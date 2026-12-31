@@ -808,6 +808,8 @@ type PolicyNotifications struct {
 	// Meldung, wenn Active Response die Quell-IP bereits gesperrt hat.
 	SecurityAlertKinds       []string `json:"security_alert_kinds"`
 	SecurityAlertSkipBlocked bool     `json:"security_alert_skip_blocked"`
+	// OfflineAlerts: "" = Standard (globaler Schalter) | on | off für Offline/Online-Meldungen.
+	OfflineAlerts string `json:"offline_alerts"`
 }
 
 // AllSoftwareAlertKinds sind die Änderungsarten, über die berichtet werden kann.
@@ -967,15 +969,17 @@ type AlertConfig struct {
 	AlertSoftware bool `json:"alert_software"` // bei Software-Änderungen benachrichtigen
 	// AlertAfterRemediation: Checks mit Auto-Remediation erst melden, wenn sie nach der
 	// Remediation immer noch fehlschlagen (false = sofort melden wie vor 0.16.3).
-	AlertAfterRemediation bool   `json:"alert_after_remediation"`
-	SMTPHost              string `json:"smtp_host,omitempty"`
-	SMTPPort              int    `json:"smtp_port,omitempty"`
-	SMTPUser              string `json:"smtp_user,omitempty"`
-	SMTPPass              string `json:"smtp_pass,omitempty"`
-	SMTPFrom              string `json:"smtp_from,omitempty"`
-	SMTPTLS               bool   `json:"smtp_tls,omitempty"`
-	Recipient             string `json:"recipient,omitempty"`
-	WebhookURL            string `json:"webhook_url,omitempty"`
+	AlertAfterRemediation bool `json:"alert_after_remediation"`
+	// AlertOffline: Meldungen „Gerät offline“/„wieder online“ senden (Standard an).
+	AlertOffline bool   `json:"alert_offline"`
+	SMTPHost     string `json:"smtp_host,omitempty"`
+	SMTPPort     int    `json:"smtp_port,omitempty"`
+	SMTPUser     string `json:"smtp_user,omitempty"`
+	SMTPPass     string `json:"smtp_pass,omitempty"`
+	SMTPFrom     string `json:"smtp_from,omitempty"`
+	SMTPTLS      bool   `json:"smtp_tls,omitempty"`
+	Recipient    string `json:"recipient,omitempty"`
+	WebhookURL   string `json:"webhook_url,omitempty"`
 }
 
 // AlertChannel ist eine konfigurierte Instanz eines Benachrichtigungs-Providers.
@@ -989,6 +993,8 @@ type AlertChannel struct {
 	MinSeverity string `json:"min_severity"`
 	// Assignments schränkt den Geltungsbereich ein (leer = global/alle Geräte).
 	Assignments []ChannelScope `json:"assignments"`
+	// OfflineAlerts: dieser Kanal bekommt Offline/Online-Meldungen (Standard an).
+	OfflineAlerts bool `json:"offline_alerts"`
 }
 
 // ChannelScope bindet einen Kanal an einen Client/eine Site/ein Gerät.

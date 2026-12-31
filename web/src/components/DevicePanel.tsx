@@ -3,7 +3,7 @@ import { FSMO_LABELS } from "../dcInfo";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
-import type { VersionInfo, Device, Group, ClientTree, Script, CheckEvent, CheckResult, TaskResult, SoftwareEvent, DeviceSoftwareAlerts, PatchEvent, DeployPackage, SoftwareNote } from "../types";
+import type { VersionInfo, Device, Group, ClientTree, Script, CheckEvent, CheckResult, TaskResult, SoftwareEvent, DeviceSoftwareAlerts, DeviceOfflineAlerts, PatchEvent, DeployPackage, SoftwareNote } from "../types";
 import { PatchHistoryTable } from "./PatchHistoryTable";
 import { DeviceFim } from "./DeviceFim";
 import { DeviceAuth, DeviceIncidents } from "./DeviceAuth";
@@ -168,6 +168,15 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
   const setSoftwareAlerts = useMutation({
     mutationFn: (mode: string) => api.put(`/devices/${id}/software-alerts`, { mode }),
     onSuccess: () => { invalidate(); qc.invalidateQueries({ queryKey: ["device-software-alerts", id] }); },
+  });
+  const { data: offAlerts } = useQuery({
+    queryKey: ["device-offline-alerts", id],
+    queryFn: () => api.get<DeviceOfflineAlerts>(`/devices/${id}/offline-alerts`),
+    enabled: tab === "summary",
+  });
+  const setOfflineAlerts = useMutation({
+    mutationFn: (mode: string) => api.put(`/devices/${id}/offline-alerts`, { mode }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["device-offline-alerts", id] }),
   });
   const wake = useMutation({
     mutationFn: () => api.post<{ mac: string; via: string[] }>(`/devices/${id}/wake`),
@@ -455,6 +464,19 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
                     {swAlerts.ignore.length > 0 && `; ${t("ignoriert")}: ${swAlerts.ignore.join(", ")}`}
                   </>
                 )}
+              </p>
+              <p className="muted small" title={t("Meldung, wenn das Gerät offline geht bzw. wieder online ist – z. B. „Nicht melden“ für Notebooks.")}>
+                {t("Offline/Online")}:{" "}
+                <select value={offAlerts?.device ?? ""} disabled={!canOperate || setOfflineAlerts.isPending || !offAlerts}
+                  onChange={(e) => setOfflineAlerts.mutate(e.target.value)}>
+                  <option value="">
+                    {t("Wie Richtlinie")}
+                    {offAlerts && ` (${offAlerts.inherited ? t("wirksam: melden") : t("wirksam: nicht melden")} – ${
+                      offAlerts.policy_name ? t("Richtlinie {name}", { name: offAlerts.policy_name }) : t("globale Einstellung")})`}
+                  </option>
+                  <option value="on">{t("Melden")}</option>
+                  <option value="off">{t("Nicht melden")}</option>
+                </select>
               </p>
             </section>
           </div>

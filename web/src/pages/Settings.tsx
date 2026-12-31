@@ -1037,6 +1037,7 @@ function Alerts() {
 
   const setEnabled = useMutation({ mutationFn: (en: boolean) => api.put("/settings/alerts", { enabled: en, alert_software: alerts?.alert_software ?? false }), onSuccess: inval });
   const setSoftware = useMutation({ mutationFn: (on: boolean) => api.put("/settings/alerts", { enabled: alerts?.enabled ?? false, alert_software: on }), onSuccess: inval });
+  const setOffline = useMutation({ mutationFn: (on: boolean) => api.put("/settings/alerts", { enabled: alerts?.enabled ?? false, alert_offline: on }), onSuccess: inval });
   const setAfterRemediation = useMutation({ mutationFn: (on: boolean) => api.put("/settings/alerts", { enabled: alerts?.enabled ?? false, alert_after_remediation: on }), onSuccess: inval });
   const toggleCh = useMutation({
     mutationFn: (ch: AlertChannel) => api.put(`/settings/alert-channels/${ch.id}`, { name: ch.name, enabled: !ch.enabled, config: ch.config }),
@@ -1062,6 +1063,10 @@ function Alerts() {
       </label>
       <label className="chip" style={{ width: "fit-content", marginBottom: 8 }}>
         <input type="checkbox" checked={alerts?.alert_software ?? false} disabled={!alerts?.enabled} onChange={(e) => setSoftware.mutate(e.target.checked)} /> {t("Auch bei Software-Änderungen benachrichtigen")}
+      </label>
+      <label className="chip" style={{ width: "fit-content", marginBottom: 8 }}
+        title={t("Meldet, wenn ein Gerät offline geht und wenn es wieder online ist. Lässt sich zusätzlich je Kanal, per Richtlinie (Client/Standort/Gerät) und direkt am Gerät abschalten.")}>
+        <input type="checkbox" checked={alerts?.alert_offline ?? true} disabled={!alerts?.enabled} onChange={(e) => setOffline.mutate(e.target.checked)} /> {t("Offline/Online-Meldungen senden")}
       </label>
       <label className="chip" style={{ width: "fit-content", marginBottom: 12 }}
         title={t("An: Ein Check mit Auto-Remediation meldet erst, wenn er nach dem Remediation-Lauf immer noch fehlschlägt; heilt er sich selbst, bleibt es still. Aus: jeder Fehlschlag wird sofort gemeldet, auch wenn gerade eine Remediation läuft (Verhalten vor 0.16.3).")}>
@@ -1121,6 +1126,7 @@ function ChannelForm({ providers, channel, onClose, onSaved }: {
   const [config, setConfig] = useState<Record<string, string>>(channel?.config ?? {});
   const [minSeverity, setMinSeverity] = useState<"warning" | "critical">(channel?.min_severity ?? "warning");
   const [assignments, setAssignments] = useState<ChannelScope[]>(channel?.assignments ?? []);
+  const [offlineAlerts, setOfflineAlerts] = useState(channel?.offline_alerts ?? true);
   const [aType, setAType] = useState<"client" | "site" | "device">("client");
   const [aTarget, setATarget] = useState("");
   const prov = providers.find((p) => p.type === type);
@@ -1144,7 +1150,7 @@ function ChannelForm({ providers, channel, onClose, onSaved }: {
 
   const save = useMutation({
     mutationFn: () => {
-      const body = { name, config, min_severity: minSeverity, assignments };
+      const body = { name, config, min_severity: minSeverity, assignments, offline_alerts: offlineAlerts };
       return isEdit
         ? api.put(`/settings/alert-channels/${channel!.id}`, { ...body, enabled: channel!.enabled })
         : api.post("/settings/alert-channels", { ...body, type, enabled: true });
@@ -1193,6 +1199,9 @@ function ChannelForm({ providers, channel, onClose, onSaved }: {
         <option value="warning">{t("Bei jedem Fehler benachrichtigen")}</option>
         <option value="critical">{t("Nur bei kritischen Checks")}</option>
       </select>
+      <label className="chip" style={{ width: "fit-content", marginTop: 8 }}>
+        <input type="checkbox" checked={offlineAlerts} onChange={(e) => setOfflineAlerts(e.target.checked)} /> {t("Offline/Online-Meldungen über diesen Kanal")}
+      </label>
 
       <h4 style={{ marginBottom: 4, marginTop: 14 }}>{t("Geltungsbereich")}</h4>
       <p className="muted small" style={{ marginTop: 0 }}>

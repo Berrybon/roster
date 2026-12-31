@@ -13,11 +13,11 @@ import (
 func (s *Store) GetAlertConfig(ctx context.Context) (model.AlertConfig, error) {
 	var c model.AlertConfig
 	err := s.db.QueryRowContext(ctx, `
-		SELECT enabled, alert_software, alert_after_remediation, smtp_host, smtp_port, smtp_user, smtp_pass, smtp_from, smtp_tls, recipient, webhook_url
+		SELECT enabled, alert_software, alert_after_remediation, alert_offline, smtp_host, smtp_port, smtp_user, smtp_pass, smtp_from, smtp_tls, recipient, webhook_url
 		FROM alert_config WHERE id=1`).
-		Scan(&c.Enabled, &c.AlertSoftware, &c.AlertAfterRemediation, &c.SMTPHost, &c.SMTPPort, &c.SMTPUser, &c.SMTPPass, &c.SMTPFrom, &c.SMTPTLS, &c.Recipient, &c.WebhookURL)
+		Scan(&c.Enabled, &c.AlertSoftware, &c.AlertAfterRemediation, &c.AlertOffline, &c.SMTPHost, &c.SMTPPort, &c.SMTPUser, &c.SMTPPass, &c.SMTPFrom, &c.SMTPTLS, &c.Recipient, &c.WebhookURL)
 	if errors.Is(err, sql.ErrNoRows) {
-		return model.AlertConfig{SMTPPort: 587, SMTPTLS: true, AlertAfterRemediation: true}, nil
+		return model.AlertConfig{SMTPPort: 587, SMTPTLS: true, AlertAfterRemediation: true, AlertOffline: true}, nil
 	}
 	if err != nil {
 		return c, err
@@ -34,31 +34,31 @@ func (s *Store) SaveAlertConfig(ctx context.Context, c model.AlertConfig) error 
 	}
 	c.SMTPPass = pass
 	res, err := s.db.ExecContext(ctx, s.rebind(`
-		UPDATE alert_config SET enabled=?, alert_software=?, alert_after_remediation=?, smtp_host=?, smtp_port=?, smtp_user=?, smtp_pass=?,
+		UPDATE alert_config SET enabled=?, alert_software=?, alert_after_remediation=?, alert_offline=?, smtp_host=?, smtp_port=?, smtp_user=?, smtp_pass=?,
 			smtp_from=?, smtp_tls=?, recipient=?, webhook_url=? WHERE id=1`),
-		c.Enabled, c.AlertSoftware, c.AlertAfterRemediation, c.SMTPHost, c.SMTPPort, c.SMTPUser, c.SMTPPass, c.SMTPFrom, c.SMTPTLS, c.Recipient, c.WebhookURL)
+		c.Enabled, c.AlertSoftware, c.AlertAfterRemediation, c.AlertOffline, c.SMTPHost, c.SMTPPort, c.SMTPUser, c.SMTPPass, c.SMTPFrom, c.SMTPTLS, c.Recipient, c.WebhookURL)
 	if err != nil {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
 		_, err = s.db.ExecContext(ctx, s.rebind(`
-			INSERT INTO alert_config (id, enabled, alert_software, alert_after_remediation, smtp_host, smtp_port, smtp_user, smtp_pass, smtp_from, smtp_tls, recipient, webhook_url)
-			VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
-			c.Enabled, c.AlertSoftware, c.AlertAfterRemediation, c.SMTPHost, c.SMTPPort, c.SMTPUser, c.SMTPPass, c.SMTPFrom, c.SMTPTLS, c.Recipient, c.WebhookURL)
+			INSERT INTO alert_config (id, enabled, alert_software, alert_after_remediation, alert_offline, smtp_host, smtp_port, smtp_user, smtp_pass, smtp_from, smtp_tls, recipient, webhook_url)
+			VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+			c.Enabled, c.AlertSoftware, c.AlertAfterRemediation, c.AlertOffline, c.SMTPHost, c.SMTPPort, c.SMTPUser, c.SMTPPass, c.SMTPFrom, c.SMTPTLS, c.Recipient, c.WebhookURL)
 	}
 	return err
 }
 
 // AlertChannels liefert alle konfigurierten Benachrichtigungskanäle inkl. Geltungsbereich.
 func (s *Store) AlertChannels(ctx context.Context) ([]model.AlertChannel, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, type, name, enabled, config, min_severity FROM alert_channels ORDER BY name`)
+	rows, err := s.db.QueryContext(ctx, `SELECT id, type, name, enabled, config, min_severity, offline_alerts FROM alert_channels ORDER BY name`)
 	if err != nil {
 		return nil, err
 	}
 	var out []model.AlertChannel
 	for rows.Next() {
 		ch, cfg := model.AlertChannel{}, ""
-		if err := rows.Scan(&ch.ID, &ch.Type, &ch.Name, &ch.Enabled, &cfg, &ch.MinSeverity); err != nil {
+		if err := rows.Scan(&ch.ID, &ch.Type, &ch.Name, &ch.Enabled, &cfg, &ch.MinSeverity, &ch.OfflineAlerts); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -84,8 +84,8 @@ func (s *Store) AlertChannels(ctx context.Context) ([]model.AlertChannel, error)
 func (s *Store) AlertChannel(ctx context.Context, id string) (model.AlertChannel, error) {
 	var ch model.AlertChannel
 	var cfg string
-	err := s.db.QueryRowContext(ctx, s.rebind(`SELECT id, type, name, enabled, config, min_severity FROM alert_channels WHERE id=?`), id).
-		Scan(&ch.ID, &ch.Type, &ch.Name, &ch.Enabled, &cfg, &ch.MinSeverity)
+	err := s.db.QueryRowContext(ctx, s.rebind(`SELECT id, type, name, enabled, config, min_severity, offline_alerts FROM alert_channels WHERE id=?`), id).
+		Scan(&ch.ID, &ch.Type, &ch.Name, &ch.Enabled, &cfg, &ch.MinSeverity, &ch.OfflineAlerts)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ch, ErrNotFound
 	}
@@ -133,15 +133,15 @@ func (s *Store) SaveAlertChannel(ctx context.Context, ch model.AlertChannel) err
 		sev = "warning"
 	}
 	res, err := s.db.ExecContext(ctx, s.rebind(`
-		UPDATE alert_channels SET type=?, name=?, enabled=?, config=?, min_severity=? WHERE id=?`),
-		ch.Type, ch.Name, ch.Enabled, cfg, sev, ch.ID)
+		UPDATE alert_channels SET type=?, name=?, enabled=?, config=?, min_severity=?, offline_alerts=? WHERE id=?`),
+		ch.Type, ch.Name, ch.Enabled, cfg, sev, ch.OfflineAlerts, ch.ID)
 	if err != nil {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
 		if _, err = s.db.ExecContext(ctx, s.rebind(`
-			INSERT INTO alert_channels (id, type, name, enabled, config, min_severity) VALUES (?, ?, ?, ?, ?, ?)`),
-			ch.ID, ch.Type, ch.Name, ch.Enabled, cfg, sev); err != nil {
+			INSERT INTO alert_channels (id, type, name, enabled, config, min_severity, offline_alerts) VALUES (?, ?, ?, ?, ?, ?, ?)`),
+			ch.ID, ch.Type, ch.Name, ch.Enabled, cfg, sev, ch.OfflineAlerts); err != nil {
 			return err
 		}
 	}
@@ -172,7 +172,7 @@ func (s *Store) ChannelsForDevice(ctx context.Context, deviceID string) ([]model
 		return nil, err
 	}
 	rows, err := s.db.QueryContext(ctx, s.rebind(`
-		SELECT c.id, c.type, c.name, c.enabled, c.config, c.min_severity
+		SELECT c.id, c.type, c.name, c.enabled, c.config, c.min_severity, c.offline_alerts
 		FROM alert_channels c
 		WHERE c.enabled=TRUE AND (
 			NOT EXISTS (SELECT 1 FROM alert_channel_assignments a WHERE a.channel_id=c.id)
@@ -188,7 +188,7 @@ func (s *Store) ChannelsForDevice(ctx context.Context, deviceID string) ([]model
 	var out []model.AlertChannel
 	for rows.Next() {
 		ch, cfg := model.AlertChannel{}, ""
-		if err := rows.Scan(&ch.ID, &ch.Type, &ch.Name, &ch.Enabled, &cfg, &ch.MinSeverity); err != nil {
+		if err := rows.Scan(&ch.ID, &ch.Type, &ch.Name, &ch.Enabled, &cfg, &ch.MinSeverity, &ch.OfflineAlerts); err != nil {
 			return nil, err
 		}
 		ch.Config = decodeChannelConfig(cfg)
