@@ -11,7 +11,6 @@ All notable changes to Roster are documented here. The format follows
 - Device list: saved filters can be picked right next to the “Filter” button; deleting a saved filter asks for confirmation; switching client/site/tag closes the previously selected device (#53).
 
 ### Fixed
-
 - Disk space check and live metrics now include ZFS filesystems (e.g. Proxmox with ZFS root); previously only pseudo filesystems like `/etc/pve` were checked (#54, thanks @Berrybon).
 - apt: packages on hold (`apt-mark hold`) no longer count as pending updates and no longer keep update threshold checks failing (#55, thanks @Berrybon).
 
