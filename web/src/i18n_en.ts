@@ -2223,4 +2223,7 @@ export const EN: Record<string, string> = {
   "Infrastruktur-Master": "Infrastructure master",
   "Schema-Master": "Schema master",
   "Domänennamen-Master": "Domain naming master",
+  "Gespeicherte Filter…": "Saved filters…",
+  "Gespeicherten Filter anwenden": "Apply a saved filter",
+  "Gespeicherten Filter „{name}“ löschen?": "Delete saved filter “{name}”?",
 };

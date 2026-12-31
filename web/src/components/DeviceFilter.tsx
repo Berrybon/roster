@@ -1,3 +1,4 @@
+import { ask } from "../dialogs";
 import { useState } from "react";
 import { useI18n } from "../i18n";
 import { usePref } from "../prefs";
@@ -150,7 +151,10 @@ export function DeviceFilter({ value, onChange, checks = [], fields = [], tags =
     const next = [...saved.filter((s) => s.name !== name.trim()), { name: name.trim(), filter: value }];
     setSaved(next); setName("");
   };
-  const del = (n: string) => setSaved(saved.filter((s) => s.name !== n));
+  const del = async (n: string) => {
+    if (!(await ask(t("Gespeicherten Filter „{name}“ löschen?", { name: n }), { danger: true, okLabel: t("Löschen") }))) return;
+    setSaved(saved.filter((s) => s.name !== n));
+  };
 
   return (
     <div className="card filter-builder">

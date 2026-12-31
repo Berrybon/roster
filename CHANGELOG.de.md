@@ -6,6 +6,9 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Neu
+- Geräteliste: Gespeicherte Filter lassen sich direkt neben dem „Filter“-Knopf auswählen; Löschen eines gespeicherten Filters fragt nach; beim Wechsel von Client/Standort/Tag wird das zuvor gewählte Gerät geschlossen (#53).
+
 ### Behoben
 
 - Speicherplatz-Check und Live-Metriken erfassen jetzt ZFS-Dateisysteme (z. B. Proxmox mit ZFS-Root); bisher wurden nur Pseudo-Dateisysteme wie `/etc/pve` geprüft (#54, danke @Berrybon).

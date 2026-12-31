@@ -183,7 +183,10 @@ export function Devices() {
   const setHealth = (v: string) => { const p = new URLSearchParams(params); if (v) p.set("filter", v); else p.delete("filter"); setParams(p, { replace: true }); };
   const clearHealth = () => setHealth("");
 
+  // Beim Wechsel von Client/Standort/Tag kein Gerät vom vorherigen Bereich offen lassen (#53).
+  const selectOrg = (f: OrgFilter) => { setOrg(f); setSelectedId(null); };
   // Eigener, benannter Filter (clientseitig, Bedingungen mit UND/ODER).
+  const [savedFilters] = usePref<{ name: string; filter: DFilter }[]>("devices.saved_filters", []);
   const [filter, setFilter] = useState<DFilter>({ match: "all", conditions: [] });
   const [showFilter, setShowFilter] = useState(false);
   const filterActive = filter.conditions.length > 0;
@@ -287,7 +290,7 @@ export function Devices() {
           <span>{t("Firmen & Tags")}</span>
         </button>
         {tree && (
-          <ClientTree tree={tree} total={data?.length ?? 0} selected={org} onSelect={(f) => { setOrg(f); setTreeOpen(false); }} isAdmin={isAdmin} tags={tagRows} />
+          <ClientTree tree={tree} total={data?.length ?? 0} selected={org} onSelect={(f) => { selectOrg(f); setTreeOpen(false); }} isAdmin={isAdmin} tags={tagRows} />
         )}
       </aside>
       {/* Breite Fenster: Gerätekategorien als eigene Leiste neben der Navigation */}
@@ -305,7 +308,7 @@ export function Devices() {
                 <div className="muted small">{t("Kunden und Tags")}</div>
               </div>
               <div className="cats-body">
-                {tree && <ClientTree tree={tree} total={data?.length ?? 0} selected={org} onSelect={setOrg} isAdmin={isAdmin} tags={tagRows} />}
+                {tree && <ClientTree tree={tree} total={data?.length ?? 0} selected={org} onSelect={selectOrg} isAdmin={isAdmin} tags={tagRows} />}
               </div>
             </>
           )}
@@ -344,6 +347,12 @@ export function Devices() {
               </select>
             )}
             <button className={`btn ghost${filterActive ? " active" : ""}`} onClick={() => setShowFilter((v) => !v)}>⛃ {t("Filter")}</button>
+            {savedFilters.length > 0 && (
+              <select value="" onChange={(e) => { const sf = savedFilters.find((x) => x.name === e.target.value); if (sf) setFilter(sf.filter); }} title={t("Gespeicherten Filter anwenden")}>
+                <option value="">{t("Gespeicherte Filter…")}</option>
+                {savedFilters.map((sf) => <option key={sf.name} value={sf.name}>{sf.name}</option>)}
+              </select>
+            )}
             <button className="btn ghost" onClick={() => setColsOpen(true)} title={t("Spalten der Liste wählen")}>☷ {t("Spalten")}</button>
             {isAdmin && <button className="btn primary" onClick={() => setShowAdd(true)}>{t("+ Neuer Computer")}</button>}
           </div>
