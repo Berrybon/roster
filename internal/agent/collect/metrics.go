@@ -54,7 +54,9 @@ func Sample(ctx context.Context) *shared.MetricsSample {
 	if vm, err := mem.VirtualMemoryWithContext(ctx); err == nil {
 		s.Mem = vm.UsedPercent
 	}
-	if parts, err := disk.PartitionsWithContext(ctx, false); err == nil {
+	// all=true: gopsutil lässt bei false Mounts ohne "/"-Quelle aus (ZFS-Datasets); die
+	// Auswahl echter Dateisysteme übernimmt realFSTypes.
+	if parts, err := disk.PartitionsWithContext(ctx, true); err == nil {
 		seen := map[string]bool{}
 		for _, p := range parts {
 			if !realFSTypes[strings.ToLower(p.Fstype)] || seen[p.Device] {
@@ -91,7 +93,9 @@ func MetricsJSON(ctx context.Context) string {
 	if sw, err := mem.SwapMemoryWithContext(ctx); err == nil {
 		m.SwapUsedPercent = sw.UsedPercent
 	}
-	if parts, err := disk.PartitionsWithContext(ctx, false); err == nil {
+	// all=true: gopsutil lässt bei false Mounts ohne "/"-Quelle aus (ZFS-Datasets); die
+	// Auswahl echter Dateisysteme übernimmt realFSTypes.
+	if parts, err := disk.PartitionsWithContext(ctx, true); err == nil {
 		seen := map[string]bool{}
 		for _, p := range parts {
 			if !realFSTypes[strings.ToLower(p.Fstype)] || seen[p.Device] {
