@@ -7,6 +7,7 @@ All notable changes to Roster are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Device overview: a read-only “Custom fields” block shows the filled-in fields, with a shortcut to edit them (#53).
 - Device list: saved filters can be picked right next to the “Filter” button; deleting a saved filter asks for confirmation; switching client/site/tag closes the previously selected device (#53).
 
 ### Fixed

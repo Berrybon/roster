@@ -7,6 +7,7 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 ## [Unreleased]
 
 ### Neu
+- Geräteübersicht: Block „Benutzerdefinierte Felder“ zeigt die gefüllten Felder nur lesend an, mit Sprung zum Bearbeiten (#53).
 - Geräteliste: Gespeicherte Filter lassen sich direkt neben dem „Filter“-Knopf auswählen; Löschen eines gespeicherten Filters fragt nach; beim Wechsel von Client/Standort/Tag wird das zuvor gewählte Gerät geschlossen (#53).
 
 ### Behoben
