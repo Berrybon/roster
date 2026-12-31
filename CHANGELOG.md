@@ -6,6 +6,9 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Remote desktop: new consent mode “unattended with notice” – connects without asking, but the logged-in user sees a message that remote support is active (and when it ends). Windows, requires this agent version (#53).
+
 ### Changed
 - Agent auto-updates are spread over 30 minutes after a server update instead of all agents updating at their next check-in; this avoids the timeouts right after a release. Configurable via `ROSTER_AGENT_UPDATE_SPREAD` (`0` = immediately). Also applies to agents already deployed.
 

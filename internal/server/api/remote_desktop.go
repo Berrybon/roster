@@ -1,7 +1,6 @@
 package api
 
 import (
-	"context"
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/json"
@@ -99,25 +98,22 @@ func (s *Server) handleRemoteStart(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 
-	consent := s.resolveRemoteConsent(r.Context(), deviceID)
+	mode, _ := s.store.ResolveRemoteConsent(r.Context(), deviceID)
 	s.term.requestWake(deviceID, shared.WaitResponse{
-		Type: "open_vnc", Session: sessID, Password: pass, Consent: consent, Monitor: monitor,
+		Type: "open_vnc", Session: sessID, Password: pass, Monitor: monitor,
+		Consent: mode == "prompt", Notify: mode == "notify", By: fc.user,
 	})
 
 	consentNote := "unbeaufsichtigt"
-	if consent {
+	switch mode {
+	case "prompt":
 		consentNote = "mit Bestätigung am Gerät"
+	case "notify":
+		consentNote = "unbeaufsichtigt mit Hinweis am Gerät"
 	}
 	s.logAuditDetail(r, fc.userID, fc.user, "Fernsteuerung gestartet",
 		fmt.Sprintf("monitor=%d; %s", monitor, consentNote), http.StatusOK)
 	s.writeJSON(w, http.StatusOK, remoteStartResponse{Session: sessID, Password: pass, Token: viewerToken, Version: s.version})
-}
-
-// resolveRemoteConsent ermittelt, ob der Nutzer am Gerät die Fernsteuerung
-// bestätigen muss (zielgruppenabhängig, Vererbung device→site→client).
-func (s *Server) resolveRemoteConsent(ctx context.Context, deviceID string) bool {
-	mode, _ := s.store.ResolveRemoteConsent(ctx, deviceID)
-	return mode == "prompt"
 }
 
 // handleGetDeviceConsent liefert den effektiven und den explizit gesetzten
@@ -146,8 +142,8 @@ func (s *Server) handleSetRemoteConsent(w http.ResponseWriter, r *http.Request) 
 		s.writeErr(w, http.StatusBadRequest, "target_type muss device|site|client sein")
 		return
 	}
-	if req.Mode != "" && req.Mode != "unattended" && req.Mode != "prompt" {
-		s.writeErr(w, http.StatusBadRequest, "mode muss unattended|prompt (oder leer) sein")
+	if req.Mode != "" && req.Mode != "unattended" && req.Mode != "prompt" && req.Mode != "notify" {
+		s.writeErr(w, http.StatusBadRequest, "mode muss unattended|notify|prompt (oder leer) sein")
 		return
 	}
 	if err := s.store.SetRemoteConsent(r.Context(), req.TargetType, req.TargetID, req.Mode); err != nil {

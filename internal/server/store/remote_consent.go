@@ -5,7 +5,8 @@ import (
 	"database/sql"
 )
 
-// Zustimmungs-Modus der Fernsteuerung: "unattended" (unbeaufsichtigt) oder "prompt"
+// Zustimmungs-Modus der Fernsteuerung: "unattended" (unbeaufsichtigt), "notify"
+// (unbeaufsichtigt, aber mit Hinweis am Gerät) oder "prompt"
 // (der angemeldete Nutzer muss am Gerät bestätigen). Zielgruppenabhängig mit
 // Vererbung device -> site -> client; ohne Eintrag gilt der Default "unattended".
 

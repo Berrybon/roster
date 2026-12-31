@@ -6,6 +6,9 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Neu
+- Fernsteuerung: neuer Zustimmungs-Modus „unbeaufsichtigt mit Hinweis“ – verbindet ohne Rückfrage, der angemeldete Benutzer sieht aber eine Meldung, dass die Fernwartung aktiv ist (und wann sie endet). Windows, Agent ab dieser Version (#53).
+
 ### Geändert
 - Agent-Auto-Updates werden nach einem Server-Update über 30 Minuten verteilt statt alle beim nächsten Checkin gleichzeitig; das vermeidet die Zeitüberschreitungen direkt nach einem Release. Einstellbar über `ROSTER_AGENT_UPDATE_SPREAD` (`0` = sofort). Wirkt auch für bereits verteilte Agents.
 

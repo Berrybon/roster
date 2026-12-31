@@ -67,14 +67,14 @@ func Run(ctx context.Context, client *transport.Client, agentToken string, log *
 				handleFiles(ctx, client, agentToken, s.Session, log)
 			}(wr)
 		case "open_vnc":
-			log.Info("fernsteuerung angefordert", "session", wr.Session, "consent", wr.Consent)
+			log.Info("fernsteuerung angefordert", "session", wr.Session, "consent", wr.Consent, "notify", wr.Notify)
 			go func(s shared.WaitResponse) {
 				defer func() {
 					if r := recover(); r != nil {
 						log.Error("vnc-session abgebrochen (panic abgefangen)", "session", s.Session, "err", r)
 					}
 				}()
-				handleVNC(ctx, client, agentToken, s.Session, s.Password, s.Consent, s.Monitor, log)
+				handleVNC(ctx, client, agentToken, s, log)
 			}(wr)
 		}
 	}

@@ -9,6 +9,7 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/boonkerz/roster/internal/agent/transport"
+	"github.com/boonkerz/roster/internal/shared"
 )
 
 // resolutionSetter wird von Bildschirmquellen implementiert, die die physische
@@ -23,8 +24,9 @@ type resolutionSetter interface {
 // Er verbindet sich per WebSocket mit dem Server und fährt darauf den eingebauten
 // RFB-Server (rfb.go), der den Bildschirm aufnimmt und Eingaben umsetzt. Keine
 // Fremdsoftware.
-func handleVNC(ctx context.Context, client *transport.Client, agentToken, session, _ string, consent bool, monitor int, log *slog.Logger) {
-	conn, err := client.DialTerminal(ctx, agentToken, session)
+func handleVNC(ctx context.Context, client *transport.Client, agentToken string, req shared.WaitResponse, log *slog.Logger) {
+	consent, monitor := req.Consent, req.Monitor
+	conn, err := client.DialTerminal(ctx, agentToken, req.Session)
 	if err != nil {
 		log.Warn("vnc-websocket fehlgeschlagen", "err", err)
 		return
@@ -36,6 +38,13 @@ func handleVNC(ctx context.Context, client *transport.Client, agentToken, sessio
 		log.Info("fernsteuerung am gerät abgelehnt/keine antwort")
 		conn.Close(websocket.StatusPolicyViolation, "am gerät abgelehnt")
 		return
+	}
+
+	// „Unbeaufsichtigt mit Hinweis“: keine Rückfrage, aber der angemeldete Nutzer sieht,
+	// dass gerade jemand verbunden ist – und wann die Sitzung endet.
+	if req.Notify && !consent {
+		notifyRemote(log, remoteStartMessage(req.By))
+		defer notifyRemote(log, "Die Fernwartung wurde beendet.")
 	}
 
 	src, err := newResilientSource(log, monitor)
@@ -58,5 +67,13 @@ func handleVNC(ctx context.Context, client *transport.Client, agentToken, sessio
 		log.Debug("rfb-server beendet", "err", err)
 	}
 	conn.Close(websocket.StatusNormalClosure, "ende")
-	log.Info("fernsteuerung beendet", "session", session)
+	log.Info("fernsteuerung beendet", "session", req.Session)
+}
+
+// remoteStartMessage ist der Hinweistext beim Verbindungsaufbau.
+func remoteStartMessage(by string) string {
+	if by == "" {
+		return "Ein Techniker ist jetzt per Fernwartung mit diesem Computer verbunden."
+	}
+	return "Ein Techniker (" + by + ") ist jetzt per Fernwartung mit diesem Computer verbunden."
 }

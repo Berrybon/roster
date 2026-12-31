@@ -680,6 +680,10 @@ type WaitResponse struct {
 	// angemeldete Nutzer die Verbindung am Gerät bestätigen muss (Zustimmung).
 	Password string `json:"password,omitempty"`
 	Consent  bool   `json:"consent,omitempty"`
+	// Notify: ohne Rückfrage verbinden, dem angemeldeten Nutzer aber einen Hinweis
+	// „Fernwartung aktiv“ zeigen (Modus „unbeaufsichtigt mit Hinweis“). By = wer.
+	Notify bool   `json:"notify,omitempty"`
+	By     string `json:"by,omitempty"`
 	// Monitor-Auswahl: 0 = alle (virtueller Desktop), 1..N = einzelner Monitor
 	// (Default 1 = primär).
 	Monitor int `json:"monitor,omitempty"`
@@ -692,6 +696,8 @@ type TermControl struct {
 	Cols int    `json:"cols,omitempty"` // bei resize
 	Rows int    `json:"rows,omitempty"` // bei resize
 	Code int    `json:"code,omitempty"` // bei exit: Exit-Code der Shell
+	// bei exit vom Server: Grund, z. B. "reauth_required" (erneute Bestätigung nötig).
+	Reason string `json:"reason,omitempty"`
 }
 
 // DCInfo beschreibt die Rolle eines Domänencontrollers.
