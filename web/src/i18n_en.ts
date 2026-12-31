@@ -2237,4 +2237,10 @@ export const EN: Record<string, string> = {
   "Für die Bestätigung ist Zwei-Faktor-Anmeldung nötig – bitte unter „Mein Konto“ einrichten.": "Confirming requires two-factor authentication – please set it up under “My account”.",
   "Bitte den aktuellen Code aus der Authenticator-App (oder einen Backup-Code) eingeben.": "Please enter the current code from your authenticator app (or a backup code).",
   "Bitte das eigene Passwort erneut eingeben.": "Please enter your password again.",
+  "{n} überfällig": "{n} overdue",
+  "Offen": "Open",
+  "Alle": "All",
+  "Suche: Gerät oder Text": "Search: device or text",
+  "To-dos legst du am Gerät in der Übersicht an. Die offenen Einträge kannst du dir auch aufs Dashboard legen:": "You add to-dos on the device's overview. You can also put the open ones on the dashboard:",
+  "„+ Diagramm hinzufügen“ → Quelle „To-dos“.": "“+ Add chart” → source “To-dos”.",
 };

@@ -6,6 +6,9 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- New **To-dos** page in the sidebar: all to-dos across all devices, filterable by status, client, site and text, with a jump to the device and a pointer to the dashboard widget (#53).
+
 ## [0.48.0] - 2026-12-31
 
 ### Added

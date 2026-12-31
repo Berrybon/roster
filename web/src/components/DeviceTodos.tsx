@@ -57,7 +57,7 @@ function TodoEditor({ initial, onSave, onCancel, busy }: { initial?: DeviceTodo;
   );
 }
 
-function TodoRow({ td, canOperate, showDevice }: { td: DeviceTodo; canOperate: boolean; showDevice?: boolean }) {
+export function TodoRow({ td, canOperate, showDevice, actions = !showDevice }: { td: DeviceTodo; canOperate: boolean; showDevice?: boolean; actions?: boolean }) {
   const { t } = useI18n();
   const nav = useNavigate();
   const { patch, del } = useTodoMutations();
@@ -78,6 +78,7 @@ function TodoRow({ td, canOperate, showDevice }: { td: DeviceTodo; canOperate: b
         onChange={(e) => patch.mutate({ id: td.id, body: { done: e.target.checked } })} />
       <div className="todo-main">
         {showDevice && <button className="btn-link link-strong" onClick={() => nav(`/devices/${td.device_id}`)}>{td.hostname || td.device_id}</button>}
+        {showDevice && actions && (td.client_name || td.site_name) && <span className="muted small"> · {[td.client_name, td.site_name].filter(Boolean).join(" › ")}</span>}
         <div className="todo-note">{td.note}</div>
         <div className="muted small">
           <DueBadge due={td.due_date} done={done} />{td.due_date ? " · " : ""}
@@ -86,7 +87,7 @@ function TodoRow({ td, canOperate, showDevice }: { td: DeviceTodo; canOperate: b
             : t("{when} von {who}", { when: relTime(td.created_at), who: td.created_by || "—" })}
         </div>
       </div>
-      {canOperate && !showDevice && (
+      {canOperate && actions && (
         <span className="todo-actions">
           {!done && <button className="btn ghost sm" title={t("Bearbeiten")} onClick={() => setEditing(true)}>✎</button>}
           <button className="btn ghost sm" title={t("Löschen")} disabled={del.isPending} onClick={() => del.mutate(td.id)}>✕</button>

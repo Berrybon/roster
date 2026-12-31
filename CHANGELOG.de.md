@@ -6,6 +6,9 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Neu
+- Neue Seite **To-dos** in der Seitenleiste: alle To-dos über alle Geräte, filterbar nach Status, Client, Standort und Text, mit Sprung zum Gerät und Hinweis auf das Dashboard-Widget (#53).
+
 ## [0.48.0] - 2026-12-31
 
 ### Neu

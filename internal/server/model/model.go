@@ -1295,13 +1295,18 @@ type DevicePolicy struct {
 
 // DeviceTodo ist ein Eintrag der Geräte-Merkliste.
 type DeviceTodo struct {
-	ID        string     `json:"id"`
-	DeviceID  string     `json:"device_id"`
-	Hostname  string     `json:"hostname,omitempty"`
-	Note      string     `json:"note"`
-	DueDate   string     `json:"due_date,omitempty"`
-	CreatedBy string     `json:"created_by,omitempty"`
-	CreatedAt time.Time  `json:"created_at"`
-	DoneAt    *time.Time `json:"done_at,omitempty"`
-	DoneBy    string     `json:"done_by,omitempty"`
+	ID       string `json:"id"`
+	DeviceID string `json:"device_id"`
+	Hostname string `json:"hostname,omitempty"`
+	// Standort/Client des Geräts (für Filter und Anzeige auf der To-do-Seite).
+	SiteID     string     `json:"site_id,omitempty"`
+	SiteName   string     `json:"site_name,omitempty"`
+	ClientID   string     `json:"client_id,omitempty"`
+	ClientName string     `json:"client_name,omitempty"`
+	Note       string     `json:"note"`
+	DueDate    string     `json:"due_date,omitempty"`
+	CreatedBy  string     `json:"created_by,omitempty"`
+	CreatedAt  time.Time  `json:"created_at"`
+	DoneAt     *time.Time `json:"done_at,omitempty"`
+	DoneBy     string     `json:"done_by,omitempty"`
 }

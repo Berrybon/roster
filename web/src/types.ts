@@ -1234,6 +1234,10 @@ export interface DeviceTodo {
   id: string;
   device_id: string;
   hostname?: string;
+  site_id?: string;
+  site_name?: string;
+  client_id?: string;
+  client_name?: string;
   note: string;
   due_date?: string;
   created_by?: string;

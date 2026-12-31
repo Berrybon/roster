@@ -97,6 +97,11 @@ of open entries, the device list has a **To-dos** column, and on the [dashboard]
 the **To-dos** tile (via *+ Chart*) collects all open entries – overdue in red. Roles that may
 operate devices can add and tick entries; read-only roles see the list.
 
+The **To-dos** page in the sidebar (under *Tools*) shows all to-dos across all devices: open,
+done or all, filterable by client, site and text, with the due date and client › site for each
+entry. Clicking the device name jumps to the device; ticking, editing and deleting work right in
+the list.
+
 ![Open to-dos on the dashboard](../screenshots/dashboard-todos.png){ .shadow }
 
 ## Choosing the list columns
