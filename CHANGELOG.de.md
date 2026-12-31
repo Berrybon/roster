@@ -6,6 +6,9 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Geändert
+- Agent-Auto-Updates werden nach einem Server-Update über 30 Minuten verteilt statt alle beim nächsten Checkin gleichzeitig; das vermeidet die Zeitüberschreitungen direkt nach einem Release. Einstellbar über `ROSTER_AGENT_UPDATE_SPREAD` (`0` = sofort). Wirkt auch für bereits verteilte Agents.
+
 ## [0.47.0] - 2026-12-31
 
 ### Neu

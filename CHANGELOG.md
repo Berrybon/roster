@@ -6,6 +6,9 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Agent auto-updates are spread over 30 minutes after a server update instead of all agents updating at their next check-in; this avoids the timeouts right after a release. Configurable via `ROSTER_AGENT_UPDATE_SPREAD` (`0` = immediately). Also applies to agents already deployed.
+
 ## [0.47.0] - 2026-12-31
 
 ### Added
