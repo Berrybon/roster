@@ -6,6 +6,8 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.48.2] - 2027-01-01
+
 ### Changed
 - Deleting a to-do now asks for confirmation first (#53).
 
@@ -841,7 +843,8 @@ All notable changes to Roster are documented here. The format follows
 - Proxmox guests via the agent on the PVE host (start/stop, backup status).
 - Temperature sensors with history and `temperature` check.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.48.1...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.48.2...HEAD
+[0.48.2]: https://github.com/boonkerz/roster/compare/v0.48.1...v0.48.2
 [0.48.1]: https://github.com/boonkerz/roster/compare/v0.48.0...v0.48.1
 [0.48.0]: https://github.com/boonkerz/roster/compare/v0.47.0...v0.48.0
 [0.47.0]: https://github.com/boonkerz/roster/compare/v0.46.1...v0.47.0
