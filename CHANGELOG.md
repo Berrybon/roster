@@ -6,6 +6,9 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Deleting a to-do now asks for confirmation first (#53).
+
 ## [0.48.1] - 2026-12-31
 
 ### Added

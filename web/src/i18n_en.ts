@@ -2226,6 +2226,7 @@ export const EN: Record<string, string> = {
   "Gespeicherte Filter…": "Saved filters…",
   "Gespeicherten Filter anwenden": "Apply a saved filter",
   "Gespeicherten Filter „{name}“ löschen?": "Delete saved filter “{name}”?",
+  "To-do „{note}“ löschen?": "Delete to-do “{note}”?",
   "Terminal-Zugriff": "Terminal access",
   "Ein Terminal läuft auf dem Gerät als SYSTEM bzw. root. Mit dieser Einstellung muss man sich vor dem Öffnen erneut ausweisen – mit dem 2FA-Code, sonst mit dem Passwort. Die Bestätigung gilt für die eigene Anmeldung und die eingestellte Zeit.": "A terminal runs on the device as SYSTEM or root. With this setting you have to confirm your identity again before opening one – with your 2FA code, otherwise with your password. The confirmation applies to your own login for the configured time.",
   "Vor dem Terminal erneut bestätigen": "Confirm again before opening a terminal",

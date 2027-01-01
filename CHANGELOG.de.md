@@ -6,6 +6,9 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Geändert
+- Löschen eines To-dos fragt jetzt vorher nach (#53).
+
 ## [0.48.1] - 2026-12-31
 
 ### Neu
