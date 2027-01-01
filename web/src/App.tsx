@@ -1,3 +1,4 @@
+import { Todos } from "./pages/Todos";
 import { Navigate, Route, Routes, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "./auth";
 import { Layout } from "./components/Layout";
@@ -63,6 +64,7 @@ export default function App() {
             <Route path="/flows/:id/run" element={guard("devices.operate", <FlowRunPage />)} />
             <Route path="/vulnerabilities" element={guard("page.devices", <FleetVulnerabilities />)} />
             <Route path="/tags" element={guard("page.devices", <Groups />)} />
+            <Route path="/todos" element={guard("page.devices", <Todos />)} />
             <Route path="/bulk" element={guard("devices.operate", <BulkActions />)} />
             <Route path="/netscan" element={guard("devices.operate", <NetworkScan />)} />
             <Route path="/settings" element={guard("page.settings", <SettingsPage />)} />

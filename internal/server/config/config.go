@@ -34,6 +34,10 @@ type Config struct {
 	TLSHosts string `yaml:"tls_hosts"`
 	// CheckinInterval ist das empfohlene Agent-Polling-Intervall.
 	CheckinInterval time.Duration `yaml:"checkin_interval"`
+	// AgentUpdateSpread verteilt Auto-Updates der Agents nach einem Server-Update über
+	// diesen Zeitraum (je Gerät fester Zeitpunkt), statt alle Agents beim nächsten
+	// Checkin gleichzeitig zu aktualisieren. 0 = sofort (altes Verhalten).
+	AgentUpdateSpread time.Duration `yaml:"agent_update_spread"`
 	// OfflineAfter: ab dieser Stille gilt ein Gerät als offline (Default 2.5x Intervall).
 	OfflineAfter time.Duration `yaml:"offline_after"`
 	// Seed-Admin beim ersten Start (nur wenn noch kein Benutzer existiert).
@@ -86,6 +90,7 @@ func Default() Config {
 		Addr:                  ":8443",
 		DatabaseURL:           "sqlite://./inventory.db",
 		CheckinInterval:       5 * time.Minute,
+		AgentUpdateSpread:     30 * time.Minute,
 		OfflineAfter:          0, // 0 => abgeleitet aus CheckinInterval
 		SeedAdminUser:         "admin",
 		SeedAdminPassword:     "",
@@ -172,6 +177,11 @@ func applyEnv(cfg *Config) {
 	if v := os.Getenv("ROSTER_CHECKIN_INTERVAL"); v != "" {
 		if d, err := time.ParseDuration(v); err == nil {
 			cfg.CheckinInterval = d
+		}
+	}
+	if v := os.Getenv("ROSTER_AGENT_UPDATE_SPREAD"); v != "" {
+		if d, err := time.ParseDuration(v); err == nil && d >= 0 {
+			cfg.AgentUpdateSpread = d
 		}
 	}
 	if v := os.Getenv("ROSTER_UPDATE_CHECK"); v != "" {

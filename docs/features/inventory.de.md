@@ -105,6 +105,11 @@ dafür die Spalte **To-dos**, und auf der [Übersicht](dashboard.md) sammelt die
 **To-dos** (über *+ Diagramm*) alle offenen Einträge – überfällige rot. Anlegen und abhaken
 dürfen Rollen, die Geräte bedienen; reine Leserollen sehen die Liste.
 
+Alle To-dos über alle Geräte zeigt die Seite **To-dos** in der Seitenleiste (unter *Werkzeuge*):
+offen, erledigt oder alle, filterbar nach Client, Standort und Text, mit Fälligkeit und
+Client › Standort je Eintrag. Ein Klick auf den Gerätenamen springt zum Gerät; abhaken,
+bearbeiten und löschen geht direkt in der Liste.
+
 ![Offene To-dos auf der Übersicht](../screenshots/dashboard-todos.png){ .shadow }
 
 ## Spalten der Liste wählen

@@ -16,6 +16,7 @@ schlägt Datei, Datei schlägt Defaults). Die wichtigsten Einstellungen:
 | `ROSTER_TLS_CERT` / `ROSTER_TLS_KEY` | TLS direkt ausliefern (statt über einen Proxy) |
 | `ROSTER_TRUSTED_PROXIES` | Proxy-Adressen (CIDR/IP), deren `X-Forwarded-*`-Header geglaubt werden (Standard: Loopback + private Netze) |
 | `ROSTER_INTERNAL_TARGETS` | Interne Netze, die Nicht-Admins als Ziel von Alarmkanälen nutzen und die der Außen-Test erreichen darf |
+| `ROSTER_AGENT_UPDATE_SPREAD` | Nach einem Server-Update holen sich die Agents die neue Version nicht alle beim nächsten Checkin, sondern verteilt über diesen Zeitraum (je Gerät fester Zeitpunkt), damit die Datenbank nicht überlastet wird. `0` = sofort (Standard `30m`) |
 | `ROSTER_UPDATE_CHECK` | Neuestes Release bei GitHub abfragen (höchstens alle 6 h) und in der Oberfläche neben der Version „Update“ anzeigen (Standard `true`) |
 | `ROSTER_BACKUP_DIR` | Ordner für die automatischen Sicherungen von Roster (Standard: `backups` neben der SQLite-Datei; bei PostgreSQL ohne Angabe nur Download) |
 | `ROSTER_SECRET_KEY_FILE` / `ROSTER_SECRET_KEY` | Schlüssel für gespeicherte Geheimnisse (Standard: `secret.key` neben der SQLite-Datei, beim ersten Start erzeugt) – **mit sichern** |

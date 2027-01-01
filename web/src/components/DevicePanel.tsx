@@ -11,7 +11,7 @@ import { DeviceCompliance } from "./Compliance";
 import { StatusBadge, UpdatesBadge, HealthBadge, TaskHealthBadge, CheckStatusBadge, SeverityBadge, AutoUpdatesBadge, KernelBadge, EolBadge, WarrantyBadge, relTime } from "./StatusBadge";
 import { DeviceTerminal } from "./DeviceTerminal";
 import { DeviceRemote } from "./DeviceRemote";
-import { CustomFieldsEditor } from "./CustomFieldsEditor";
+import { CustomFieldsEditor, CustomFieldsSummary } from "./CustomFieldsEditor";
 import { LifecycleEditor } from "./LifecycleEditor";
 import { DeviceTodos } from "./DeviceTodos";
 import { PackageFromSoftware } from "./PackageFromSoftware";
@@ -480,6 +480,7 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
               </p>
             </section>
           </div>
+          <CustomFieldsSummary model="device" entityId={device.id} onEdit={() => setTab("fields")} />
           {(device.disks ?? []).length > 0 && (
             <section className="card">
               <h2>{t("Datenträger")}</h2>

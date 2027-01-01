@@ -91,6 +91,7 @@ export function Layout({ children }: { children: ReactNode }) {
           {canOperate && <SideLink to="/bulk" icon="bulk" label={t("Sammelaktion")} collapsed={collapsed} />}
           {(hasPerm("page.devices") || canOperate) && <div className="side-section">{t("Werkzeuge")}</div>}
           {hasPerm("page.devices") && <SideLink to="/tags" icon="tags" label={t("Tags")} collapsed={collapsed} />}
+          {hasPerm("page.devices") && <SideLink to="/todos" icon="todos" label={t("To-dos")} collapsed={collapsed} />}
           {canOperate && <SideLink to="/netscan" icon="netscan" label={t("Netzwerk-Scan")} collapsed={collapsed} />}
           {hasPerm("page.settings") && <div className="side-section">{t("Verwaltung")}</div>}
           {hasPerm("page.settings") && (

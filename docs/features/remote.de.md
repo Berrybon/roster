@@ -108,11 +108,29 @@ kannst du als SYSTEM oder als angemeldeter Benutzer arbeiten.
 
 ![Remote-Terminal](../screenshots/terminal.png){ .shadow }
 
+### Erneute Bestätigung vor dem Terminal
+
+Ein Terminal läuft als SYSTEM bzw. root. Unter *Einstellungen → Sicherheit & Protokoll →
+Terminal-Zugriff* lässt sich einschalten, dass man sich vor dem Öffnen **erneut ausweisen** muss:
+mit dem **2FA-Code** (oder einem Backup-Code), wenn 2FA eingerichtet ist, sonst mit dem
+**Passwort** (lokal oder LDAP). Die Bestätigung gilt für die eigene Anmeldung (Sitzung bzw.
+API-Token) und eine einstellbare Zeit (Standard 15 Minuten). OIDC-Benutzer ohne 2FA müssen dafür
+erst 2FA einrichten. Erfolgreiche und fehlgeschlagene Bestätigungen stehen im Audit-Log, nach zu
+vielen Fehlversuchen wird kurz gesperrt. Die Einstellung ist standardmäßig aus; die Apps (iOS,
+Taskleisten-App) fragen die Bestätigung noch nicht ab und können bei eingeschalteter Einstellung
+kein Terminal öffnen.
+
 ## Zustimmung (beaufsichtigt vs. unbeaufsichtigt)
 
 Remote-Sitzungen können eine **Zustimmung am Gerät** verlangen (eine Abfrage, die der Benutzer
 bestätigen muss) oder **unbeaufsichtigt** laufen – konfigurierbar pro Firma/Standort/Gerät, sodass
 Benutzer-PCs nachfragen können, während Server unbeaufsichtigt verbunden werden.
+
+Dazwischen liegt **unbeaufsichtigt mit Hinweis**: Die Verbindung steht sofort, der angemeldete
+Benutzer bekommt aber eine Meldung „Ein Techniker (Name) ist jetzt per Fernwartung mit diesem
+Computer verbunden.“ und beim Trennen „Die Fernwartung wurde beendet.“. Praktisch, wenn meist
+niemand vor dem PC sitzt, man aber nicht jedes Mal umschalten will. Der Hinweis erscheint unter
+Windows und braucht einen Agent ab 0.48.0; ältere Agents verbinden in diesem Modus ohne Hinweis.
 
 ## Sicherheit
 

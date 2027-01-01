@@ -6,6 +6,30 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+## [0.48.1] - 2026-12-31
+
+### Neu
+- Neue Seite **To-dos** in der Seitenleiste: alle To-dos über alle Geräte, filterbar nach Status, Client, Standort und Text, mit Sprung zum Gerät und Hinweis auf das Dashboard-Widget (#53).
+
+## [0.48.0] - 2026-12-31
+
+### Neu
+- Terminal: optional erneute Bestätigung vor dem Öffnen (2FA-Code, sonst Passwort), gültig für eine einstellbare Zeit – *Einstellungen → Sicherheit & Protokoll → Terminal-Zugriff*. Standardmäßig aus (#53).
+- Fernsteuerung: neuer Zustimmungs-Modus „unbeaufsichtigt mit Hinweis“ – verbindet ohne Rückfrage, der angemeldete Benutzer sieht aber eine Meldung, dass die Fernwartung aktiv ist (und wann sie endet). Windows, Agent ab dieser Version (#53).
+
+### Geändert
+- Agent-Auto-Updates werden nach einem Server-Update über 30 Minuten verteilt statt alle beim nächsten Checkin gleichzeitig; das vermeidet die Zeitüberschreitungen direkt nach einem Release. Einstellbar über `ROSTER_AGENT_UPDATE_SPREAD` (`0` = sofort). Wirkt auch für bereits verteilte Agents.
+
+## [0.47.0] - 2026-12-31
+
+### Neu
+- Geräteübersicht: Block „Benutzerdefinierte Felder“ zeigt die gefüllten Felder nur lesend an, mit Sprung zum Bearbeiten (#53).
+- Geräteliste: Gespeicherte Filter lassen sich direkt neben dem „Filter“-Knopf auswählen; Löschen eines gespeicherten Filters fragt nach; beim Wechsel von Client/Standort/Tag wird das zuvor gewählte Gerät geschlossen (#53).
+
+### Behoben
+- Speicherplatz-Check und Live-Metriken erfassen jetzt ZFS-Dateisysteme (z. B. Proxmox mit ZFS-Root); bisher wurden nur Pseudo-Dateisysteme wie `/etc/pve` geprüft (#54, danke @Berrybon).
+- apt: Gehaltene Pakete (`apt-mark hold`) zählen nicht mehr als offene Updates und lösen Update-Schwellen-Checks nicht mehr dauerhaft aus (#55, danke @Berrybon).
+
 ## [0.46.1] - 2026-12-31
 
 ### Neu
@@ -814,7 +838,10 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 - Proxmox-Gäste über den Agent auf dem PVE-Host (Start/Stop, Backup-Status).
 - Temperatursensoren mit Verlauf und Check `temperature`.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.46.1...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.48.1...HEAD
+[0.48.1]: https://github.com/boonkerz/roster/compare/v0.48.0...v0.48.1
+[0.48.0]: https://github.com/boonkerz/roster/compare/v0.47.0...v0.48.0
+[0.47.0]: https://github.com/boonkerz/roster/compare/v0.46.1...v0.47.0
 [0.46.1]: https://github.com/boonkerz/roster/compare/v0.46.0...v0.46.1
 [0.46.0]: https://github.com/boonkerz/roster/compare/v0.45.0...v0.46.0
 [0.45.0]: https://github.com/boonkerz/roster/compare/v0.44.0...v0.45.0

@@ -24,6 +24,8 @@ tls_key: "/etc/roster/server.key"
 
 # Empfohlenes Checkin-Intervall für Agents.
 checkin_interval: "5m"
+# Agent-Auto-Updates nach einem Server-Update über diesen Zeitraum verteilen ("0" = sofort).
+agent_update_spread: "30m"
 # Ab dieser Stille gilt ein Gerät als offline (leer = 2,5x checkin_interval).
 offline_after: ""
 

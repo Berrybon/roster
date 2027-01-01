@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
 import { useI18n } from "../i18n";
 import type { CustomFieldValue } from "../types";
 import { useAuth } from "../auth";
+import { fieldDisplay } from "../export";
 
 type Val = string | string[];
 
@@ -156,5 +157,41 @@ function SelectableList({ source, selected, onChange, link, disabled }: {
         </span>
       ))}
     </div>
+  );
+}
+
+// CustomFieldsSummary zeigt die gefüllten Felder einer Entität nur lesend, z. B. als Block
+// in der Geräteübersicht (#53). Ohne gefüllte Felder wird nichts angezeigt.
+export function CustomFieldsSummary({ model, entityId, onEdit }: { model: "client" | "site" | "device"; entityId: string; onEdit?: () => void }) {
+  const { t } = useI18n();
+  const { data } = useQuery({ queryKey: ["custom-field-values", model, entityId], queryFn: () => api.get<CustomFieldValue[]>(`/custom-field-values?model=${model}&entity_id=${entityId}`) });
+  if (!data) return null;
+  const selectionTargets = new Set(data.map((cv) => cv.field.selection_field).filter(Boolean) as string[]);
+  const rows = data.filter((cv) => !selectionTargets.has(cv.field.name) && fieldDisplay(cv.field.type, cv.value ?? "", t).trim() !== "");
+  if (rows.length === 0) return null;
+  return (
+    <section className="card">
+      <h2 style={{ display: "flex", alignItems: "center" }}>
+        {t("Benutzerdefinierte Felder")}
+        {onEdit && <button type="button" className="btn ghost sm" style={{ marginLeft: "auto" }} onClick={onEdit}>{t("Bearbeiten")}</button>}
+      </h2>
+      <dl className="kv">
+        {rows.map((cv) => {
+          const f = cv.field;
+          const items = f.link && (f.type === "list" || f.type === "multiselect") ? (parseValue(cv) as string[]) : null;
+          return (
+            <Fragment key={f.id}>
+              <dt>{f.name}</dt>
+              <dd>
+                {items
+                  ? items.map((u, i) => <div key={i}>{/^https?:\/\//i.test(u) ? <a href={u} target="_blank" rel="noreferrer">{u}</a> : u}</div>)
+                  : /^https?:\/\/\S+$/i.test(cv.value) ? <a href={cv.value} target="_blank" rel="noreferrer">{cv.value}</a>
+                  : fieldDisplay(f.type, cv.value, t)}
+              </dd>
+            </Fragment>
+          );
+        })}
+      </dl>
+    </section>
   );
 }

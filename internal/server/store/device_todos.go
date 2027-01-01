@@ -17,13 +17,20 @@ type TodoFilter struct {
 	Allowed  map[string]bool
 }
 
-const todoCols = `t.id, t.device_id, d.hostname, t.note, t.due_date, t.created_by, t.created_at, t.done_at, t.done_by, COALESCE(d.site_id, '')`
+const todoCols = `t.id, t.device_id, d.hostname, t.note, t.due_date, t.created_by, t.created_at, t.done_at, t.done_by, COALESCE(d.site_id, ''),
+	COALESCE(st.name, ''), COALESCE(st.client_id, ''), COALESCE(cl.name, '')`
+
+// todoFrom verbindet To-dos mit Gerät, Standort und Client (Namen für die To-do-Seite).
+const todoFrom = ` FROM device_todos t JOIN devices d ON d.id = t.device_id
+	LEFT JOIN sites st ON st.id = d.site_id LEFT JOIN clients cl ON cl.id = st.client_id`
 
 func scanTodo(sc interface{ Scan(...any) error }) (model.DeviceTodo, string, error) {
 	var t model.DeviceTodo
 	var done sql.NullTime
 	var site string
-	err := sc.Scan(&t.ID, &t.DeviceID, &t.Hostname, &t.Note, &t.DueDate, &t.CreatedBy, &t.CreatedAt, &done, &t.DoneBy, &site)
+	err := sc.Scan(&t.ID, &t.DeviceID, &t.Hostname, &t.Note, &t.DueDate, &t.CreatedBy, &t.CreatedAt, &done, &t.DoneBy, &site,
+		&t.SiteName, &t.ClientID, &t.ClientName)
+	t.SiteID = site
 	if done.Valid {
 		v := done.Time
 		t.DoneAt = &v
@@ -33,7 +40,7 @@ func scanTodo(sc interface{ Scan(...any) error }) (model.DeviceTodo, string, err
 
 // ListTodos liefert To-dos: offene zuerst (fällige vorn), dann erledigte (neueste vorn).
 func (s *Store) ListTodos(ctx context.Context, f TodoFilter) ([]model.DeviceTodo, error) {
-	q := `SELECT ` + todoCols + ` FROM device_todos t JOIN devices d ON d.id = t.device_id WHERE 1=1`
+	q := `SELECT ` + todoCols + todoFrom + ` WHERE 1=1`
 	var args []any
 	if f.DeviceID != "" {
 		q += ` AND t.device_id = ?`
@@ -79,8 +86,7 @@ func (s *Store) ListTodos(ctx context.Context, f TodoFilter) ([]model.DeviceTodo
 
 // GetTodo liefert einen Eintrag samt Standort des Geräts (für die Scope-Prüfung).
 func (s *Store) GetTodo(ctx context.Context, id string) (model.DeviceTodo, error) {
-	t, _, err := scanTodo(s.db.QueryRowContext(ctx, s.rebind(`SELECT `+todoCols+`
-		FROM device_todos t JOIN devices d ON d.id = t.device_id WHERE t.id = ?`), id))
+	t, _, err := scanTodo(s.db.QueryRowContext(ctx, s.rebind(`SELECT `+todoCols+todoFrom+` WHERE t.id = ?`), id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return t, ErrNotFound
 	}

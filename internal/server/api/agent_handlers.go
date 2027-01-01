@@ -213,7 +213,7 @@ func (s *Server) handleCheckin(w http.ResponseWriter, r *http.Request) {
 	s.writeJSON(w, http.StatusOK, shared.CheckinResponse{
 		NextCheckinSec:     int(s.cfg.CheckinInterval.Seconds()),
 		Commands:           commands,
-		LatestAgentVersion: s.version,
+		LatestAgentVersion: s.offeredAgentVersion(device.ID, req.Inventory.AgentVersion, time.Now()),
 		Policy:             policy,
 		Network:            s.agentNetwork(r.Context()),
 	})

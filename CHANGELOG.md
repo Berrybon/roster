@@ -6,6 +6,30 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.48.1] - 2026-12-31
+
+### Added
+- New **To-dos** page in the sidebar: all to-dos across all devices, filterable by status, client, site and text, with a jump to the device and a pointer to the dashboard widget (#53).
+
+## [0.48.0] - 2026-12-31
+
+### Added
+- Terminal: optionally confirm again before opening one (2FA code, otherwise password), valid for a configurable time – *Settings → Security & audit → Terminal access*. Off by default (#53).
+- Remote desktop: new consent mode “unattended with notice” – connects without asking, but the logged-in user sees a message that remote support is active (and when it ends). Windows, requires this agent version (#53).
+
+### Changed
+- Agent auto-updates are spread over 30 minutes after a server update instead of all agents updating at their next check-in; this avoids the timeouts right after a release. Configurable via `ROSTER_AGENT_UPDATE_SPREAD` (`0` = immediately). Also applies to agents already deployed.
+
+## [0.47.0] - 2026-12-31
+
+### Added
+- Device overview: a read-only “Custom fields” block shows the filled-in fields, with a shortcut to edit them (#53).
+- Device list: saved filters can be picked right next to the “Filter” button; deleting a saved filter asks for confirmation; switching client/site/tag closes the previously selected device (#53).
+
+### Fixed
+- Disk space check and live metrics now include ZFS filesystems (e.g. Proxmox with ZFS root); previously only pseudo filesystems like `/etc/pve` were checked (#54, thanks @Berrybon).
+- apt: packages on hold (`apt-mark hold`) no longer count as pending updates and no longer keep update threshold checks failing (#55, thanks @Berrybon).
+
 ## [0.46.1] - 2026-12-31
 
 ### Added
@@ -814,7 +838,10 @@ All notable changes to Roster are documented here. The format follows
 - Proxmox guests via the agent on the PVE host (start/stop, backup status).
 - Temperature sensors with history and `temperature` check.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.46.1...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.48.1...HEAD
+[0.48.1]: https://github.com/boonkerz/roster/compare/v0.48.0...v0.48.1
+[0.48.0]: https://github.com/boonkerz/roster/compare/v0.47.0...v0.48.0
+[0.47.0]: https://github.com/boonkerz/roster/compare/v0.46.1...v0.47.0
 [0.46.1]: https://github.com/boonkerz/roster/compare/v0.46.0...v0.46.1
 [0.46.0]: https://github.com/boonkerz/roster/compare/v0.45.0...v0.46.0
 [0.45.0]: https://github.com/boonkerz/roster/compare/v0.44.0...v0.45.0

@@ -298,11 +298,12 @@ export function DeviceRemote({ id, os, fill, autoStart, initialMonitor }: {
     <p className="muted small">
       {t("Zustimmung")}:{" "}
       <select value={consent.device} onChange={(e) => setConsentMode(e.target.value)}>
-        <option value="">{t("Erben")} ({consent.effective === "prompt" ? t("nachfragen") : t("unbeaufsichtigt")})</option>
+        <option value="">{t("Erben")} ({consent.effective === "prompt" ? t("nachfragen") : consent.effective === "notify" ? t("unbeaufsichtigt mit Hinweis") : t("unbeaufsichtigt")})</option>
         <option value="unattended">{t("unbeaufsichtigt")}</option>
+        <option value="notify">{t("unbeaufsichtigt mit Hinweis")}</option>
         <option value="prompt">{t("nachfragen")}</option>
       </select>{" "}
-      {t("— nachfragen verlangt eine Bestätigung am Gerät (für Nutzer-PCs), unbeaufsichtigt für Server.")}
+      {t("— nachfragen verlangt eine Bestätigung am Gerät (für Nutzer-PCs), mit Hinweis zeigt dem Benutzer nur eine Meldung „Fernwartung aktiv“ (Windows), unbeaufsichtigt für Server.")}
     </p>
   );
 

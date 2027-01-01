@@ -65,6 +65,9 @@ type generalSettings struct {
 	// Garantie: Vorwarnzeit in Tagen und Alarm-Schalter.
 	WarrantyWarnDays int  `json:"warranty_warn_days"`
 	WarrantyAlerts   bool `json:"warranty_alerts"`
+	// Erneute Bestätigung vor dem Terminal und deren Gültigkeit in Minuten.
+	TerminalReauth        bool `json:"terminal_reauth"`
+	TerminalReauthMinutes int  `json:"terminal_reauth_minutes"`
 }
 
 // generalSettingsPatch ist der Schreib-Body: nur gesetzte Felder werden geändert, damit
@@ -76,6 +79,9 @@ type generalSettingsPatch struct {
 
 	WarrantyWarnDays *int  `json:"warranty_warn_days"`
 	WarrantyAlerts   *bool `json:"warranty_alerts"`
+
+	TerminalReauth        *bool `json:"terminal_reauth"`
+	TerminalReauthMinutes *int  `json:"terminal_reauth_minutes"`
 }
 
 // handleGetGeneralSettings liefert die allgemeinen Einstellungen samt aktueller Serverzeit
@@ -84,14 +90,17 @@ func (s *Server) handleGetGeneralSettings(w http.ResponseWriter, r *http.Request
 	loc := s.location(r.Context())
 	warn, alerts := s.eolSettings(r.Context())
 	wWarn, wAlerts := s.warrantySettings(r.Context())
+	reauthOn, reauthMins := s.terminalReauthSettings(r.Context())
 	s.writeJSON(w, http.StatusOK, generalSettings{
-		WarrantyWarnDays: wWarn,
-		WarrantyAlerts:   wAlerts,
-		Timezone:         s.timezoneName(r.Context()),
-		ServerNow:        time.Now().In(loc).Format(time.RFC3339),
-		Effective:        loc.String(),
-		EOLWarnDays:      warn,
-		EOLAlerts:        alerts,
+		TerminalReauth:        reauthOn,
+		TerminalReauthMinutes: reauthMins,
+		WarrantyWarnDays:      wWarn,
+		WarrantyAlerts:        wAlerts,
+		Timezone:              s.timezoneName(r.Context()),
+		ServerNow:             time.Now().In(loc).Format(time.RFC3339),
+		Effective:             loc.String(),
+		EOLWarnDays:           warn,
+		EOLAlerts:             alerts,
 	})
 }
 
@@ -155,6 +164,26 @@ func (s *Server) handleSetGeneralSettings(w http.ResponseWriter, r *http.Request
 			v = "0"
 		}
 		if err := s.store.SetSetting(r.Context(), store.SettingWarrantyAlerts, v); err != nil {
+			s.mapStoreErr(w, err)
+			return
+		}
+	}
+	if req.TerminalReauthMinutes != nil {
+		if *req.TerminalReauthMinutes < 1 || *req.TerminalReauthMinutes > 480 {
+			s.writeErr(w, http.StatusBadRequest, "Gültigkeit muss zwischen 1 und 480 Minuten liegen")
+			return
+		}
+		if err := s.store.SetSetting(r.Context(), store.SettingTerminalReauthMinutes, strconv.Itoa(*req.TerminalReauthMinutes)); err != nil {
+			s.mapStoreErr(w, err)
+			return
+		}
+	}
+	if req.TerminalReauth != nil {
+		v := "0"
+		if *req.TerminalReauth {
+			v = "1"
+		}
+		if err := s.store.SetSetting(r.Context(), store.SettingTerminalReauth, v); err != nil {
 			s.mapStoreErr(w, err)
 			return
 		}

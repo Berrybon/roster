@@ -36,7 +36,7 @@ function useSettingsAreas() {
     { key: "secmon" as const, label: t("Sicherheitsüberwachung"), adminOnly: true,
       render: () => <SecurityMonitoring /> },
     { key: "security" as const, label: t("Sicherheit & Protokoll"), adminOnly: false,
-      render: () => <><TwoFactor /><ApiTokens /><AuditLog /></> },
+      render: () => <><TwoFactor />{isAdmin && <TerminalReauthSettings />}<ApiTokens /><AuditLog /></> },
   ];
 }
 
@@ -278,6 +278,38 @@ function AgentNetwork() {
         {msg && <span className="muted small">{msg}</span>}
       </div>
       <p className="muted small" style={{ marginTop: 8 }}>{t("Gilt ab Agent 0.46.0.")}</p>
+    </section>
+  );
+}
+
+// TerminalReauthSettings: vor dem Öffnen eines Terminals (läuft als SYSTEM/root) erneut
+// mit 2FA-Code bzw. Passwort bestätigen; gilt dann einige Minuten (#53).
+function TerminalReauthSettings() {
+  const { t } = useI18n();
+  const qc = useQueryClient();
+  const { data } = useQuery<GeneralSettings>({ queryKey: ["settings", "general"], queryFn: () => api.get("/settings/general") });
+  const [mins, setMins] = useState<number | null>(null);
+  const [msg, setMsg] = useState("");
+  const save = useMutation({
+    mutationFn: (body: { terminal_reauth?: boolean; terminal_reauth_minutes?: number }) => api.put("/settings/general", body),
+    onSuccess: () => { setMins(null); setMsg(""); qc.invalidateQueries({ queryKey: ["settings", "general"] }); },
+    onError: (e: Error) => setMsg(e.message),
+  });
+  const current = mins ?? data?.terminal_reauth_minutes ?? 15;
+  return (
+    <section className="card">
+      <h2>{t("Terminal-Zugriff")}</h2>
+      <p className="muted small">{t("Ein Terminal läuft auf dem Gerät als SYSTEM bzw. root. Mit dieser Einstellung muss man sich vor dem Öffnen erneut ausweisen – mit dem 2FA-Code, sonst mit dem Passwort. Die Bestätigung gilt für die eigene Anmeldung und die eingestellte Zeit.")}</p>
+      <div className="inline-form">
+        <label className="chip" style={{ display: "inline-flex", whiteSpace: "nowrap" }}>
+          <input type="checkbox" checked={data?.terminal_reauth ?? false} onChange={(e) => save.mutate({ terminal_reauth: e.target.checked })} /> {t("Vor dem Terminal erneut bestätigen")}
+        </label>
+        <label className="num">{t("Gültig für (Minuten)")}
+          <input type="number" min={1} max={480} value={current} onChange={(e) => setMins(Number(e.target.value))} style={{ width: 90 }} />
+        </label>
+        <button className="btn primary" disabled={mins === null || save.isPending} onClick={() => save.mutate({ terminal_reauth_minutes: current })}>{t("Speichern")}</button>
+      </div>
+      {msg && <p className="muted small" style={{ marginTop: 8 }}>{msg}</p>}
     </section>
   );
 }
