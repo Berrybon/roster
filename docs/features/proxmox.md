@@ -71,6 +71,36 @@ host is unreachable, a notification goes to the **notification channels without 
 assignment**. Inventory, update scanning and checks of the host itself are not available in this
 mode; they need the agent.
 
+## Proxmox Backup Server
+
+The Roster server also monitors a **Proxmox Backup Server** without an agent: under
+*Settings → Device management → Proxmox Backup Server*, enter the URL (port 8007) and a
+read-only token. The server queries every **10 minutes** and shows per datastore:
+
+| What | Problem when … (default) |
+|---|---|
+| Usage, including the PBS estimate “full around …” | used ≥ **85 %** |
+| Garbage collection | failed, or last run older than **8 days** |
+| Snapshot verification | at least one snapshot **failed** (optionally also: unverified) |
+| Latest snapshot | older than the threshold (off until set) |
+| Verify, sync and prune jobs | failed, never ran, or last run older than **48 h** |
+
+Datastores and jobs can be excluded, and every threshold can be switched off with 0. Changes to
+red, back to green and “unreachable” go to the **notification channels without assignment**.
+
+Create the token (on the PBS). Important: on PBS the permissions of **user and token** apply
+together, so both need them:
+
+```bash
+proxmox-backup-manager user create roster@pbs
+proxmox-backup-manager user generate-token roster@pbs monitor
+for id in roster@pbs 'roster@pbs!monitor'; do
+  proxmox-backup-manager acl update / Audit --auth-id "$id"
+  proxmox-backup-manager acl update /datastore DatastoreAudit --auth-id "$id"
+  proxmox-backup-manager acl update /remote RemoteAudit --auth-id "$id"   # only for sync jobs
+done
+```
+
 ## Controlling guests
 
 With the *Operate devices* permission, each guest has:

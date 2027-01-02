@@ -10,6 +10,7 @@ import { useAuth } from "../auth";
 import { ExternalAuthSettings } from "../components/ExternalAuthSettings";
 import { SelfBackupSettings } from "../components/SelfBackupSettings";
 import { ProxmoxPanel } from "../components/ProxmoxPanel";
+import { PBSSettings } from "../components/PBSSettings";
 import { relTime } from "../components/StatusBadge";
 import type { AlertChannel, AlertProvider, AlertsResponse, AuditEntry, ChannelScope, ClientTree, CustomField, CustomFieldType, CustomRole, DeployPackage, Device, EnrollmentToken, GeneralSettings, MaintenanceWindow, ProxmoxGuest, ProxmoxHost, ReportSchedule, User, SecuritySettings, IncidentKindInfo, ThreatStatus } from "../types";
 import { ask, notify } from "../dialogs";
@@ -32,7 +33,7 @@ function useSettingsAreas() {
     { key: "notify" as const, label: t("Benachrichtigungen"), adminOnly: false,
       render: () => <><Alerts /><EolSettings /><WarrantySettings /><Reports /></> },
     { key: "devices" as const, label: t("Geräte-Verwaltung"), adminOnly: false,
-      render: () => <><Maintenance /><CustomFields />{canOperate && <LifecycleImport />}<SoftwarePackages /><Proxmox /></> },
+      render: () => <><Maintenance /><CustomFields />{canOperate && <LifecycleImport />}<SoftwarePackages /><Proxmox /><PBSSettings /></> },
     { key: "downloads" as const, label: t("Downloads"), adminOnly: false,
       render: () => <Downloads /> },
     { key: "secmon" as const, label: t("Sicherheitsüberwachung"), adminOnly: true,

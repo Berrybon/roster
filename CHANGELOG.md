@@ -7,6 +7,7 @@ All notable changes to Roster are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Proxmox Backup Server: monitoring without an agent (Settings → Proxmox Backup Server, read-only token) – datastore usage including “full around”, garbage collection, verify, sync and prune jobs, and failed verifications of individual snapshots, with thresholds and alerts to the unassigned channels.
 - Proxmox: backup monitoring without any agent – the server queries hosts from Settings → Proxmox itself via the API (read-only token, role PVEAuditor) every 10 minutes, shows guests and backup status there and notifies the unassigned channels on changes.
 - Proxmox: read-only mode without root – the agent queries the local Proxmox API with a token (role PVEAuditor) instead of `pvesh` (`proxmox_api` in `agent.yaml`). Start/stop and triggering backups are disabled in this mode.
 - Proxmox: change per backup (PBS incremental, from the task log, “reused” instead of “dirty”) in the guest list; the backup check can fail above a threshold (`max. change (%)`), e.g. as a ransomware indicator.

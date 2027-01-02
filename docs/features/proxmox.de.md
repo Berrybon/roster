@@ -73,6 +73,36 @@ oder ist der Host nicht erreichbar, geht eine Meldung an die **Benachrichtigungs
 Zuordnung**. Inventar, Update-Suche und Checks des Hosts selbst gibt es in diesem Modus nicht,
 dafür braucht es den Agent.
 
+## Proxmox Backup Server
+
+Auch einen **Proxmox Backup Server** überwacht der Roster-Server ohne Agent: unter
+*Einstellungen → Geräte-Verwaltung → Proxmox Backup Server* URL (Port 8007) und einen
+Nur-Lese-Token eintragen. Der Server fragt alle **10 Minuten** ab und zeigt je Datastore:
+
+| Was | Problem, wenn … (Vorgabe) |
+|---|---|
+| Füllstand samt PBS-Schätzung „voll etwa …“ | belegt ≥ **85 %** |
+| Garbage Collection | fehlgeschlagen oder letzte älter als **8 Tage** |
+| Verifikation der Snapshots | mindestens ein Snapshot **fehlgeschlagen** (auf Wunsch auch: unverifiziert) |
+| Jüngster Snapshot | älter als die Schwelle (aus, bis gesetzt) |
+| Verify-, Sync- und Prune-Jobs | fehlgeschlagen, nie gelaufen oder letzter Lauf älter als **48 h** |
+
+Datastores und Jobs lassen sich ausnehmen, jede Schwelle mit 0 abschalten. Wechsel auf rot, auf
+wieder grün und „nicht erreichbar“ gehen an die **Benachrichtigungskanäle ohne Zuordnung**.
+
+Token anlegen (auf dem PBS). Wichtig: Bei PBS zählen die Rechte von **Benutzer und Token**
+gemeinsam, beide brauchen sie:
+
+```bash
+proxmox-backup-manager user create roster@pbs
+proxmox-backup-manager user generate-token roster@pbs monitor
+for id in roster@pbs 'roster@pbs!monitor'; do
+  proxmox-backup-manager acl update / Audit --auth-id "$id"
+  proxmox-backup-manager acl update /datastore DatastoreAudit --auth-id "$id"
+  proxmox-backup-manager acl update /remote RemoteAudit --auth-id "$id"   # nur für Sync-Jobs
+done
+```
+
 ## Gäste steuern
 
 Mit dem Recht *Geräte bedienen* hat jeder Gast:

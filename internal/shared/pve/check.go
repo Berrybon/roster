@@ -110,7 +110,6 @@ func EvalBackups(r BackupRules, guests []shared.ProxmoxGuest, now time.Time) (st
 	return "passing", 0, out
 }
 
-
 // VMIDSet liest eine kommagetrennte VMID-Liste.
 func VMIDSet(s string) map[int]bool {
 	out := map[int]bool{}

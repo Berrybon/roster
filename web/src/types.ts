@@ -284,6 +284,59 @@ export interface ProxmoxHost {
   guests?: ProxmoxGuest[];
 }
 
+// PBSServer ist ein Proxmox Backup Server, den der Server ohne Agent überwacht.
+export interface PBSRules {
+  max_usage_pct: number;
+  max_job_age_hours: number;
+  max_gc_age_days: number;
+  max_backup_hours?: number;
+  fail_unverified?: boolean;
+  exclude?: string;
+}
+export interface PBSDatastore {
+  name: string;
+  total: number;
+  used: number;
+  avail: number;
+  used_pct: number;
+  full_at?: string;
+  gc_state?: string;
+  gc_at?: string;
+  gc_pending?: number;
+  groups: number;
+  snapshots: number;
+  verify_failed: number;
+  unverified: number;
+  failed_list?: string[];
+  last_backup?: string;
+  error?: string;
+}
+export interface PBSJob {
+  kind: "verify" | "sync" | "prune";
+  id: string;
+  store: string;
+  remote?: string;
+  schedule?: string;
+  state?: string;
+  last_at?: string;
+  next_at?: string;
+  disabled?: boolean;
+}
+export interface PBSServer {
+  id: string;
+  name: string;
+  base_url: string;
+  token_id: string;
+  verify_tls: boolean;
+  rules: PBSRules;
+  status?: "passing" | "failing" | "unknown" | "";
+  output?: string;
+  error?: string;
+  checked_at?: string;
+  version?: string;
+  data?: { version: string; datastores: PBSDatastore[] | null; jobs: PBSJob[] | null };
+}
+
 export interface ProxmoxMonitorRules {
   max_age_hours: number;
   max_change_pct?: number;

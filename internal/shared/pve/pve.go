@@ -542,4 +542,3 @@ func (c *Collector) backups(ctx context.Context) *pveBackups {
 	c.at, c.cached = time.Now(), b
 	return b
 }
-

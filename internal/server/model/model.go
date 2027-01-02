@@ -6,6 +6,7 @@ import (
 
 	"github.com/boonkerz/roster/internal/shared"
 	"github.com/boonkerz/roster/internal/shared/mitre"
+	"github.com/boonkerz/roster/internal/shared/pbs"
 )
 
 // Role legt die Berechtigungsstufe eines Benutzers fest.
@@ -937,6 +938,24 @@ type ProxmoxMonitorRules struct {
 	ExcludeVMIDs   string  `json:"exclude_vmids,omitempty"`
 	IncludeStopped bool    `json:"include_stopped"`
 	RequireJob     bool    `json:"require_job"`
+}
+
+// PBSServer ist ein Proxmox Backup Server, den der Server selbst überwacht (Nur-Lese-
+// Token). TokenSecret wird nie an Clients zurückgegeben.
+type PBSServer struct {
+	ID          string      `json:"id"`
+	Name        string      `json:"name"`
+	BaseURL     string      `json:"base_url"`
+	TokenID     string      `json:"token_id"`
+	TokenSecret string      `json:"token_secret,omitempty"`
+	VerifyTLS   bool        `json:"verify_tls"`
+	Rules       pbs.Rules   `json:"rules"`
+	Status      string      `json:"status,omitempty"` // passing | failing | unknown | ""
+	Output      string      `json:"output,omitempty"`
+	Error       string      `json:"error,omitempty"` // letzter Abruffehler
+	CheckedAt   *time.Time  `json:"checked_at,omitempty"`
+	Version     string      `json:"version,omitempty"`
+	Data        *pbs.Status `json:"data,omitempty"`
 }
 
 // PolicyTask ist ein geplanter Skript-Task innerhalb einer Policy.

@@ -41,6 +41,7 @@ func (s *Server) RunProxmoxMonitorLoop(ctx context.Context) {
 	defer t.Stop()
 	for {
 		s.pollProxmoxHosts(ctx)
+		s.pollPBSServers(ctx)
 		select {
 		case <-ctx.Done():
 			return

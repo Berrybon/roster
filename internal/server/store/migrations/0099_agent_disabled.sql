@@ -14,8 +14,27 @@ ALTER TABLE proxmox_hosts ADD COLUMN monitor_error TEXT NOT NULL DEFAULT '';
 ALTER TABLE proxmox_hosts ADD COLUMN monitor_at TIMESTAMP;
 ALTER TABLE proxmox_hosts ADD COLUMN pve_version TEXT NOT NULL DEFAULT '';
 ALTER TABLE proxmox_hosts ADD COLUMN guests TEXT NOT NULL DEFAULT '';
+-- Proxmox Backup Server, die der Server selbst überwacht (Nur-Lese-Token): Datastores,
+-- Garbage Collection, Verify-/Sync-/Prune-Jobs. rules/data sind JSON.
+CREATE TABLE pbs_servers (
+    id           TEXT PRIMARY KEY,
+    name         TEXT NOT NULL DEFAULT '',
+    base_url     TEXT NOT NULL,
+    token_id     TEXT NOT NULL,
+    token_secret TEXT NOT NULL DEFAULT '',
+    verify_tls   BOOLEAN NOT NULL DEFAULT FALSE,
+    rules        TEXT NOT NULL DEFAULT '',
+    status       TEXT NOT NULL DEFAULT '',
+    output       TEXT NOT NULL DEFAULT '',
+    error        TEXT NOT NULL DEFAULT '',
+    checked_at   TIMESTAMP,
+    version      TEXT NOT NULL DEFAULT '',
+    data         TEXT NOT NULL DEFAULT '',
+    created_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 
 -- +goose Down
+DROP TABLE pbs_servers;
 ALTER TABLE proxmox_hosts DROP COLUMN guests;
 ALTER TABLE proxmox_hosts DROP COLUMN pve_version;
 ALTER TABLE proxmox_hosts DROP COLUMN monitor_at;

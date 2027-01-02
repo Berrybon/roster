@@ -24,9 +24,6 @@ const pveStorageResources = `[
  {"content":"backup","id":"storage/pve2/nfs-off","node":"pve2","shared":1,"status":"unknown","storage":"nfs-off","type":"storage"}
 ]`
 
-
-
-
 // Auszug aus einem echten vzdump-Jobprotokoll (gekürzt).
 var vzdumpLog = []string{
 	"INFO: starting new backup job: vzdump 100 101 102 --mode snapshot --storage pbs --compress zstd",
@@ -38,11 +35,6 @@ var vzdumpLog = []string{
 	"INFO: Starting Backup of VM 102 (qemu)",
 	"INFO: Backup job finished with errors",
 }
-
-
-
-
-
 
 func TestParseGuests(t *testing.T) {
 	var res []Resource
