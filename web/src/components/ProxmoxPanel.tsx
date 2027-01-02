@@ -43,7 +43,7 @@ function uptimeText(sec?: number): string {
 // Container samt Backup-Status. Mit Bedienrecht lassen sich Gäste starten,
 // herunterfahren, hart stoppen und neu starten – der Agent führt das per pvesh aus,
 // der neue Zustand kommt mit dem folgenden Checkin.
-export function ProxmoxPanel({ device, canOperate }: { device: Device; canOperate?: boolean }) {
+export function ProxmoxPanel({ device, canOperate, hideHint }: { device: Device; canOperate?: boolean; hideHint?: boolean }) {
   const { t } = useI18n();
   const qc = useQueryClient();
   const guests = device.proxmox_guests ?? [];
@@ -189,9 +189,11 @@ export function ProxmoxPanel({ device, canOperate }: { device: Device; canOperat
         </div>
       )}
       {message && <p className={message.bad ? "error small" : "muted small"} style={{ marginTop: 6 }}>{message.text}</p>}
-      <p className="muted small" style={{ marginTop: 6 }}>
-        {t("Backups gelten hier ab {h} Stunden als veraltet. Für Alarme den Check „Proxmox-Backups“ in einer Richtlinie zuweisen.", { h: STALE_HOURS })}
-      </p>
+      {!hideHint && (
+        <p className="muted small" style={{ marginTop: 6 }}>
+          {t("Backups gelten hier ab {h} Stunden als veraltet. Für Alarme den Check „Proxmox-Backups“ in einer Richtlinie zuweisen.", { h: STALE_HOURS })}
+        </p>
+      )}
     </section>
   );
 }

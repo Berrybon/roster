@@ -4,8 +4,26 @@ ALTER TABLE devices ADD COLUMN agent_disabled TEXT NOT NULL DEFAULT '';
 -- Änderungsmenge des letzten erfolgreichen Backups je Proxmox-Gast (PBS-inkrementell).
 ALTER TABLE proxmox_guests ADD COLUMN backup_changed_bytes BIGINT NOT NULL DEFAULT 0;
 ALTER TABLE proxmox_guests ADD COLUMN backup_changed_pct REAL;
+-- Überwachung eines Proxmox-Hosts ganz ohne Agent über die API-Integration (Nur-Lese-Token):
+-- Regeln (JSON wie der Check proxmox_backup), letzter Stand und die abgefragten Gäste (JSON).
+ALTER TABLE proxmox_hosts ADD COLUMN monitor BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE proxmox_hosts ADD COLUMN monitor_rules TEXT NOT NULL DEFAULT '';
+ALTER TABLE proxmox_hosts ADD COLUMN monitor_status TEXT NOT NULL DEFAULT '';
+ALTER TABLE proxmox_hosts ADD COLUMN monitor_output TEXT NOT NULL DEFAULT '';
+ALTER TABLE proxmox_hosts ADD COLUMN monitor_error TEXT NOT NULL DEFAULT '';
+ALTER TABLE proxmox_hosts ADD COLUMN monitor_at TIMESTAMP;
+ALTER TABLE proxmox_hosts ADD COLUMN pve_version TEXT NOT NULL DEFAULT '';
+ALTER TABLE proxmox_hosts ADD COLUMN guests TEXT NOT NULL DEFAULT '';
 
 -- +goose Down
+ALTER TABLE proxmox_hosts DROP COLUMN guests;
+ALTER TABLE proxmox_hosts DROP COLUMN pve_version;
+ALTER TABLE proxmox_hosts DROP COLUMN monitor_at;
+ALTER TABLE proxmox_hosts DROP COLUMN monitor_error;
+ALTER TABLE proxmox_hosts DROP COLUMN monitor_output;
+ALTER TABLE proxmox_hosts DROP COLUMN monitor_status;
+ALTER TABLE proxmox_hosts DROP COLUMN monitor_rules;
+ALTER TABLE proxmox_hosts DROP COLUMN monitor;
 ALTER TABLE proxmox_guests DROP COLUMN backup_changed_pct;
 ALTER TABLE proxmox_guests DROP COLUMN backup_changed_bytes;
 ALTER TABLE devices DROP COLUMN agent_disabled;

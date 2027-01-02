@@ -9,6 +9,8 @@ import { BlockDurationSelect } from "../components/IncidentActions";
 import { useAuth } from "../auth";
 import { ExternalAuthSettings } from "../components/ExternalAuthSettings";
 import { SelfBackupSettings } from "../components/SelfBackupSettings";
+import { ProxmoxPanel } from "../components/ProxmoxPanel";
+import { relTime } from "../components/StatusBadge";
 import type { AlertChannel, AlertProvider, AlertsResponse, AuditEntry, ChannelScope, ClientTree, CustomField, CustomFieldType, CustomRole, DeployPackage, Device, EnrollmentToken, GeneralSettings, MaintenanceWindow, ProxmoxGuest, ProxmoxHost, ReportSchedule, User, SecuritySettings, IncidentKindInfo, ThreatStatus } from "../types";
 import { ask, notify } from "../dialogs";
 import { EnrollWatcher } from "../components/EnrollWatcher";
@@ -496,16 +498,17 @@ function Proxmox() {
   return (
     <section className="card">
       <h2>Proxmox</h2>
-      <p className="muted small">{t("Proxmox-VE-Hosts für Reboot-Aktionen und Check-Remediation. API-Token unter Datacenter → Permissions → API Tokens anlegen.")}</p>
+      <p className="muted small">{t("Proxmox-VE-Hosts über die API: Reboot-Aktionen, Check-Remediation und auf Wunsch Backup-Überwachung ganz ohne Agent. API-Token unter Datacenter → Permissions → API Tokens anlegen (für die Überwachung genügt die Rolle PVEAuditor).")}</p>
       {(hosts ?? []).map((h) => (
         <div key={h.id}>
           <div className="list-row">
             <span className="link-strong">{h.name || h.base_url}</span>
             <span className="muted small">{h.base_url} · {h.token_id} · {h.verify_tls ? t("TLS geprüft") : t("TLS ungeprüft")}</span>
+            {h.monitor && <MonitorBadge h={h} />}
             <button className="btn ghost sm" onClick={() => setOpenHost(openHost === h.id ? null : h.id)}>{t("Gäste")}</button>
             <button className="btn danger sm" onClick={async () => await ask(t("Host löschen?")) && del.mutate(h.id)}>×</button>
           </div>
-          {openHost === h.id && <ProxmoxGuests hostId={h.id} />}
+          {openHost === h.id && (h.monitor ? <ProxmoxMonitor h={h} /> : <><ProxmoxMonitor h={h} /><ProxmoxGuests hostId={h.id} /></>)}
         </div>
       ))}
       <form className="inline-form" style={{ marginTop: 10 }} onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
@@ -520,6 +523,70 @@ function Proxmox() {
       </form>
       {err && <p className="error small">{err}</p>}
     </section>
+  );
+}
+
+// MonitorBadge zeigt den Stand der Überwachung ohne Agent in der Host-Zeile.
+function MonitorBadge({ h }: { h: ProxmoxHost }) {
+  const { t } = useI18n();
+  const cls = h.monitor_status === "passing" ? "badge-online" : h.monitor_status === "failing" ? "badge-offline" : "badge-unknown";
+  const label = h.monitor_status === "passing" ? t("Backups OK") : h.monitor_status === "failing" ? t("Backup-Problem")
+    : h.monitor_error ? t("nicht erreichbar") : t("wird abgefragt");
+  return <span className={`badge ${cls}`} title={h.monitor_error || h.monitor_output || ""}>{label}</span>;
+}
+
+// ProxmoxMonitor schaltet die Überwachung ohne Agent: der Server fragt Gäste und
+// Backup-Stand alle 10 Minuten selbst über die API ab (Nur-Lese-Token genügt) und
+// meldet Probleme an die globalen Benachrichtigungskanäle.
+function ProxmoxMonitor({ h }: { h: ProxmoxHost }) {
+  const { t } = useI18n();
+  const qc = useQueryClient();
+  const r = h.monitor_rules ?? { max_age_hours: 26, include_stopped: true, require_job: true };
+  const [on, setOn] = useState(!!h.monitor);
+  const [age, setAge] = useState(String(r.max_age_hours || 26));
+  const [change, setChange] = useState(r.max_change_pct ? String(r.max_change_pct) : "");
+  const [exclude, setExclude] = useState(r.exclude_vmids ?? "");
+  const [stopped, setStopped] = useState(r.include_stopped);
+  const [job, setJob] = useState(r.require_job);
+  const [err, setErr] = useState("");
+  const save = useMutation({
+    mutationFn: () => api.put<ProxmoxHost>(`/proxmox/hosts/${h.id}/monitor`, {
+      monitor: on,
+      rules: { max_age_hours: Number(age) || 26, max_change_pct: Number(change) || 0, exclude_vmids: exclude.trim(), include_stopped: stopped, require_job: job },
+    }),
+    onSuccess: () => { setErr(""); qc.invalidateQueries({ queryKey: ["proxmox-hosts"] }); },
+    onError: (e) => setErr(e instanceof ApiError ? e.message : String(e)),
+  });
+  // ProxmoxPanel erwartet ein Gerät – hier nur lesend mit den abgefragten Gästen.
+  const pseudo = { id: "", hostname: h.name, proxmox_version: h.pve_version, proxmox_guests: h.guests ?? [] } as unknown as Device;
+  return (
+    <div style={{ paddingLeft: 12, marginBottom: 12 }}>
+      <form className="inline-form" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+        <label className="check-inline" title={t("Der Server fragt Gäste und Backup-Stand alle 10 Minuten selbst ab – kein Agent auf dem Host nötig. Ein Token mit der Rolle PVEAuditor genügt. Probleme gehen an die Benachrichtigungskanäle ohne Zuordnung.")}>
+          <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} /> {t("Backups ohne Agent überwachen")}
+        </label>
+        {on && <>
+          <label className="num">{t("max. Alter (h)")}<input type="number" min={1} value={age} onChange={(e) => setAge(e.target.value)} /></label>
+          <label className="num">{t("max. Änderung (%)")}<input type="number" min={1} max={100} placeholder="—" value={change} onChange={(e) => setChange(e.target.value)} /></label>
+          <input placeholder={t("VMIDs ausnehmen")} value={exclude} onChange={(e) => setExclude(e.target.value)} style={{ minWidth: 130 }} />
+          <label className="chip"><input type="checkbox" checked={stopped} onChange={(e) => setStopped(e.target.checked)} /> {t("gestoppte mitprüfen")}</label>
+          <label className="chip"><input type="checkbox" checked={job} onChange={(e) => setJob(e.target.checked)} /> {t("Backup-Job verlangen")}</label>
+        </>}
+        <button className="btn primary sm" type="submit" disabled={save.isPending}>{save.isPending ? t("fragt ab …") : t("Speichern")}</button>
+      </form>
+      {err && <p className="error small">{err}</p>}
+      {h.monitor && (
+        <>
+          <p className="muted small">
+            {h.monitor_at ? t("Zuletzt abgefragt {when}", { when: relTime(h.monitor_at) }) : t("Noch nicht abgefragt")}
+            {h.pve_version ? ` · PVE ${h.pve_version}` : ""}
+          </p>
+          {h.monitor_error && <p className="error small">{h.monitor_error}</p>}
+          {h.monitor_output && <p className={`small ${h.monitor_status === "failing" ? "error" : "muted"}`}>{h.monitor_output}</p>}
+          {(h.guests?.length ?? 0) > 0 && <ProxmoxPanel device={pseudo} canOperate={false} hideHint />}
+        </>
+      )}
+    </div>
   );
 }
 

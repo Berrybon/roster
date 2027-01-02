@@ -918,6 +918,25 @@ type ProxmoxHost struct {
 	TokenID     string `json:"token_id"`
 	TokenSecret string `json:"token_secret,omitempty"`
 	VerifyTLS   bool   `json:"verify_tls"`
+
+	// Überwachung ohne Agent: der Server fragt Gäste und Backup-Stand selbst ab.
+	Monitor       bool                  `json:"monitor"`
+	MonitorRules  ProxmoxMonitorRules   `json:"monitor_rules"`
+	MonitorStatus string                `json:"monitor_status,omitempty"` // passing | failing | unknown | ""
+	MonitorOutput string                `json:"monitor_output,omitempty"`
+	MonitorError  string                `json:"monitor_error,omitempty"` // letzter Abruffehler
+	MonitorAt     *time.Time            `json:"monitor_at,omitempty"`
+	PVEVersion    string                `json:"pve_version,omitempty"`
+	Guests        []shared.ProxmoxGuest `json:"guests,omitempty"`
+}
+
+// ProxmoxMonitorRules sind die Regeln der Überwachung ohne Agent (wie Check proxmox_backup).
+type ProxmoxMonitorRules struct {
+	MaxAgeHours    float64 `json:"max_age_hours"`
+	MaxChangePct   float64 `json:"max_change_pct,omitempty"`
+	ExcludeVMIDs   string  `json:"exclude_vmids,omitempty"`
+	IncludeStopped bool    `json:"include_stopped"`
+	RequireJob     bool    `json:"require_job"`
 }
 
 // PolicyTask ist ein geplanter Skript-Task innerhalb einer Policy.

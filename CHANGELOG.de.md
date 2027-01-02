@@ -7,6 +7,7 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 ## [Unreleased]
 
 ### Hinzugefügt
+- Proxmox: Backup-Überwachung ganz ohne Agent – der Server fragt Hosts aus Einstellungen → Proxmox alle 10 Minuten selbst über die API ab (Nur-Lese-Token, Rolle PVEAuditor), zeigt Gäste und Backup-Stand dort an und meldet Wechsel an die Kanäle ohne Zuordnung.
 - Proxmox: Nur-Lese-Betrieb ohne root – der Agent fragt die lokale Proxmox-API mit einem Token (Rolle PVEAuditor) ab statt über `pvesh` (`proxmox_api` in der `agent.yaml`). Starten/Stoppen und Backups anstoßen sind in diesem Modus gesperrt.
 - Proxmox: Änderungsmenge je Backup (PBS-inkrementell, aus dem Task-Log, „reused“ statt „dirty“) in der Gästeliste; der Backup-Check kann ab einer Schwelle rot werden (`max. Änderung (%)`), z. B. als Ransomware-Hinweis.
 - Signierte Agent-Updates: Offizielle Builds signieren jedes Agent-Binary (Ed25519, über Plattform, Version und Prüfsumme). Signierte Agents übernehmen nur passend signierte, neuere Versionen – ein kompromittierter Server kann keinen fremden Agenten mehr unterschieben. Schlüssel lokal festlegbar in der `agent.yaml` (`update_public_key`); `make agent-signing-key` für Selbstbauer.

@@ -273,6 +273,23 @@ export interface ProxmoxHost {
   base_url: string;
   token_id: string;
   verify_tls: boolean;
+  // Überwachung ohne Agent (Server fragt die API selbst ab)
+  monitor?: boolean;
+  monitor_rules?: ProxmoxMonitorRules;
+  monitor_status?: "passing" | "failing" | "unknown" | "";
+  monitor_output?: string;
+  monitor_error?: string;
+  monitor_at?: string;
+  pve_version?: string;
+  guests?: ProxmoxGuest[];
+}
+
+export interface ProxmoxMonitorRules {
+  max_age_hours: number;
+  max_change_pct?: number;
+  exclude_vmids?: string;
+  include_stopped: boolean;
+  require_job: boolean;
 }
 
 // ProxmoxStorage ist ein backup-fähiger Speicher des PVE-Clusters – die Zielauswahl

@@ -59,6 +59,20 @@ und Backups anstoßen** sind in diesem Modus gesperrt (`guest_power`), der Token
 ohnehin nicht. Zusammen mit den [lokalen Sperren](../security.md#lokale-sperren-am-agenten)
 ist so ein reiner Überwachungsbetrieb möglich.
 
+## Überwachung ganz ohne Agent
+
+Soll auf dem Host gar nichts laufen, fragt der **Roster-Server selbst** die Proxmox-API ab: unter
+*Einstellungen → Geräte-Verwaltung → Proxmox* den Host mit einem Token anlegen (Rolle
+**PVEAuditor** genügt), bei **Gäste** die Option **Backups ohne Agent überwachen** einschalten
+und die Regeln wählen (max. Alter, max. Änderung, VMIDs ausnehmen, gestoppte mitprüfen,
+Backup-Job verlangen).
+
+Der Server fragt alle **10 Minuten** ab und wertet wie der Backup-Check aus. Die Gäste samt
+Backup-Stand erscheinen direkt in den Einstellungen. Wechselt der Stand auf rot, auf wieder grün
+oder ist der Host nicht erreichbar, geht eine Meldung an die **Benachrichtigungskanäle ohne
+Zuordnung**. Inventar, Update-Suche und Checks des Hosts selbst gibt es in diesem Modus nicht,
+dafür braucht es den Agent.
+
 ## Gäste steuern
 
 Mit dem Recht *Geräte bedienen* hat jeder Gast:

@@ -58,6 +58,19 @@ backups** are disabled in this mode (`guest_power`); the token would not be allo
 Together with the [local restrictions](../security.md#local-restrictions-on-the-agent) this gives
 a monitoring-only setup.
 
+## Monitoring without any agent
+
+If nothing should run on the host at all, the **Roster server itself** queries the Proxmox API:
+add the host with a token under *Settings → Device management → Proxmox* (the **PVEAuditor**
+role is enough), open **Guests**, enable **Monitor backups without an agent** and choose the rules
+(max. age, max. change, excluded VMIDs, include stopped guests, require a backup job).
+
+The server queries every **10 minutes** and evaluates like the backup check. Guests and their
+backup status appear right in the settings. When the status turns red, back to green, or the
+host is unreachable, a notification goes to the **notification channels without an
+assignment**. Inventory, update scanning and checks of the host itself are not available in this
+mode; they need the agent.
+
 ## Controlling guests
 
 With the *Operate devices* permission, each guest has:

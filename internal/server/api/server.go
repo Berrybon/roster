@@ -498,6 +498,7 @@ func (s *Server) routes() http.Handler {
 						// Proxmox-URLs zeigen ins interne Netz und tragen ein API-Token – nur Admins.
 						r.With(s.requireAdmin).Post("/proxmox/hosts", s.handleCreateProxmoxHost)
 						r.With(s.requireAdmin).Delete("/proxmox/hosts/{id}", s.handleDeleteProxmoxHost)
+						r.With(s.requireAdmin).Put("/proxmox/hosts/{id}/monitor", s.handleSetProxmoxMonitor)
 						r.Post("/proxmox/hosts/{id}/reboot", s.handleRebootProxmoxGuest)
 						r.Put("/remote-consent", s.handleSetRemoteConsent)
 						r.Post("/software-packages", s.handleCreatePackage)
