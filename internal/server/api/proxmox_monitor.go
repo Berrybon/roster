@@ -25,7 +25,7 @@ func collectorFor(h *model.ProxmoxHost) *pve.Collector {
 	if c, ok := pveCollectors.Load(key); ok {
 		return c.(*pve.Collector)
 	}
-	c := &pve.Collector{Get: pve.HTTPGetter(pve.API{BaseURL: h.BaseURL, TokenID: h.TokenID, TokenSecret: h.TokenSecret, VerifyTLS: h.VerifyTLS})}
+	c := &pve.Collector{Get: pve.HTTPGetter(pve.API{BaseURL: h.BaseURL, TokenID: h.TokenID, TokenSecret: h.TokenSecret, VerifyTLS: h.VerifyTLS}), TrustTasks: true}
 	pveCollectors.Store(key, c)
 	return c
 }

@@ -53,7 +53,7 @@ proxmox_api:
   verify_tls: false                  # PVE is usually self-signed
 ```
 
-Guests, backup status, backup check and change size work as above. **Start/stop and triggering
+Guests, backup status, backup check and change size work as above. One difference: PVE only lists backup archives with write permissions (`Datastore.AllocateSpace` + `VM.Backup`). With the read-only token, the last successful vzdump run therefore counts as the backup, including the target storage from its log; archive count and size are not available then. **Start/stop and triggering
 backups** are disabled in this mode (`guest_power`); the token would not be allowed to anyway.
 Together with the [local restrictions](../security.md#local-restrictions-on-the-agent) this gives
 a monitoring-only setup.

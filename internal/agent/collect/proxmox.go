@@ -38,7 +38,7 @@ var proxmoxAPIMode bool
 // UseProxmoxAPI schaltet das Proxmox-Inventar auf die HTTP-API mit Token um.
 func UseProxmoxAPI(a pve.API) {
 	proxmoxAPIMode = true
-	pveCollector = &pve.Collector{Get: pve.HTTPGetter(a), Replication: zfsReplications}
+	pveCollector = &pve.Collector{Get: pve.HTTPGetter(a), Replication: zfsReplications, TrustTasks: true}
 }
 
 // ProxmoxAvailable meldet, ob dies ein Proxmox-VE-Host ist (pvesh im PATH bzw. API-Zugang

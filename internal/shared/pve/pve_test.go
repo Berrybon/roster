@@ -259,3 +259,21 @@ func TestParseVzdumpChange(t *testing.T) {
 		t.Error("parseSize")
 	}
 }
+
+// Echter Auszug (PVE 9.3, Container nach PBS 4.2): beide Zeilen stehen im Log.
+func TestParseVzdumpChangeRealCT(t *testing.T) {
+	log := []string{
+		"INFO: starting new backup job: vzdump 100 --mode snapshot --storage pbs-test",
+		"INFO: Starting Backup of VM 100 (lxc)",
+		"INFO: root.pxar: had to backup 307.493 MiB of 824.067 MiB (compressed 302.974 MiB) in 5.57 s (average 55.196 MiB/s)",
+		"INFO: root.pxar: backup was done incrementally, reused 516.574 MiB (62.7%)",
+		"INFO: Finished Backup of VM 100 (00:00:07)",
+	}
+	r := ParseVzdumpLog(log, "OK")[100]
+	if r.Storage != "pbs-test" {
+		t.Fatalf("Speicher aus dem Aufruf: %q", r.Storage)
+	}
+	if r.ChangedPct < 37 || r.ChangedPct > 37.5 || r.ChangedBytes < 300<<20 || r.ChangedBytes > 315<<20 {
+		t.Fatalf("CT 100: %+v", r)
+	}
+}

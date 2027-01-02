@@ -30,6 +30,10 @@ type Collector struct {
 	Get Getter
 	// Replication liefert optional ZFS-Replikationen je VMID (nur lokal auf dem Host möglich).
 	Replication func(ctx context.Context) map[int]Replication
+	// TrustTasks: Backup-Archive sind nicht auflistbar (Nur-Lese-Token: PVE zeigt Backups
+	// erst mit Datastore.AllocateSpace + VM.Backup). Dann gilt der letzte erfolgreiche
+	// vzdump-Lauf als Backup, samt dem Speicher aus seinem Protokoll.
+	TrustTasks bool
 
 	mu     sync.Mutex
 	at     time.Time
@@ -48,7 +52,12 @@ func (c *Collector) Inventory(ctx context.Context) (*shared.ProxmoxInfo, error) 
 	b := c.backups(ctx)
 	for i := range guests {
 		g := &guests[i]
-		mergeBackupState(g, b.state[g.VMID], b.blind)
+		mergeBackupState(g, b.state[g.VMID], b.blind || c.TrustTasks)
+		if c.TrustTasks && g.BackupStorage == "" && g.BackupAt != nil {
+			if st := b.state[g.VMID]; st != nil {
+				g.BackupStorage = st.taskStorage
+			}
+		}
 		if b.jobsKnown {
 			inJob := !b.notInJob[g.VMID]
 			g.BackupJob = &inJob
@@ -118,6 +127,7 @@ type pveBackupState struct {
 	changedBytes uint64
 	changedPct   float64
 	changedKnown bool
+	taskStorage  string // Zielspeicher laut Protokoll des letzten Laufs
 }
 
 // pveBackups ist der zwischengespeicherte Backup-Stand des Clusters.
@@ -239,6 +249,8 @@ var (
 	reVzdumpReused = regexp.MustCompile(`backup was done incrementally, reused ([\d.]+ ?[KMGTP]?i?B) \((\d+(?:\.\d+)?)%\)`)
 	// Container nach PBS: "had to backup 157.18 MiB of 1.65 GiB (compressed …)".
 	reVzdumpHadTo = regexp.MustCompile(`had to backup ([\d.]+ ?[KMGTP]?i?B) of ([\d.]+ ?[KMGTP]?i?B)`)
+	// Erste Zeile: "starting new backup job: vzdump 100 --mode snapshot --storage pbs".
+	reVzdumpStorage = regexp.MustCompile(`starting new backup job: vzdump .*--storage[ =](\S+)`)
 )
 
 // VzdumpResult ist das Ergebnis eines Gasts innerhalb eines vzdump-Laufs.
@@ -249,6 +261,7 @@ type VzdumpResult struct {
 	// ChangedPct < 0 = unbekannt.
 	ChangedBytes uint64
 	ChangedPct   float64
+	Storage      string // Zielspeicher laut Aufruf ("--storage …"), leer = unbekannt
 }
 
 // ParseVzdumpLog wertet das Protokoll eines vzdump-Laufs aus: je VMID erfolgreich
@@ -264,7 +277,12 @@ func ParseVzdumpLog(lines []string, taskStatus string) map[int]VzdumpResult {
 	}
 	changes := map[int]change{}
 	cur := 0 // Gast, dessen Abschnitt gerade läuft
+	storage := ""
 	for _, l := range lines {
+		if m := reVzdumpStorage.FindStringSubmatch(l); m != nil {
+			storage = m[1]
+			continue
+		}
 		if m := reVzdumpFailed.FindStringSubmatch(l); m != nil {
 			id, _ := strconv.Atoi(m[1])
 			out[id] = VzdumpResult{OK: false, Msg: strings.TrimSpace(m[2]), ChangedPct: -1}
@@ -308,6 +326,10 @@ func ParseVzdumpLog(lines []string, taskStatus string) map[int]VzdumpResult {
 			changes[cur] = c
 		}
 	}
+	for id, r := range out {
+		r.Storage = storage
+		out[id] = r
+	}
 	for id := range started {
 		if _, done := out[id]; !done && taskStatus != "OK" {
 			msg := "Lauf abgebrochen"
@@ -349,6 +371,7 @@ func applyTaskResult(state map[int]*pveBackupState, vmid int, at time.Time, r Vz
 	st.taskOK, st.taskAt, st.taskMsg = &ok, at, r.Msg
 	st.changedKnown = r.OK && r.ChangedPct >= 0
 	st.changedBytes, st.changedPct = r.ChangedBytes, r.ChangedPct
+	st.taskStorage = r.Storage
 }
 
 // mergeBackupState überträgt den Backup-Stand auf einen Gast.
@@ -486,7 +509,7 @@ func (c *Collector) backups(ctx context.Context) *pveBackups {
 					r.Msg = t.Status
 				}
 				if lr, ok := results[vmid]; ok {
-					r.ChangedBytes, r.ChangedPct = lr.ChangedBytes, lr.ChangedPct
+					r.ChangedBytes, r.ChangedPct, r.Storage = lr.ChangedBytes, lr.ChangedPct, lr.Storage
 				}
 				applyTaskResult(state, vmid, at, r)
 				continue

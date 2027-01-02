@@ -54,7 +54,7 @@ proxmox_api:
   verify_tls: false                  # PVE ist meist selbstsigniert
 ```
 
-Gäste, Backup-Stand, Backup-Check und Änderungsmenge funktionieren wie oben. **Starten/Stoppen
+Gäste, Backup-Stand, Backup-Check und Änderungsmenge funktionieren wie oben. Einen Unterschied gibt es: PVE zeigt Backup-Archive erst mit Schreibrechten (`Datastore.AllocateSpace` + `VM.Backup`). Mit dem Nur-Lese-Token gilt deshalb der letzte erfolgreiche vzdump-Lauf als Backup, samt Zielspeicher aus seinem Protokoll; Anzahl und Größe der Archive fehlen dann. **Starten/Stoppen
 und Backups anstoßen** sind in diesem Modus gesperrt (`guest_power`), der Token dürfte es
 ohnehin nicht. Zusammen mit den [lokalen Sperren](../security.md#lokale-sperren-am-agenten)
 ist so ein reiner Überwachungsbetrieb möglich.
