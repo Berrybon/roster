@@ -33,7 +33,17 @@ CREATE TABLE pbs_servers (
     created_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Starts je Gerät, abgeleitet aus der gemeldeten Laufzeit (boot_at = Meldung − Uptime).
+-- last_seen_before ist die letzte Meldung vor dem Start (≈ Herunterfahren bzw. Ausfall).
+CREATE TABLE device_boots (
+    device_id        TEXT NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+    boot_at          TIMESTAMP NOT NULL,
+    last_seen_before TIMESTAMP,
+    PRIMARY KEY (device_id, boot_at)
+);
+
 -- +goose Down
+DROP TABLE device_boots;
 DROP TABLE pbs_servers;
 ALTER TABLE proxmox_hosts DROP COLUMN guests;
 ALTER TABLE proxmox_hosts DROP COLUMN pve_version;

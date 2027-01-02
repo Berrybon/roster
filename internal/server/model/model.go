@@ -940,6 +940,13 @@ type ProxmoxMonitorRules struct {
 	RequireJob     bool    `json:"require_job"`
 }
 
+// DeviceBoot ist ein Start eines Geräts. LastSeenBefore ist die letzte Meldung davor
+// (≈ Herunterfahren); liegt sie kurz vor BootAt, war es ein Neustart.
+type DeviceBoot struct {
+	BootAt         time.Time  `json:"boot_at"`
+	LastSeenBefore *time.Time `json:"last_seen_before,omitempty"`
+}
+
 // PBSServer ist ein Proxmox Backup Server, den der Server selbst überwacht (Nur-Lese-
 // Token). TokenSecret wird nie an Clients zurückgegeben.
 type PBSServer struct {

@@ -7,6 +7,7 @@ All notable changes to Roster are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Devices: start history in the *History* tab – when a device started, whether it was a restart or it was off for longer (last report before, duration). Derived from the reported uptime, no agent update needed.
 - Vulnerabilities: split on the device into “Fixable – update available” and “No update available yet” (collapsed), so the actionable findings come first.
 - Proxmox Backup Server: monitoring without an agent (Settings → Proxmox Backup Server, read-only token) – datastore usage including “full around”, garbage collection, verify, sync and prune jobs, and failed verifications of individual snapshots, with thresholds and alerts to the unassigned channels.
 - Proxmox: backup monitoring without any agent – the server queries hosts from Settings → Proxmox itself via the API (read-only token, role PVEAuditor) every 10 minutes, shows guests and backup status there and notifies the unassigned channels on changes. Guests can also be started, stopped, shut down and rebooted there if the token is allowed to.

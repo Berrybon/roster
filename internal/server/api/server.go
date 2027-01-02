@@ -255,6 +255,7 @@ func (s *Server) routes() http.Handler {
 						r.Get("/devices/{id}/backup-runs", s.handleDeviceBackupRuns)
 						r.Get("/backup-runs/{id}", s.handleGetBackupRun)
 						r.Get("/devices/{id}/software-events", s.handleDeviceSoftwareEvents)
+						r.Get("/devices/{id}/boots", s.handleDeviceBoots)
 						r.Get("/devices/{id}/software-notes", s.handleDeviceSoftwareNotes)
 						r.Get("/software/notes", s.handleFleetSoftwareNotes)
 						r.Post("/devices/{id}/scan-dir", s.handleScanDir)

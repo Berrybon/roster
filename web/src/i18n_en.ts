@@ -2305,4 +2305,11 @@ export const EN: Record<string, string> = {
   "Behebbar – Update verfügbar": "Fixable – update available",
   "Keine – für alle Treffer gibt es noch kein Update.": "None – there is no update yet for any of the findings.",
   "Noch kein Update verfügbar": "No update available yet",
+  "Starts und Neustarts": "Starts and restarts",
+  "Aus der gemeldeten Laufzeit abgeleitet. „Letzte Meldung davor“ ist der letzte Check-in vor dem Start – ungefähr der Zeitpunkt des Herunterfahrens oder Ausfalls.": "Derived from the reported uptime. “Last report before” is the last check-in before the start – roughly when the device was shut down or failed.",
+  "Noch keine Starts erfasst.": "No starts recorded yet.",
+  "Letzte Meldung davor": "Last report before",
+  "Aus für": "Off for",
+  "erster erfasster Start": "first recorded start",
+  "Aus und wieder an": "Off and on again",
 };

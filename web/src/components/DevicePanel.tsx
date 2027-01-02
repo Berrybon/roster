@@ -3,7 +3,7 @@ import { FSMO_LABELS } from "../dcInfo";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
-import type { VersionInfo, Device, Group, ClientTree, Script, CheckEvent, CheckResult, TaskResult, SoftwareEvent, DeviceSoftwareAlerts, DeviceOfflineAlerts, PatchEvent, DeployPackage, SoftwareNote } from "../types";
+import type { DeviceBoot, VersionInfo, Device, Group, ClientTree, Script, CheckEvent, CheckResult, TaskResult, SoftwareEvent, DeviceSoftwareAlerts, DeviceOfflineAlerts, PatchEvent, DeployPackage, SoftwareNote } from "../types";
 import { PatchHistoryTable } from "./PatchHistoryTable";
 import { DeviceFim } from "./DeviceFim";
 import { DeviceAuth, DeviceIncidents } from "./DeviceAuth";
@@ -101,6 +101,12 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
     queryKey: ["device-patch-history", id],
     queryFn: () => api.get<PatchEvent[]>(`/devices/${id}/patch-history?days=90&limit=300`),
     enabled: tab === "updates",
+    refetchInterval: 60000,
+  });
+  const { data: boots } = useQuery({
+    queryKey: ["device-boots", id],
+    queryFn: () => api.get<DeviceBoot[]>(`/devices/${id}/boots`),
+    enabled: tab === "history",
     refetchInterval: 60000,
   });
   const { data: swEvents } = useQuery({
@@ -644,6 +650,35 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
           </section>
 
           <section className="card">
+            <h3 className="muted small">{t("Starts und Neustarts")}</h3>
+            <p className="muted small">{t("Aus der gemeldeten Laufzeit abgeleitet. „Letzte Meldung davor“ ist der letzte Check-in vor dem Start – ungefähr der Zeitpunkt des Herunterfahrens oder Ausfalls.")}</p>
+            {(boots ?? []).length === 0 ? (
+              <p className="muted">{t("Noch keine Starts erfasst.")}</p>
+            ) : (
+              <div className="scroll-list">
+                <table className="table">
+                  <thead><tr><th>{t("Gestartet")}</th><th>{t("Art")}</th><th>{t("Letzte Meldung davor")}</th><th>{t("Aus für")}</th></tr></thead>
+                  <tbody>
+                    {boots!.map((b) => {
+                      const off = b.last_seen_before ? new Date(b.boot_at).getTime() - new Date(b.last_seen_before).getTime() : null;
+                      // Bis 10 Minuten zwischen letzter Meldung und Start: Neustart.
+                      const kind = off == null ? t("erster erfasster Start") : off <= 10 * 60_000 ? t("Neustart") : t("Aus und wieder an");
+                      return (
+                        <tr key={b.boot_at}>
+                          <td title={relTime(b.boot_at)}>{new Date(b.boot_at).toLocaleString()}</td>
+                          <td><span className={`badge ${off != null && off > 10 * 60_000 ? "badge-warn" : "badge-unknown"}`}>{kind}</span></td>
+                          <td className="muted">{b.last_seen_before ? new Date(b.last_seen_before).toLocaleString() : "—"}</td>
+                          <td className="muted">{off != null && off > 10 * 60_000 ? durationText(off) : "—"}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          <section className="card">
             <h3 className="muted small">{t("Task-Läufe")}</h3>
             {(taskRuns ?? []).length === 0 ? (
               <p className="muted">{t("Noch keine Task-Läufe.")}</p>
@@ -1082,4 +1117,13 @@ function permLabel(t: (s: string) => string, k: string): string {
     reboot: t("Neustart"), active_response: t("Active Response"), agent_update: t("Agent-Update"),
   };
   return m[k] ?? k;
+}
+
+// durationText: Dauer grob lesbar (Minuten, Stunden, Tage).
+function durationText(ms: number): string {
+  const m = Math.round(ms / 60_000);
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  if (h < 48) return `${h} h ${m % 60} min`;
+  return `${Math.floor(h / 24)} d ${h % 24} h`;
 }

@@ -79,6 +79,11 @@ func (s *Server) handleCheckin(w http.ResponseWriter, r *http.Request) {
 		s.mapStoreErr(w, err)
 		return
 	}
+	if up := req.Inventory.UptimeSec; up > 0 && up < 20*365*86400 {
+		if err := s.store.RecordBoot(r.Context(), device.ID, before.Add(-time.Duration(up)*time.Second), device.LastSeen); err != nil {
+			s.log.Warn("start-verlauf", "err", err)
+		}
+	}
 	if err := s.store.ReplaceListenPorts(r.Context(), device.ID, req.Inventory.ListenPorts); err != nil {
 		s.log.Error("lauschende ports speichern", "err", err)
 	}

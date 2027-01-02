@@ -7,6 +7,7 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 ## [Unreleased]
 
 ### Hinzugefügt
+- Geräte: Start-Verlauf im Tab *Verlauf* – wann ein Gerät gestartet wurde, ob es ein Neustart war oder es länger aus war (letzte Meldung davor, Dauer). Abgeleitet aus der gemeldeten Laufzeit, kein Agent-Update nötig.
 - Schwachstellen: Am Gerät getrennt in „Behebbar – Update verfügbar“ und „Noch kein Update verfügbar“ (eingeklappt), damit die handlungsrelevanten Treffer oben stehen.
 - Proxmox Backup Server: Überwachung ohne Agent (Einstellungen → Proxmox Backup Server, Nur-Lese-Token) – Datastore-Füllstand samt „voll etwa“, Garbage Collection, Verify-, Sync- und Prune-Jobs sowie fehlgeschlagene Verifikationen einzelner Snapshots, mit Schwellen und Meldung an die Kanäle ohne Zuordnung.
 - Proxmox: Backup-Überwachung ganz ohne Agent – der Server fragt Hosts aus Einstellungen → Proxmox alle 10 Minuten selbst über die API ab (Nur-Lese-Token, Rolle PVEAuditor), zeigt Gäste und Backup-Stand dort an und meldet Wechsel an die Kanäle ohne Zuordnung. Gäste lassen sich dort auch starten, stoppen, herunterfahren und neu starten, wenn der Token es darf.

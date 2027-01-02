@@ -1330,3 +1330,9 @@ export interface DCInfo {
   read_only?: boolean;
   error?: string;
 }
+
+// DeviceBoot ist ein Start eines Geräts (aus der gemeldeten Laufzeit abgeleitet).
+export interface DeviceBoot {
+  boot_at: string;
+  last_seen_before?: string;
+}
