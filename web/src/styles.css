@@ -491,7 +491,9 @@ a.btn { text-align: center; text-decoration: none; font-size: 13.333px; display:
 .tree-row.sel .tree-label { color: var(--accent-hover); font-weight: 600; }
 .tree-row .tree-main, .tree-row.root { display: flex; align-items: center; gap: 8px; flex: 1; background: none; border: none; color: inherit; cursor: pointer; padding: 7px 8px; text-align: left; border-radius: 7px; min-width: 0; }
 .tree-row.root { width: 100%; font-weight: 500; }
-.tree-twisty { background: none; border: none; color: var(--muted); cursor: pointer; width: 18px; padding: 0; font-size: 11px; }
+.tree-twisty { background: none; border: none; color: var(--muted); cursor: pointer; width: 26px; height: 28px; padding: 0; font-size: 16px; line-height: 1; border-radius: 6px; flex-shrink: 0; }
+.tree-twisty:hover { background: var(--surface-2); color: var(--text); }
+.scope-name { font-weight: 500; font-size: 0.8em; word-break: break-word; }
 .tree-icon { color: var(--muted); font-size: 13px; }
 .tree-icon.dim, .tree-label.dim { opacity: 0.8; }
 .tree-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

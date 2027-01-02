@@ -45,3 +45,40 @@ func TestFilterDevFiles(t *testing.T) {
 		t.Fatal("containerEnv")
 	}
 }
+
+func TestPromiscuousSkipsBridgePorts(t *testing.T) {
+	root := t.TempDir()
+	mk := func(name, flags string, brport bool) {
+		d := filepath.Join(root, name)
+		_ = os.MkdirAll(d, 0o755)
+		_ = os.WriteFile(filepath.Join(d, "flags"), []byte(flags+"\n"), 0o644)
+		if brport {
+			_ = os.MkdirAll(filepath.Join(d, "brport"), 0o755)
+		}
+	}
+	mk("veth0b9f2bb", "0x1303", true) // Docker, Port an docker0/br-*
+	mk("fwpr113p0", "0x1303", true)   // Proxmox-Firewall-Bridge
+	mk("eth0", "0x1303", false)       // echte Schnittstelle im Promiscuous-Modus
+	mk("eth1", "0x1003", false)       // normal
+	f := promiscuousIn(root)
+	if len(f) != 1 || f[0].Item != "eth0" {
+		t.Fatalf("erwartet nur eth0: %+v", f)
+	}
+}
+
+func TestBenignTempDir(t *testing.T) {
+	for p, want := range map[string]bool{
+		"/tmp/oscap.0BIARk":        true,
+		"/tmp/oscap.0BIARk/debian": false, // nur die oberste Ebene zählt (SkipDir greift dort)
+		"/tmp/evil":                false,
+		"/var/tmp/oscap.x":         true,
+	} {
+		root := "/tmp"
+		if p[:8] == "/var/tmp" {
+			root = "/var/tmp"
+		}
+		if got := benignTempDir(p, root); got != want {
+			t.Errorf("%s: %v", p, got)
+		}
+	}
+}

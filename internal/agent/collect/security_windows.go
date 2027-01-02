@@ -8,23 +8,55 @@ import (
 	"strings"
 )
 
-// AVStatusJSON liest den Defender-Status via Get-MpComputerStatus.
+// AVStatusJSON liest alle im Windows-Sicherheitscenter eingetragenen Virenscanner
+// (root/SecurityCenter2, nur auf Client-Windows vorhanden) und den Defender-Status via
+// Get-MpComputerStatus. Ist ein Fremdprodukt aktiv, zählt dieses.
 func AVStatusJSON(ctx context.Context) string {
-	out, err := psOutput(ctx, `Get-MpComputerStatus | Select-Object @{N='p';E={'Windows Defender'}},@{N='en';E={$_.AntivirusEnabled}},@{N='rt';E={$_.RealTimeProtectionEnabled}},@{N='age';E={[int]$_.AntivirusSignatureAge}},@{N='ver';E={"$($_.AMProductVersion)"}} | ConvertTo-Json -Compress`)
+	out, err := psOutput(ctx, `$sc = @(); try { $sc = @(Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -ErrorAction Stop | ForEach-Object { [PSCustomObject]@{ n = "$($_.displayName)"; s = [int]$_.productState } }) } catch {}
+$mp = $null; try { $m = Get-MpComputerStatus -ErrorAction Stop; $mp = [PSCustomObject]@{ en = [bool]$m.AntivirusEnabled; rt = [bool]$m.RealTimeProtectionEnabled; age = [int]$m.AntivirusSignatureAge; ver = "$($m.AMProductVersion)" } } catch {}
+[PSCustomObject]@{ sc = $sc; mp = $mp } | ConvertTo-Json -Compress -Depth 4`)
 	if err != nil {
 		return jsonOrError(nil, err)
 	}
 	var r struct {
-		P   string `json:"p"`
-		En  bool   `json:"en"`
-		Rt  bool   `json:"rt"`
-		Age int    `json:"age"`
-		Ver string `json:"ver"`
+		SC json.RawMessage `json:"sc"`
+		MP *struct {
+			En  bool   `json:"en"`
+			Rt  bool   `json:"rt"`
+			Age int    `json:"age"`
+			Ver string `json:"ver"`
+		} `json:"mp"`
 	}
 	if json.Unmarshal(out, &r) != nil {
 		return jsonOrError(nil, errUnparsable)
 	}
-	return jsonOrError(AVStatus{Product: r.P, Enabled: r.En, RealTime: r.Rt, SignatureAge: r.Age, Version: r.Ver}, nil)
+	// PowerShell 3–5 macht aus einem Ein-Element-Array ein Objekt.
+	type scRow struct {
+		N string `json:"n"`
+		S int    `json:"s"`
+	}
+	var rows []scRow
+	if t := strings.TrimSpace(string(r.SC)); strings.HasPrefix(t, "[") {
+		_ = json.Unmarshal(r.SC, &rows)
+	} else if strings.HasPrefix(t, "{") {
+		var one scRow
+		if json.Unmarshal(r.SC, &one) == nil {
+			rows = []scRow{one}
+		}
+	}
+	var products []AVProduct
+	for _, row := range rows {
+		en, up := decodeAVState(row.S)
+		products = append(products, AVProduct{Name: row.N, Enabled: en, UpToDate: up})
+	}
+	var def *AVStatus
+	if r.MP != nil {
+		def = &AVStatus{Product: "Windows Defender", Enabled: r.MP.En, RealTime: r.MP.Rt, SignatureAge: r.MP.Age, Version: r.MP.Ver}
+	}
+	if def == nil && len(products) == 0 {
+		return jsonOrError(nil, errUnparsable)
+	}
+	return jsonOrError(pickAV(products, def), nil)
 }
 
 // BitLockerJSON liest je Volume Schutzstatus + Wiederherstellungsschlüssel.

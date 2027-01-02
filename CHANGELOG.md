@@ -15,6 +15,9 @@ All notable changes to Roster are documented here. The format follows
 - Agent: individual features can be disabled locally in `agent.yaml` under `permissions` (terminal, remote_desktop, files, scripts, software, services, guest_power, reboot, active_response, agent_update). Not set = allowed, `false` = disabled; the server cannot lift it. The device page shows “Features locally disabled”.
 
 ### Fixed
+- Rootkit check: interfaces that are bridge ports (Docker `veth*`, Proxmox `fwpr*`/`tap*`, libvirt `vnet*`) no longer count as suspicious in promiscuous mode – the kernel sets that itself. OpenSCAP working directories (`/tmp/oscap.*`) no longer count as executables in a temp directory.
+- Windows: antivirus detection also recognizes third-party products (ESET, Sophos, Bitdefender …) via Windows Security Center; if one is active it counts instead of Defender. All registered scanners are listed.
+- Devices: with an active search, clients and sites in the tree show the number of matches (like “All devices”); the selected client/site is shown in full in the heading; larger expand arrows.
 - Proxmox: the guest list of the agentless monitoring now evaluates by the configured rules (max. age, require backup job, stopped guests, excluded VMIDs) – before, it showed “1 without current backup” while the summary said “Backups OK”.
 
 ## [0.48.2] - 2027-01-01

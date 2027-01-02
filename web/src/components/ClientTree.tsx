@@ -134,7 +134,7 @@ export function ClientTree({ tree, total, selected, onSelect, isAdmin, tags = []
               </button>
               <button className="tree-main" onClick={() => onSelect({ kind: "client", id: c.id })}>
                 <span className="tree-icon">▥</span>
-                <span className="tree-label">{c.name}</span>
+                <span className="tree-label" title={c.name}>{c.name}</span>
                 <span className="tree-count">{c.device_count}</span>
               </button>
               {isAdmin && (
@@ -151,7 +151,7 @@ export function ClientTree({ tree, total, selected, onSelect, isAdmin, tags = []
                 <div key={s.id} className={`tree-row site ${isSel({ kind: "site", id: s.id }) ? "sel" : ""}`}>
                   <button className="tree-main" onClick={() => onSelect({ kind: "site", id: s.id })}>
                     <span className="tree-icon">▢</span>
-                    <span className="tree-label">{s.name}</span>
+                    <span className="tree-label" title={s.name}>{s.name}</span>
                     <span className="tree-count">{s.device_count}</span>
                   </button>
                   {isAdmin && (

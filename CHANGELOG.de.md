@@ -15,6 +15,9 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 - Agent: Einzelne Funktionen lassen sich lokal in der `agent.yaml` unter `permissions` sperren (terminal, remote_desktop, files, scripts, software, services, guest_power, reboot, active_response, agent_update). Nicht gesetzt = erlaubt, `false` = gesperrt; der Server kann das nicht aufheben. Am Gerät steht „Funktionen lokal gesperrt“.
 
 ### Behoben
+- Rootkit-Prüfung: Schnittstellen, die als Port an einer Bridge hängen (Docker `veth*`, Proxmox `fwpr*`/`tap*`, libvirt `vnet*`), gelten nicht mehr als verdächtig im Promiscuous-Modus – der Kernel schaltet sie selbst so. Die Arbeitsverzeichnisse von OpenSCAP (`/tmp/oscap.*`) zählen nicht mehr als ausführbare Dateien im Temp-Verzeichnis.
+- Windows: Der Virenschutz erkennt auch Fremdprodukte (ESET, Sophos, Bitdefender …) über das Windows-Sicherheitscenter; ist eins aktiv, zählt es statt Defender. Alle eingetragenen Scanner werden aufgelistet.
+- Geräte: Bei aktiver Suche zeigen Clients und Standorte im Baum die Trefferzahl (wie „Alle Geräte“); der gewählte Client/Standort steht in voller Länge in der Überschrift; größere Aufklapp-Pfeile.
 - Proxmox: Die Gästeliste der Überwachung ohne Agent wertet nach den eingestellten Regeln (max. Alter, Backup-Job verlangen, gestoppte, ausgenommene VMIDs) – vorher stand dort „1 ohne aktuelles Backup“, obwohl die Zusammenfassung „Backups OK“ meldete.
 
 ## [0.48.2] - 2027-01-01

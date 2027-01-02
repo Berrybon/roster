@@ -3,7 +3,10 @@ import { api } from "../api";
 import { useI18n } from "../i18n";
 import { pollCmd } from "../pollCmd";
 
-interface AV { product: string; enabled: boolean; realtime: boolean; signature_age_days: number; version?: string; info?: string; }
+interface AV {
+  product: string; enabled: boolean; realtime: boolean; signature_age_days: number; version?: string; info?: string;
+  up_to_date?: boolean; products?: { name: string; enabled: boolean; up_to_date: boolean }[];
+}
 interface BLVol { mount_point: string; protection: string; percent: number; recovery_key?: string; recovery_id?: string; }
 interface Disk { name: string; model?: string; health: string; detail?: string; }
 
@@ -61,8 +64,15 @@ export function SecurityPanel({ deviceId }: { deviceId: string }) {
           <tr><td>{t("Produkt")}</td><td>{av.product}</td></tr>
           <tr><td>{t("Aktiv")}</td><td>{av.enabled ? t("ja") : <span className="badge badge-offline">{t("nein")}</span>}</td></tr>
           <tr><td>{t("Echtzeitschutz")}</td><td>{av.realtime ? t("ja") : <span className="badge badge-warn">{t("nein")}</span>}</td></tr>
-          <tr><td>{t("Signatur-Alter")}</td><td>{t("{n} Tage", { n: av.signature_age_days })}{av.signature_age_days > 7 ? " ⚠" : ""}</td></tr>
+          {av.signature_age_days >= 0
+            ? <tr><td>{t("Signatur-Alter")}</td><td>{t("{n} Tage", { n: av.signature_age_days })}{av.signature_age_days > 7 ? " ⚠" : ""}</td></tr>
+            : av.up_to_date != null && <tr><td>{t("Signaturen")}</td><td>{av.up_to_date ? t("aktuell") : <span className="badge badge-warn">{t("veraltet")}</span>}</td></tr>}
           {av.version && <tr><td>{t("Version")}</td><td className="mono small">{av.version}</td></tr>}
+          {(av.products?.length ?? 0) > 1 && (
+            <tr><td>{t("Eingetragen")}</td><td className="small">
+              {av.products!.map((p) => <div key={p.name}>{p.name} <span className="muted">· {p.enabled ? t("aktiv") : t("aus")}{p.enabled && !p.up_to_date ? ` · ${t("veraltet")}` : ""}</span></div>)}
+            </td></tr>
+          )}
         </tbody></table>
       ))}
 
