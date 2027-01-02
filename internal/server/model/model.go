@@ -6,6 +6,7 @@ import (
 
 	"github.com/boonkerz/roster/internal/shared"
 	"github.com/boonkerz/roster/internal/shared/mitre"
+	"github.com/boonkerz/roster/internal/shared/pbs"
 )
 
 // Role legt die Berechtigungsstufe eines Benutzers fest.
@@ -129,6 +130,7 @@ type Device struct {
 	OSIDLike         string         `json:"os_id_like,omitempty"`
 	RebootPending    string         `json:"reboot_pending,omitempty"`     // "yes" | "no" | "" (unbekannt), vom Agent je Check-in
 	AgentUpdateError string         `json:"agent_update_error,omitempty"` // letzter Fehler beim Selbst-Update
+	AgentDisabled    []string       `json:"agent_disabled,omitempty"`     // lokal in der agent.yaml gesperrte Funktionen
 	DomainController *shared.DCInfo `json:"domain_controller,omitempty"`  // AD-DC-Rolle (nil = kein DC)
 	EnrollTokenID    string         `json:"-"`                            // nur beim Anlegen: verwendetes Enrollment-Token
 	OSVersionID      string         `json:"os_version_id,omitempty"`
@@ -190,6 +192,10 @@ type Device struct {
 	Disks         []Disk         `json:"disks,omitempty"`
 	PhysicalDisks []PhysicalDisk `json:"physical_disks,omitempty"`
 	GPUs          []string       `json:"gpus,omitempty"`
+	// Ab 0.49: Mainboard/Firmware/TPM/Speicherbänke, DNS-Server, Virenschutz.
+	Hardware   *shared.HardwareInfo  `json:"hardware,omitempty"`
+	DNSServers []string              `json:"dns_servers,omitempty"`
+	Antivirus  *shared.AntivirusInfo `json:"antivirus,omitempty"`
 
 	Containers []DockerContainer `json:"docker_containers,omitempty"`
 	Images     []DockerImage     `json:"docker_images,omitempty"`
@@ -261,6 +267,9 @@ type ProxmoxGuest struct {
 	BackupTaskAt     *time.Time `json:"backup_task_at,omitempty"`
 	BackupTaskMsg    string     `json:"backup_task_msg,omitempty"`
 	BackupJob        *bool      `json:"backup_job,omitempty"` // in einem Backup-Job? nil = unbekannt
+	// Änderungsmenge des letzten erfolgreichen Laufs (PBS-inkrementell), nil = unbekannt.
+	BackupChangedBytes int64    `json:"backup_changed_bytes,omitempty"`
+	BackupChangedPct   *float64 `json:"backup_changed_pct,omitempty"`
 
 	// ReplicatedAt: jüngster Snapshot einer ZFS-Pull-Replikation (z. B. bashclub/miyagi-backup
 	// via "zsync"-Property), die am Backup-Subsystem oben komplett vorbeiläuft.
@@ -348,13 +357,11 @@ type Disk struct {
 	FreeBytes   uint64  `json:"free_bytes"`
 	UsedPercent float64 `json:"used_percent"`
 	FSType      string  `json:"fs_type"`
+	Encryption  string  `json:"encryption,omitempty"`
 }
 
-// PhysicalDisk ist ein physisches Laufwerk (Modell + Größe).
-type PhysicalDisk struct {
-	Model     string `json:"model"`
-	SizeBytes uint64 `json:"size_bytes"`
-}
+// PhysicalDisk ist ein physisches Laufwerk (Modell, Größe, ab 0.49 Typ und SMART).
+type PhysicalDisk = shared.PhysicalDisk
 
 // UpdateItem ist ein verfügbarer Patch/Update (für den Patches-Tab).
 type UpdateItem struct {
@@ -495,6 +502,8 @@ type Interface struct {
 	IPv6 string `json:"ipv6"`
 	// Primary: Schnittstelle mit der Standardroute (Agent ab 0.45.0).
 	Primary bool `json:"primary,omitempty"`
+	// SpeedMbps: Link-Geschwindigkeit (Agent ab 0.49; 0 = unbekannt).
+	SpeedMbps int `json:"speed_mbps,omitempty"`
 }
 
 // ListenPort ist ein lauschender Socket des Geräts (Angriffsfläche). Public=true,
@@ -914,6 +923,50 @@ type ProxmoxHost struct {
 	TokenID     string `json:"token_id"`
 	TokenSecret string `json:"token_secret,omitempty"`
 	VerifyTLS   bool   `json:"verify_tls"`
+
+	// Überwachung ohne Agent: der Server fragt Gäste und Backup-Stand selbst ab.
+	Monitor       bool                  `json:"monitor"`
+	MonitorRules  ProxmoxMonitorRules   `json:"monitor_rules"`
+	MonitorStatus string                `json:"monitor_status,omitempty"` // passing | failing | unknown | ""
+	MonitorOutput string                `json:"monitor_output,omitempty"`
+	MonitorError  string                `json:"monitor_error,omitempty"` // letzter Abruffehler
+	MonitorAt     *time.Time            `json:"monitor_at,omitempty"`
+	PVEVersion    string                `json:"pve_version,omitempty"`
+	Guests        []shared.ProxmoxGuest `json:"guests,omitempty"`
+}
+
+// ProxmoxMonitorRules sind die Regeln der Überwachung ohne Agent (wie Check proxmox_backup).
+type ProxmoxMonitorRules struct {
+	MaxAgeHours    float64 `json:"max_age_hours"`
+	MaxChangePct   float64 `json:"max_change_pct,omitempty"`
+	ExcludeVMIDs   string  `json:"exclude_vmids,omitempty"`
+	IncludeStopped bool    `json:"include_stopped"`
+	RequireJob     bool    `json:"require_job"`
+}
+
+// DeviceBoot ist ein Start eines Geräts. LastSeenBefore ist die letzte Meldung davor
+// (≈ Herunterfahren); liegt sie kurz vor BootAt, war es ein Neustart.
+type DeviceBoot struct {
+	BootAt         time.Time  `json:"boot_at"`
+	LastSeenBefore *time.Time `json:"last_seen_before,omitempty"`
+}
+
+// PBSServer ist ein Proxmox Backup Server, den der Server selbst überwacht (Nur-Lese-
+// Token). TokenSecret wird nie an Clients zurückgegeben.
+type PBSServer struct {
+	ID          string      `json:"id"`
+	Name        string      `json:"name"`
+	BaseURL     string      `json:"base_url"`
+	TokenID     string      `json:"token_id"`
+	TokenSecret string      `json:"token_secret,omitempty"`
+	VerifyTLS   bool        `json:"verify_tls"`
+	Rules       pbs.Rules   `json:"rules"`
+	Status      string      `json:"status,omitempty"` // passing | failing | unknown | ""
+	Output      string      `json:"output,omitempty"`
+	Error       string      `json:"error,omitempty"` // letzter Abruffehler
+	CheckedAt   *time.Time  `json:"checked_at,omitempty"`
+	Version     string      `json:"version,omitempty"`
+	Data        *pbs.Status `json:"data,omitempty"`
 }
 
 // PolicyTask ist ein geplanter Skript-Task innerhalb einer Policy.

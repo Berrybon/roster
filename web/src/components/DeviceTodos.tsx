@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api";
+import { ask } from "../dialogs";
 import { useI18n } from "../i18n";
 import type { DeviceTodo } from "../types";
 import { relTime } from "./StatusBadge";
@@ -90,7 +91,7 @@ export function TodoRow({ td, canOperate, showDevice, actions = !showDevice }: {
       {canOperate && actions && (
         <span className="todo-actions">
           {!done && <button className="btn ghost sm" title={t("Bearbeiten")} onClick={() => setEditing(true)}>✎</button>}
-          <button className="btn ghost sm" title={t("Löschen")} disabled={del.isPending} onClick={() => del.mutate(td.id)}>✕</button>
+          <button className="btn ghost sm" title={t("Löschen")} disabled={del.isPending} onClick={async () => { if (await ask(t("To-do „{note}“ löschen?", { note: td.note.length > 60 ? td.note.slice(0, 60) + "…" : td.note }), { danger: true, okLabel: t("Löschen") })) del.mutate(td.id); }}>✕</button>
         </span>
       )}
     </li>

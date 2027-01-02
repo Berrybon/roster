@@ -9,6 +9,7 @@ import (
 	"mime"
 	"net/http"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -170,6 +171,10 @@ func (s *Server) withFileConn(w http.ResponseWriter, r *http.Request, fn func(*a
 	d, err := s.store.GetDevice(r.Context(), chi.URLParam(r, "id"))
 	if err != nil {
 		s.mapStoreErr(w, err)
+		return
+	}
+	if slices.Contains(d.AgentDisabled, "files") {
+		s.writeErr(w, http.StatusForbidden, agentLockedMsg("files"))
 		return
 	}
 	fc, err := s.acquireFileConn(r.Context(), d)

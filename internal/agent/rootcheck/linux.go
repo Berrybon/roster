@@ -84,10 +84,18 @@ func hiddenModules() []Finding {
 	return out
 }
 
-func promiscuous() []Finding {
-	ifs, _ := filepath.Glob("/sys/class/net/*/flags")
+func promiscuous() []Finding { return promiscuousIn("/sys/class/net") }
+
+// promiscuousIn prüft die Schnittstellen unter root (für Tests austauschbar). Ports
+// einer Bridge (…/brport vorhanden) überspringt sie: der Kernel schaltet sie selbst
+// in den Promiscuous-Modus – Docker-veth*, Proxmox fwpr*/fwln*/tap*, libvirt vnet*.
+func promiscuousIn(root string) []Finding {
+	ifs, _ := filepath.Glob(filepath.Join(root, "*", "flags"))
 	var out []Finding
 	for _, f := range ifs {
+		if _, err := os.Stat(filepath.Join(filepath.Dir(f), "brport")); err == nil {
+			continue
+		}
 		b, err := os.ReadFile(f)
 		if err != nil {
 			continue
@@ -212,7 +220,7 @@ func tmpExecutables(ctx context.Context) []Finding {
 				return filepath.SkipAll
 			}
 			if d.IsDir() {
-				if strings.Count(strings.TrimPrefix(p, root), "/") > 4 {
+				if strings.Count(strings.TrimPrefix(p, root), "/") > 4 || benignTempDir(p, root) {
 					return filepath.SkipDir
 				}
 				return nil
@@ -297,4 +305,12 @@ func hiddenPIDs(ctx context.Context) []Finding {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Item < out[j].Item })
 	return out
+}
+
+// benignTempDir: Arbeitsverzeichnisse bekannter Werkzeuge direkt unter einem Temp-
+// Verzeichnis, die regulär ausführbare Skripte enthalten – OpenSCAP (oscap) legt seine
+// SCE-Prüfskripte während eines Scans unter /tmp/oscap.XXXXXX ab.
+func benignTempDir(p, root string) bool {
+	rel := strings.TrimPrefix(strings.TrimPrefix(p, root), "/")
+	return !strings.Contains(rel, "/") && strings.HasPrefix(rel, "oscap.")
 }

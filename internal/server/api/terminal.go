@@ -171,6 +171,11 @@ func (s *Server) handleDeviceTerminal(w http.ResponseWriter, r *http.Request) {
 		c.Close(websocket.StatusPolicyViolation, "bestätigung nötig")
 		return
 	}
+	if s.agentLocked(r.Context(), deviceID, "terminal") {
+		_ = c.Write(r.Context(), websocket.MessageText, []byte(`{"type":"exit","code":-1,"reason":"agent_locked"}`))
+		c.Close(websocket.StatusPolicyViolation, "lokal gesperrt")
+		return
+	}
 
 	// Terminal liegt außerhalb der Audit-Middleware (WebSocket, GET) – Öffnen und Ende
 	// samt Dauer hier protokollieren.

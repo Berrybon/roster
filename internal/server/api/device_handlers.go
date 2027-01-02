@@ -294,6 +294,16 @@ func (s *Server) handleDeviceSoftwareEvents(w http.ResponseWriter, r *http.Reque
 	s.writeJSON(w, http.StatusOK, events)
 }
 
+// handleDeviceBoots liefert den Start-Verlauf eines Geräts (neueste zuerst).
+func (s *Server) handleDeviceBoots(w http.ResponseWriter, r *http.Request) {
+	boots, err := s.store.DeviceBoots(r.Context(), chi.URLParam(r, "id"), 100)
+	if err != nil {
+		s.mapStoreErr(w, err)
+		return
+	}
+	s.writeJSON(w, http.StatusOK, boots)
+}
+
 type scanDirRequest struct {
 	Path string `json:"path"`
 }

@@ -8,8 +8,22 @@ scanning required.
 ## What's collected
 
 - **Hardware**: vendor, model, serial, CPU (model + cores), memory, disks.
-- **Operating system**: name, version, logged-in users, uptime.
-- **Network**: interfaces with IP and MAC addresses; public IP.
+- **Mainboard and firmware** (agent 0.49+, hourly): mainboard, BIOS version and date, boot mode
+  (UEFI/Legacy), Secure Boot, whether the new Secure Boot certificate *UEFI CA 2023* is already
+  installed (the 2011 certificates expire in 2026) and TPM with version.
+- **Memory modules**: every installed module with slot, size, type (DDR4/DDR5 …), speed,
+  manufacturer and part number, plus the number of slots. On Linux the agent reads the SMBIOS
+  table itself – no dmidecode needed.
+- **Drives** (*Storage* tab): type (SSD/HDD/NVMe), serial and SMART values – health,
+  temperature, power-on hours, wear. Windows reads the storage reliability counters, Linux
+  needs `smartctl` (package smartmontools). Per volume: file system, usage and encryption
+  (BitLocker, LUKS including under LVM, FileVault).
+- **Antivirus** (Windows): the active product – third-party products too, via Windows Security
+  Center –, real-time protection and signature state, reported hourly; visible under
+  *Security* without a live query.
+- **Operating system**: name, version, logged-in users, uptime. The *History* tab shows the
+  start history: when the device started, whether it was a restart or how long it was off.
+- **Network**: interfaces with IP and MAC addresses, link speed and DNS servers; public IP.
 - **Software**: installed applications with versions (on Windows including Store apps and
   per-user installs); printers. Programs can be
   uninstalled silently from the list ("Uninstall") or on many devices at once with the

@@ -20,6 +20,7 @@ directly — everything travels through the agent's normal check-in and command 
 | Latest backup per guest (time, size, storage, count) | content of every storage with `backup` content (local, NFS, **PBS** …) |
 | Result of the last backup run per guest | vzdump tasks; job runs are parsed from their task log (`Finished` / `failed - …`) |
 | Guest not in any backup job | `/cluster/backup-info/not-backed-up` (PVE ≥ 7.1) |
+| Change per backup (PBS incremental) | task log: `reused … (95%)` for VMs, `had to backup … of …` for containers; “reused” instead of “dirty”, so a stop/start does not cause false alarms |
 | Backup-capable storages (name, node, shared) | `/cluster/resources?type=storage`, everything with `backup` content — this fills the target dropdown in the backup form |
 
 The guest list is fetched on every check-in so the status is right straight after an
@@ -31,6 +32,88 @@ logs never change and are remembered per task.
     remediation) keeps working independently. The agent-based view needs no configuration
     at all.
 
+## Read-only mode with an API token (no root)
+
+Instead of `pvesh` as root, the agent can query the **local Proxmox API with a token**. It then
+does not need root; a token with the **PVEAuditor** role is enough:
+
+```bash
+pveum user add roster@pve
+pveum user token add roster@pve monitor --privsep 0
+pveum acl modify / --users roster@pve --roles PVEAuditor
+```
+
+In `agent.yaml`:
+
+```yaml
+proxmox_api:
+  url: https://localhost:8006        # default
+  token_id: roster@pve!monitor
+  token_secret: 00000000-0000-0000-0000-000000000000
+  verify_tls: false                  # PVE is usually self-signed
+```
+
+Guests, backup status, backup check and change size work as above. One difference: PVE only lists backup archives with write permissions (`Datastore.AllocateSpace` + `VM.Backup`). With the read-only token, the last successful vzdump run therefore counts as the backup, including the target storage from its log; archive count and size are not available then. 
+
+**Start/stop, triggering backups and pruning** also go through the API in this mode. What is
+allowed depends only on the token's permissions: with PVEAuditor, Proxmox refuses (Roster then
+shows “the token is not allowed to do that”). If the agent should control guests, give the
+token additional permissions, for example:
+
+```bash
+pveum acl modify / --users roster@pve --roles PVEVMUser          # start/stop/reboot, VM.Backup
+pveum acl modify /storage --users roster@pve --roles PVEDatastoreUser   # write and prune backups
+```
+
+With these permissions the token also sees the backup archives (count, size). Conversely,
+`guest_power: false` under `permissions` in `agent.yaml` blocks the actions on the agent,
+whatever the token is allowed to do. Together with the
+[local restrictions](../security.md#local-restrictions-on-the-agent) this gives a
+monitoring-only setup.
+
+## Monitoring without any agent
+
+If nothing should run on the host at all, the **Roster server itself** queries the Proxmox API:
+add the host with a token under *Settings → Device management → Proxmox* (the **PVEAuditor**
+role is enough), open **Guests**, enable **Monitor backups without an agent** and choose the rules
+(max. age, max. change, excluded VMIDs, include stopped guests, require a backup job).
+
+The server queries every **10 minutes** and evaluates like the backup check. Guests and their
+backup status appear right in the settings. When the status turns red, back to green, or the
+host is unreachable, a notification goes to the **notification channels without an
+assignment**. Inventory, update scanning and checks of the host itself are not available in this
+mode; they need the agent.
+
+## Proxmox Backup Server
+
+The Roster server also monitors a **Proxmox Backup Server** without an agent: under
+*Settings → Device management → Proxmox Backup Server*, enter the URL (port 8007) and a
+read-only token. The server queries every **10 minutes** and shows per datastore:
+
+| What | Problem when … (default) |
+|---|---|
+| Usage, including the PBS estimate “full around …” | used ≥ **85 %** |
+| Garbage collection | failed, or last run older than **8 days** |
+| Snapshot verification | at least one snapshot **failed** (optionally also: unverified) |
+| Latest snapshot | older than the threshold (off until set) |
+| Verify, sync and prune jobs | failed, never ran, or last run older than **48 h** |
+
+Datastores and jobs can be excluded, and every threshold can be switched off with 0. Changes to
+red, back to green and “unreachable” go to the **notification channels without assignment**.
+
+Create the token (on the PBS). Important: on PBS the permissions of **user and token** apply
+together, so both need them:
+
+```bash
+proxmox-backup-manager user create roster@pbs
+proxmox-backup-manager user generate-token roster@pbs monitor
+for id in roster@pbs 'roster@pbs!monitor'; do
+  proxmox-backup-manager acl update / Audit --auth-id "$id"
+  proxmox-backup-manager acl update /datastore DatastoreAudit --auth-id "$id"
+  proxmox-backup-manager acl update /remote RemoteAudit --auth-id "$id"   # only for sync jobs
+done
+```
+
 ## Controlling guests
 
 With the *Operate devices* permission, each guest has:
@@ -41,6 +124,10 @@ With the *Operate devices* permission, each guest has:
 
 The action runs as a PVE task on the host; the result and the new state arrive with the
 check-in that immediately follows. Every action is written to the audit log.
+
+With **monitoring without any agent**, the same buttons are available in the settings on the
+host; the server then switches the guest itself via the API. The token needs `VM.PowerMgmt`
+for this (e.g. role PVEVMUser); otherwise Roster reports “the token is not allowed to do that”.
 
 ## Starting backups from Roster
 
@@ -61,6 +148,7 @@ Add the check type **Proxmox backups** to a policy and assign it to the PVE host
 | Exclude VMIDs | — | guests to skip |
 | include stopped | on | powered-off guests need a current backup too |
 | require backup job | on | failing when a guest is in no backup job |
+| max. change (%) | off | fails if a guest's last backup changed more than this; a sudden large change can indicate ransomware |
 
 Templates are never checked. The check fails if any selected guest has **no backup**, an
 **outdated** one, a **failed last run**, or (optionally) **no backup job**, and lists the

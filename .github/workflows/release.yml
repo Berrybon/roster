@@ -42,8 +42,13 @@ jobs:
       - name: Artefakte bauen
         env:
           VERSION: ${{ steps.meta.outputs.version }}
+          # Signaturschlüssel für Agent-Updates (Base64-Seed, siehe cmd/agentsign). Fehlt er,
+          # bricht der Release ab – ein Release mit unsignierten Agents würde signierte
+          # Agents im Feld von ihren Updates abschneiden.
+          ROSTER_AGENT_SIGNING_KEY: ${{ secrets.AGENT_SIGNING_KEY }}
         run: |
           set -euo pipefail
+          if [ -z "${ROSTER_AGENT_SIGNING_KEY:-}" ]; then echo "::error::Secret AGENT_SIGNING_KEY fehlt"; exit 1; fi
           echo "$VERSION" > VERSION
           LDFLAGS="-s -w -X main.version=$VERSION"
           make fetch-sdl3                 # SDL3.dll fürs Windows-Viewer-ZIP

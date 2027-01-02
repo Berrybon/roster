@@ -5,6 +5,8 @@ import (
 	"errors"
 	"strconv"
 	"strings"
+
+	"github.com/boonkerz/roster/internal/shared"
 )
 
 func trimSpace(s string) string { return strings.TrimSpace(s) }
@@ -49,22 +51,46 @@ func wrapEvents(raw []byte) string {
 	return string(b)
 }
 
-// AVStatus beschreibt den Virenschutz-Status.
-type AVStatus struct {
-	Product      string `json:"product"`
-	Enabled      bool   `json:"enabled"`
-	RealTime     bool   `json:"realtime"`
-	SignatureAge int    `json:"signature_age_days"`
-	Version      string `json:"version,omitempty"`
+// AVStatus beschreibt den Virenschutz-Status (gleiche Struktur wie im Inventar).
+type AVStatus = shared.AntivirusInfo
+
+// AVProduct ist ein im Windows-Sicherheitscenter eingetragener Virenscanner.
+type AVProduct = shared.AntivirusProduct
+
+// decodeAVState zerlegt productState aus root/SecurityCenter2 (z. B. 0x061100):
+// Bits 12–15 = 1 heißt aktiv, Bits 4–7 = 0 heißt Signaturen aktuell.
+func decodeAVState(state int) (enabled, upToDate bool) {
+	return (state>>12)&0xF == 1, (state>>4)&0xF == 0
+}
+
+// pickAV wählt das maßgebliche Produkt: ein aktives Fremdprodukt vor Defender (ist ein
+// anderer Scanner aktiv, schaltet Windows Defender ab), sonst den Defender-Stand.
+func pickAV(products []AVProduct, defender *AVStatus) AVStatus {
+	for _, p := range products {
+		if p.Enabled && !strings.Contains(strings.ToLower(p.Name), "defender") {
+			up := p.UpToDate
+			return AVStatus{Product: p.Name, Enabled: true, RealTime: true, SignatureAge: -1, UpToDate: &up, Products: products}
+		}
+	}
+	if defender != nil {
+		d := *defender
+		d.Products = products
+		return d
+	}
+	for _, p := range products {
+		up := p.UpToDate
+		return AVStatus{Product: p.Name, Enabled: p.Enabled, RealTime: p.Enabled, SignatureAge: -1, UpToDate: &up, Products: products}
+	}
+	return AVStatus{Product: "", SignatureAge: -1}
 }
 
 // BitLockerVolume beschreibt den Verschlüsselungsstatus eines Volumes.
 type BitLockerVolume struct {
-	MountPoint   string `json:"mount_point"`
-	Protection   string `json:"protection"` // On | Off | Unknown
-	Percent      int    `json:"percent"`
-	RecoveryKey  string `json:"recovery_key,omitempty"`
-	RecoveryID   string `json:"recovery_id,omitempty"`
+	MountPoint  string `json:"mount_point"`
+	Protection  string `json:"protection"` // On | Off | Unknown
+	Percent     int    `json:"percent"`
+	RecoveryKey string `json:"recovery_key,omitempty"`
+	RecoveryID  string `json:"recovery_id,omitempty"`
 }
 
 // SmartDisk beschreibt die Gesundheit eines physischen Datenträgers.

@@ -3,7 +3,6 @@ package collect
 import (
 	"context"
 	"fmt"
-	"os/exec"
 	"sort"
 	"strconv"
 	"strings"
@@ -27,10 +26,25 @@ type PruneSpec struct {
 
 // pruneEntry ist eine Zeile aus GET …/prunebackups.
 type pruneEntry struct {
-	VolID string `json:"volid"`
-	Mark  string `json:"mark"` // keep | remove | protected | renamed
-	VMID  int    `json:"vmid"`
-	CTime int64  `json:"ctime"`
+	VolID string  `json:"volid"`
+	Mark  string  `json:"mark"` // keep | remove | protected | renamed
+	VMID  flexInt `json:"vmid"`
+	CTime int64   `json:"ctime"`
+}
+
+// flexInt nimmt Zahlen auch als String an: pvesh liefert vmid als Zahl, die HTTP-API
+// bei prunebackups als String.
+type flexInt int
+
+func (f *flexInt) UnmarshalJSON(b []byte) error {
+	s := strings.Trim(string(b), `"`)
+	if s == "" || s == "null" {
+		*f = 0
+		return nil
+	}
+	n, err := strconv.Atoi(s)
+	*f = flexInt(n)
+	return err
 }
 
 // pruneOption baut den Wert für --prune-backups.
@@ -39,8 +53,8 @@ func pruneOption(keepLast int) string { return "keep-last=" + strconv.Itoa(keepL
 // ProxmoxPrune räumt die Backups der angegebenen Gäste auf. Rückgabe: Exit-Code und
 // Ausgabe, deren ERSTE Zeile die Zusammenfassung ist; danach je Archiv eine Zeile.
 func ProxmoxPrune(ctx context.Context, spec PruneSpec, progress func(string)) (int, string) {
-	if !ProxmoxAvailable() {
-		return 1, "dies ist kein Proxmox-VE-Host (pvesh fehlt)"
+	if ok, msg := proxmoxControlAvailable(); !ok {
+		return 1, msg
 	}
 	if spec.KeepLast <= 0 {
 		return 1, "keep_last fehlt – im Backup-Eintrag festlegen, wie viele Sicherungen bleiben sollen"
@@ -87,7 +101,7 @@ func ProxmoxPrune(ctx context.Context, spec PruneSpec, progress func(string)) (i
 			// Immer erst der Trockenlauf – er liefert die Liste, die auch nach dem
 			// echten Lauf als Protokoll dient (DELETE meldet nur eine Task-UPID).
 			var plan []pruneEntry
-			if err := pveshGet(cctx, &plan, path, args...); err != nil {
+			if err := pveGet(cctx, &plan, path, args...); err != nil {
 				errs = append(errs, fmt.Sprintf("%d auf %s: %v", vmid, storage, err))
 				continue
 			}
@@ -96,15 +110,15 @@ func ProxmoxPrune(ctx context.Context, spec PruneSpec, progress func(string)) (i
 				continue
 			}
 			report(progress, fmt.Sprintf("%s: räume %d auf %s auf (%d Archive)", grp.node, vmid, storage, countMark(plan, "remove")))
-			out, err := exec.CommandContext(cctx, "pvesh", append([]string{"delete", path}, args...)...).CombinedOutput()
+			out, err := pveWrite(cctx, "delete", path, args...)
 			if err != nil {
-				errs = append(errs, fmt.Sprintf("%d auf %s: %s", vmid, storage, firstNonEmpty(strings.TrimSpace(string(out)), err.Error())))
+				errs = append(errs, fmt.Sprintf("%d auf %s: %s", vmid, storage, firstNonEmpty(out, err.Error())))
 				continue
 			}
 			// Neuere PVE-Versionen legen einen Task an; auf dessen Ende warten, damit
 			// das Ergebnis den tatsächlichen Stand widerspiegelt.
-			if upid := reUPID.FindString(string(out)); upid != "" {
-				if status, _ := waitForTask(cctx, grp.node, upid, progress); status != "OK" {
+			if upid := reUPID.FindString(out); upid != "" {
+				if status, _ := waitForTask(cctx, grp.node, upid, progress); !taskOK(status) {
 					errs = append(errs, fmt.Sprintf("%d auf %s: %s", vmid, storage, status))
 				}
 			}

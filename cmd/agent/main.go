@@ -32,6 +32,7 @@ import (
 	"github.com/boonkerz/roster/internal/agent/fim"
 	"github.com/boonkerz/roster/internal/agent/flow"
 	"github.com/boonkerz/roster/internal/agent/logmon"
+	"github.com/boonkerz/roster/internal/agent/perm"
 	"github.com/boonkerz/roster/internal/agent/persist"
 	"github.com/boonkerz/roster/internal/agent/policy"
 	"github.com/boonkerz/roster/internal/agent/remote"
@@ -42,6 +43,8 @@ import (
 	"github.com/boonkerz/roster/internal/agent/update"
 	"github.com/boonkerz/roster/internal/netscan"
 	"github.com/boonkerz/roster/internal/shared"
+	"github.com/boonkerz/roster/internal/shared/agentsig"
+	"github.com/boonkerz/roster/internal/shared/pve"
 	"github.com/boonkerz/roster/internal/snmp"
 )
 
@@ -200,6 +203,27 @@ func (p *program) run(ctx context.Context) {
 		p.log.Error("konfiguration", "err", err)
 		return
 	}
+	perm.Set(cfg.Permissions)
+	if a := cfg.ProxmoxAPI; a != nil {
+		collect.UseProxmoxAPI(pve.API{BaseURL: a.URL, TokenID: a.TokenID, TokenSecret: a.TokenSecret, VerifyTLS: a.VerifyTLS})
+		// Start/Stop und Backups gehen ebenfalls über die API – ob sie erlaubt sind,
+		// entscheiden die Rechte des Tokens (Sperre bei Bedarf: permissions.guest_power).
+		p.log.Info("proxmox über die api (token)", "url", a.URL, "token", a.TokenID)
+	}
+	update.CurrentVersion = version
+	update.SetPublicKey(cfg.UpdatePublicKey)
+	if update.PublicKey != "" {
+		if _, err := agentsig.ParsePublicKey(update.PublicKey); err != nil {
+			p.log.Error("konfiguration", "err", "update_public_key: "+err.Error())
+			return
+		}
+	}
+	if cfg.DisableRemote {
+		perm.Deny(perm.Terminal, perm.RemoteDesktop, perm.Files)
+	}
+	if d := perm.Disabled(); len(d) > 0 {
+		p.log.Info("lokal gesperrte funktionen", "permissions", d)
+	}
 	client, err := transport.New(cfg.ServerURL, cfg.CACertPath, cfg.InsecureSkipVerify)
 	if err != nil {
 		p.log.Error("transport", "err", err)
@@ -274,7 +298,8 @@ func (p *program) run(ctx context.Context) {
 	p.taskLastRun = map[string]time.Time{}
 	p.checkLastRun = map[string]time.Time{}
 	p.checkLastStatus = map[string]string{}
-	autoUpdate := !cfg.DisableAutoUpdate
+	autoUpdate := !cfg.DisableAutoUpdate && perm.Allowed(perm.AgentUpdate)
+	var rejectedVersion string
 	interval := cfg.Interval
 	for {
 		next, latest := p.checkin(ctx, client, state, version)
@@ -283,9 +308,13 @@ func (p *program) run(ctx context.Context) {
 		}
 		// Policy auswerten (Checks + fällige Tasks) -> Ergebnisse für den nächsten Checkin.
 		p.runPolicy(ctx)
-		if autoUpdate && update.ShouldUpdate(version, latest) {
+		if autoUpdate && update.ShouldUpdate(version, latest) && latest != rejectedVersion {
 			p.log.Info("agent-update verfügbar – wird angewendet", "von", version, "auf", latest)
 			if err := update.Apply(ctx, client); err != nil {
+				if errors.Is(err, update.ErrRejected) {
+					// Signatur abgelehnt: diese Version nicht bei jedem Checkin neu laden.
+					rejectedVersion = latest
+				}
 				p.log.Warn("selbst-update fehlgeschlagen", "err", err)
 				p.mu.Lock()
 				p.updateErr = "Update auf " + latest + " fehlgeschlagen: " + err.Error()
@@ -354,6 +383,7 @@ func (p *program) checkin(ctx context.Context, client *transport.Client, state a
 	inv.OSUpdates = p.updates
 	inv.PublicIP = p.publicIP
 	inv.AgentUpdateError = p.updateErr
+	inv.AgentDisabled = perm.Disabled()
 	checks := p.pendingChecks
 	tasks := p.pendingTasks
 	cmds := p.pendingCmdResults
@@ -473,6 +503,16 @@ func (p *program) runPolicy(ctx context.Context) {
 		// ganze Checkin-Schleife anhält – der Agent gälte sonst als offline.
 		cmdCtx, cancelCmd := context.WithTimeout(ctx, cmdTimeout)
 		defer cancelCmd()
+		if need := perm.ForCommand(cmd.Type); need != "" && !perm.Allowed(need) {
+			p.log.Warn("befehl lokal gesperrt", "command", cmd.ID, "type", cmd.Type, "permission", need)
+			p.mu.Lock()
+			p.pendingCmdResults = append(p.pendingCmdResults, shared.CommandResult{
+				CommandID: cmd.ID, ExitCode: 126, Output: perm.Message(need), RanAt: time.Now().UTC(),
+			})
+			p.mu.Unlock()
+			reportNow = true
+			continue
+		}
 		switch cmd.Type {
 		case "run_check":
 			cid, _ := cmd.Payload["check_id"].(string)

@@ -270,6 +270,7 @@ func (d *device) inventory() (shared.Inventory, *shared.MetricsSample) {
 		KernelRunning: d.Kernel, KernelInstalled: d.Kernel, OSBuild: d.OSBuild, OSCodename: d.Codename, OSEdition: d.Edition,
 		Containers: d.containers, Images: d.images, CollectedAt: now.UTC(), DomainController: d.DC,
 	}
+	applyDemoHardware(d, &inv)
 	sec := 0
 	for _, u := range d.updates {
 		if u.Security {
@@ -331,6 +332,9 @@ func (d *device) proxmoxInfo(now time.Time) *shared.ProxmoxInfo {
 			g.BackupAt, g.BackupTaskAt = &at, &at
 			g.BackupStorage, g.BackupCount, g.BackupSize = "pbs-backup", 14, g.MaxDisk/3
 			g.BackupTaskStatus, g.BackupJob = "ok", &yes
+			// Änderungsmenge wie bei PBS-inkrementellen Läufen: meist wenige Prozent.
+			pct := float64(1 + g.VMID%6)
+			g.BackupChangedPct, g.BackupChangedBytes = &pct, uint64(float64(g.MaxDisk)*pct/100)
 			if g.Name == "HH-DC01" { // ein Problemfall für den Check proxmox_backup
 				g.BackupTaskStatus, g.BackupTaskMsg = "failed", "job failed with err -5 - Input/output error"
 				old := at.Add(-72 * time.Hour)

@@ -6,6 +6,30 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.49.0] - 2027-01-02
+
+### Added
+- Inventory (agent 0.49, collected hourly): mainboard, BIOS, boot mode UEFI/Legacy, Secure Boot including a check for the new *UEFI CA 2023* certificate, TPM; memory modules (slot, size, type, speed, manufacturer, part number); drives with type, serial and SMART (health, temperature, power-on hours, wear); encryption per volume (BitLocker, LUKS, FileVault); link speed of network adapters and DNS servers. Antivirus is now reported regularly too and shows under *Security* without a live query.
+- Devices: start history in the *History* tab – when a device started, whether it was a restart or it was off for longer (last report before, duration). Derived from the reported uptime, no agent update needed.
+- Vulnerabilities: split on the device into “Fixable – update available” and “No update available yet” (collapsed), so the actionable findings come first.
+- Proxmox Backup Server: monitoring without an agent (Settings → Proxmox Backup Server, read-only token) – datastore usage including “full around”, garbage collection, verify, sync and prune jobs, and failed verifications of individual snapshots, with thresholds and alerts to the unassigned channels.
+- Proxmox: backup monitoring without any agent – the server queries hosts from Settings → Proxmox itself via the API (read-only token, role PVEAuditor) every 10 minutes, shows guests and backup status there and notifies the unassigned channels on changes. Guests can also be started, stopped, shut down and rebooted there if the token is allowed to.
+- Proxmox: read-only mode without root – the agent queries the local Proxmox API with a token (role PVEAuditor) instead of `pvesh` (`proxmox_api` in `agent.yaml`). Start/stop, backups and pruning then also go through the API – allowed is whatever the token may do (PVEAuditor: read only, PVEVMUser + PVEDatastoreUser: control too).
+- Proxmox: change per backup (PBS incremental, from the task log, “reused” instead of “dirty”) in the guest list; the backup check can fail above a threshold (`max. change (%)`), e.g. as a ransomware indicator.
+- Signed agent updates: official builds sign every agent binary (Ed25519, over platform, version and hash). Signed agents only accept correctly signed, newer versions – a compromised server can no longer push a foreign agent. Key can be pinned in `agent.yaml` (`update_public_key`); `make agent-signing-key` for self-builders.
+- Agent: individual features can be disabled locally in `agent.yaml` under `permissions` (terminal, remote_desktop, files, scripts, software, services, guest_power, reboot, active_response, agent_update). Not set = allowed, `false` = disabled; the server cannot lift it. The device page shows “Features locally disabled”.
+
+### Fixed
+- Rootkit check: interfaces that are bridge ports (Docker `veth*`, Proxmox `fwpr*`/`tap*`, libvirt `vnet*`) no longer count as suspicious in promiscuous mode – the kernel sets that itself. OpenSCAP working directories (`/tmp/oscap.*`) no longer count as executables in a temp directory.
+- Windows: antivirus detection also recognizes third-party products (ESET, Sophos, Bitdefender …) via Windows Security Center; if one is active it counts instead of Defender. All registered scanners are listed.
+- Devices: with an active search, clients and sites in the tree show the number of matches (like “All devices”); the selected client/site is shown in full in the heading; larger expand arrows.
+- Proxmox: the guest list of the agentless monitoring now evaluates by the configured rules (max. age, require backup job, stopped guests, excluded VMIDs) – before, it showed “1 without current backup” while the summary said “Backups OK”.
+
+## [0.48.2] - 2027-01-01
+
+### Changed
+- Deleting a to-do now asks for confirmation first (#53).
+
 ## [0.48.1] - 2026-12-31
 
 ### Added
@@ -838,7 +862,9 @@ All notable changes to Roster are documented here. The format follows
 - Proxmox guests via the agent on the PVE host (start/stop, backup status).
 - Temperature sensors with history and `temperature` check.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.48.1...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.49.0...HEAD
+[0.49.0]: https://github.com/boonkerz/roster/compare/v0.48.2...v0.49.0
+[0.48.2]: https://github.com/boonkerz/roster/compare/v0.48.1...v0.48.2
 [0.48.1]: https://github.com/boonkerz/roster/compare/v0.48.0...v0.48.1
 [0.48.0]: https://github.com/boonkerz/roster/compare/v0.47.0...v0.48.0
 [0.47.0]: https://github.com/boonkerz/roster/compare/v0.46.1...v0.47.0

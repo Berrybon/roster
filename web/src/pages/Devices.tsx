@@ -121,7 +121,21 @@ export function Devices() {
     queryFn: () => api.get<Device[]>(`/devices${dq ? `?q=${encodeURIComponent(dq)}` : ""}`),
     refetchInterval: 15000,
   });
-  const { data: tree } = useQuery({ queryKey: ["clients"], queryFn: () => api.get<Tree>("/clients") });
+  const { data: rawTree } = useQuery({ queryKey: ["clients"], queryFn: () => api.get<Tree>("/clients") });
+  // Bei aktiver Suche zählen Clients/Standorte nur die Treffer (wie „Alle Geräte“),
+  // sonst die Zahlen des Servers.
+  const tree = useMemo(() => {
+    if (!rawTree || !dq || !data) return rawTree;
+    const by = (k: "client_id" | "site_id", id: string) => data.filter((d) => d[k] === id).length;
+    return {
+      ...rawTree,
+      unassigned_count: data.filter((d) => !d.site_id).length,
+      clients: (rawTree.clients ?? []).map((c) => ({
+        ...c, device_count: by("client_id", c.id),
+        sites: (c.sites ?? []).map((s) => ({ ...s, device_count: by("site_id", s.id) })),
+      })),
+    };
+  }, [rawTree, dq, data]);
   const { data: groups } = useQuery({ queryKey: ["groups"], queryFn: () => api.get<Group[]>("/groups"), retry: false });
   // Alle Policy-Checks (für die Check-Bedingung im Filter); ohne Rechte auf die
   // Richtlinien bleiben die gerade fehlschlagenden Checks aus der Liste als Auswahl.
@@ -227,6 +241,21 @@ export function Devices() {
   const devices = (data ?? []).filter((d) => matchesOrg(d, org, tagSet) && matchesHealth(d) && evalFilter(d, filter, fieldVals ? filterCtx : undefined, groups ?? []));
 
   const online = devices.filter((d) => d.status === "online").length;
+  // Name des gewählten Clients/Standorts/Tags in voller Länge über der Liste – im Baum
+  // werden lange Namen abgeschnitten.
+  const scopeName = useMemo(() => {
+    const clients = rawTree?.clients ?? [];
+    if (org.kind === "client") return clients.find((c) => c.id === org.id)?.name;
+    if (org.kind === "site") {
+      for (const c of clients) {
+        const s = (c.sites ?? []).find((x) => x.id === org.id);
+        if (s) return `${c.name} › ${s.name}`;
+      }
+    }
+    if (org.kind === "tag") return (groups ?? []).find((g) => g.id === org.id)?.name;
+    if (org.kind === "unassigned") return t("Nicht zugeordnet");
+    return undefined;
+  }, [org, rawTree, groups, t]);
 
   // Mehrfachauswahl (Checkbox je Zeile) für Sammelaktionen auf genau diesen Geräten –
   // typisch: nach „Neustart ausstehend“ filtern, alle markieren, neu starten.
@@ -323,7 +352,7 @@ export function Devices() {
       <div className="devices-main">
         <header className="page-head">
           <div>
-            <h1>{t("Geräte")}</h1>
+            <h1>{t("Geräte")}{scopeName && <span className="muted scope-name"> · {scopeName}</span>}</h1>
             <p className="muted">
               {t("{n} angezeigt · {online} online", { n: devices.length, online })}
               {health && healthLabel[health] && (

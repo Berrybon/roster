@@ -68,17 +68,21 @@ func (s *Store) UpdateInventory(ctx context.Context, deviceID string, inv shared
 	disksJSON, _ := json.Marshal(inv.Disks)
 	physJSON, _ := json.Marshal(inv.PhysicalDisks)
 	gpusJSON, _ := json.Marshal(inv.GPUs)
+	if _, err := tx.ExecContext(ctx, s.rebind(`UPDATE devices SET hardware=?, dns_servers=?, antivirus=? WHERE id=?`),
+		jsonOrEmpty(inv.Hardware), join(inv.DNSServers), jsonOrEmpty(inv.Antivirus), deviceID); err != nil {
+		return err
+	}
 	if _, err := tx.ExecContext(ctx, s.rebind(`
 		UPDATE devices SET hostname=?, os=?, os_version=?, vendor=?, model=?, serial=?,
 			cpu_model=?, cpu_cores=?, cpu_sockets=?, cpu_threads=?, memory_bytes=?, agent_version=?,
 			public_ip=?, disks=?, physical_disks=?, gpus=?, logged_in_users=?, last_seen=?,
 			auto_updates=?, kernel_running=?, kernel_installed=?, os_build=?, os_codename=?, os_edition=?,
-			os_id=?, os_id_like=?, os_version_id=?, os_base_codename=?, reboot_pending=?, agent_update_error=?, domain_controller=? WHERE id=?`),
+			os_id=?, os_id_like=?, os_version_id=?, os_base_codename=?, reboot_pending=?, agent_update_error=?, domain_controller=?, agent_disabled=? WHERE id=?`),
 		inv.Hostname, inv.OS, inv.OSVersion, inv.Vendor, inv.Model, inv.Serial,
 		inv.CPUModel, inv.CPUCores, inv.CPUSockets, inv.CPUThreads, int64(inv.MemoryBytes), inv.AgentVersion,
 		inv.PublicIP, string(disksJSON), string(physJSON), string(gpusJSON), join(inv.LoggedInUsers), now,
 		inv.AutoUpdates, inv.KernelRunning, inv.KernelInstalled, inv.OSBuild, inv.OSCodename, inv.OSEdition,
-		inv.OSID, inv.OSIDLike, inv.OSVersionID, inv.OSBaseCodename, inv.RebootPending, inv.AgentUpdateError, dcJSON(inv.DomainController), deviceID); err != nil {
+		inv.OSID, inv.OSIDLike, inv.OSVersionID, inv.OSBaseCodename, inv.RebootPending, inv.AgentUpdateError, dcJSON(inv.DomainController), join(inv.AgentDisabled), deviceID); err != nil {
 		return err
 	}
 
@@ -87,8 +91,8 @@ func (s *Store) UpdateInventory(ctx context.Context, deviceID string, inv shared
 	}
 	for _, iface := range inv.Interfaces {
 		if _, err := tx.ExecContext(ctx, s.rebind(`
-			INSERT INTO interfaces (device_id, name, mac, ipv4, ipv6, is_primary) VALUES (?, ?, ?, ?, ?, ?)`),
-			deviceID, iface.Name, iface.MAC, join(iface.IPv4), join(iface.IPv6), iface.Primary); err != nil {
+			INSERT INTO interfaces (device_id, name, mac, ipv4, ipv6, is_primary, speed_mbps) VALUES (?, ?, ?, ?, ?, ?, ?)`),
+			deviceID, iface.Name, iface.MAC, join(iface.IPv4), join(iface.IPv6), iface.Primary, iface.SpeedMbps); err != nil {
 			return err
 		}
 	}
@@ -200,7 +204,7 @@ const deviceCols = `d.id, d.hostname, d.os, d.os_version, d.vendor, d.model, d.s
 	(SELECT COUNT(*) FROM vulnerabilities v WHERE v.device_id=d.id AND v.fixed <> ''),
 	d.managed, d.software_alerts, d.proxmox_version, d.proxmox_storages, d.security_updates_count,
 	d.auto_updates, d.kernel_running, d.kernel_installed, d.os_build, d.os_codename, d.os_edition,
-	d.os_id, d.os_id_like, d.os_version_id, d.os_base_codename, d.reboot_pending, d.agent_update_error, d.domain_controller,
+	d.os_id, d.os_id_like, d.os_version_id, d.os_base_codename, d.reboot_pending, d.agent_update_error, d.domain_controller, d.agent_disabled,
 	(SELECT e.status FROM device_eol e WHERE e.device_id=d.id AND e.kind='os'),
 	(SELECT e.eol_date FROM device_eol e WHERE e.device_id=d.id AND e.kind='os'),
 	(SELECT COUNT(*) FROM fim_events f WHERE f.device_id=d.id AND f.acknowledged=FALSE),
@@ -418,12 +422,17 @@ func (s *Store) GetDevice(ctx context.Context, id string) (*model.Device, error)
 		d.AssignedTasks = len(bundle.Tasks)
 	}
 	// Datenträger/GPUs aus den JSON-Spalten lesen.
-	var disksJSON, physJSON, gpusJSON string
-	if err := s.db.QueryRowContext(ctx, s.rebind(`SELECT disks, physical_disks, gpus FROM devices WHERE id=?`), id).
-		Scan(&disksJSON, &physJSON, &gpusJSON); err == nil {
+	var disksJSON, physJSON, gpusJSON, hwJSON, dns, avJSON string
+	if err := s.db.QueryRowContext(ctx, s.rebind(`SELECT disks, physical_disks, gpus, hardware, dns_servers, antivirus FROM devices WHERE id=?`), id).
+		Scan(&disksJSON, &physJSON, &gpusJSON, &hwJSON, &dns, &avJSON); err == nil {
 		_ = json.Unmarshal([]byte(emptyToNull(disksJSON)), &d.Disks)
 		_ = json.Unmarshal([]byte(emptyToNull(physJSON)), &d.PhysicalDisks)
 		_ = json.Unmarshal([]byte(emptyToNull(gpusJSON)), &d.GPUs)
+		_ = json.Unmarshal([]byte(emptyToNull(hwJSON)), &d.Hardware)
+		_ = json.Unmarshal([]byte(emptyToNull(avJSON)), &d.Antivirus)
+		if dns != "" {
+			d.DNSServers = strings.Split(dns, ",")
+		}
 	}
 	return d, nil
 }
@@ -673,6 +682,7 @@ func (s *Store) DeleteDevice(ctx context.Context, id string) error {
 	if n, _ := res.RowsAffected(); n == 0 {
 		return ErrNotFound
 	}
+	forgetBoot(id)
 	return nil
 }
 
@@ -833,7 +843,7 @@ func (s *Store) RevokeDevice(ctx context.Context, id string) error {
 
 func (s *Store) interfacesFor(ctx context.Context, deviceID string) ([]model.Interface, error) {
 	rows, err := s.db.QueryContext(ctx, s.rebind(`
-		SELECT name, mac, ipv4, ipv6, is_primary FROM interfaces WHERE device_id = ? ORDER BY is_primary DESC, name`), deviceID)
+		SELECT name, mac, ipv4, ipv6, is_primary, speed_mbps FROM interfaces WHERE device_id = ? ORDER BY is_primary DESC, name`), deviceID)
 	if err != nil {
 		return nil, err
 	}
@@ -841,7 +851,7 @@ func (s *Store) interfacesFor(ctx context.Context, deviceID string) ([]model.Int
 	var out []model.Interface
 	for rows.Next() {
 		var iface model.Interface
-		if err := rows.Scan(&iface.Name, &iface.MAC, &iface.IPv4, &iface.IPv6, &iface.Primary); err != nil {
+		if err := rows.Scan(&iface.Name, &iface.MAC, &iface.IPv4, &iface.IPv6, &iface.Primary, &iface.SpeedMbps); err != nil {
 			return nil, err
 		}
 		out = append(out, iface)
@@ -1066,13 +1076,13 @@ func (s *Store) ReplaceProxmox(ctx context.Context, deviceID string, info *share
 			if _, err := tx.ExecContext(ctx, s.rebind(`
 				INSERT INTO proxmox_guests (device_id, node, vmid, type, name, status, template, cpus, cpu, mem, maxmem, maxdisk, uptime,
 					backup_at, backup_size, backup_storage, backup_count, backup_task_status, backup_task_at, backup_task_msg, backup_job,
-					replicated_at, replication_label, updated_at)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+					replicated_at, replication_label, backup_changed_bytes, backup_changed_pct, updated_at)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
 				deviceID, g.Node, g.VMID, g.Type, g.Name, g.Status, g.Template, g.CPUs, g.CPU,
 				int64(g.Mem), int64(g.MaxMem), int64(g.MaxDisk), int64(g.Uptime),
 				utcPtr(g.BackupAt), int64(g.BackupSize), g.BackupStorage, g.BackupCount,
 				g.BackupTaskStatus, utcPtr(g.BackupTaskAt), g.BackupTaskMsg, g.BackupJob,
-				utcPtr(g.ReplicatedAt), g.ReplicationLabel, now); err != nil {
+				utcPtr(g.ReplicatedAt), g.ReplicationLabel, int64(g.BackupChangedBytes), g.BackupChangedPct, now); err != nil {
 				return err
 			}
 		}
@@ -1095,7 +1105,7 @@ func (s *Store) ProxmoxGuestsFor(ctx context.Context, deviceID string) ([]model.
 	rows, err := s.db.QueryContext(ctx, s.rebind(`
 		SELECT node, vmid, type, name, status, template, cpus, cpu, mem, maxmem, maxdisk, uptime,
 			backup_at, backup_size, backup_storage, backup_count, backup_task_status, backup_task_at, backup_task_msg, backup_job,
-			replicated_at, replication_label
+			replicated_at, replication_label, backup_changed_bytes, backup_changed_pct
 		FROM proxmox_guests WHERE device_id=? ORDER BY vmid`), deviceID)
 	if err != nil {
 		return nil, err
@@ -1106,11 +1116,16 @@ func (s *Store) ProxmoxGuestsFor(ctx context.Context, deviceID string) ([]model.
 		var g model.ProxmoxGuest
 		var backupAt, taskAt, replicatedAt sql.NullTime
 		var job sql.NullBool
+		var changedPct sql.NullFloat64
 		if err := rows.Scan(&g.Node, &g.VMID, &g.Type, &g.Name, &g.Status, &g.Template, &g.CPUs, &g.CPU,
 			&g.Mem, &g.MaxMem, &g.MaxDisk, &g.Uptime,
 			&backupAt, &g.BackupSize, &g.BackupStorage, &g.BackupCount, &g.BackupTaskStatus, &taskAt, &g.BackupTaskMsg, &job,
-			&replicatedAt, &g.ReplicationLabel); err != nil {
+			&replicatedAt, &g.ReplicationLabel, &g.BackupChangedBytes, &changedPct); err != nil {
 			return nil, err
+		}
+		if changedPct.Valid {
+			v := changedPct.Float64
+			g.BackupChangedPct = &v
 		}
 		if backupAt.Valid {
 			t := backupAt.Time
@@ -1212,7 +1227,7 @@ func scanDevice(row scanner) (*model.Device, error) {
 	var eolDate, compAt, warrantyEnd sql.NullTime
 	var compScore sql.NullInt64
 	var assetTag sql.NullString
-	var proxmoxStorages, dcRaw string
+	var proxmoxStorages, dcRaw, agentDisabled string
 	err := row.Scan(&d.ID, &d.Hostname, &d.OS, &d.OSVersion, &d.Vendor, &d.Model, &d.Serial,
 		&d.CPUModel, &d.CPUCores, &d.CPUSockets, &d.CPUThreads, &d.PublicIP,
 		&mem, &d.AgentVersion, &d.FirstSeen, &lastSeen, &d.EnrolledAt, &d.Revoked, &users,
@@ -1220,7 +1235,7 @@ func scanDevice(row scanner) (*model.Device, error) {
 		&d.ChecksTotal, &d.ChecksFailing, &d.TasksTotal, &d.TasksFailing, &d.VulnCount, &d.VulnFixableCount, &d.Managed, &d.SoftwareAlerts,
 		&d.ProxmoxVersion, &proxmoxStorages, &securityCount,
 		&d.AutoUpdates, &d.KernelRunning, &d.KernelInstalled, &d.OSBuild, &d.OSCodename, &d.OSEdition,
-		&d.OSID, &d.OSIDLike, &d.OSVersionID, &d.OSBaseCodename, &d.RebootPending, &d.AgentUpdateError, &dcRaw,
+		&d.OSID, &d.OSIDLike, &d.OSVersionID, &d.OSBaseCodename, &d.RebootPending, &d.AgentUpdateError, &dcRaw, &agentDisabled,
 		&eolStatus, &eolDate, &d.FIMOpen, &d.IncidentsOpen, &compScore, &compAt, &assetTag, &warrantyEnd)
 	if err != nil {
 		return nil, err
@@ -1271,6 +1286,9 @@ func scanDevice(row scanner) (*model.Device, error) {
 	if users != "" {
 		d.LoggedInUsers = strings.Split(users, ",")
 	}
+	if agentDisabled != "" {
+		d.AgentDisabled = strings.Split(agentDisabled, ",")
+	}
 	if updatesCount.Valid {
 		n := int(updatesCount.Int64)
 		d.UpdatesCount = &n
@@ -1300,5 +1318,17 @@ func dcJSON(dc *shared.DCInfo) string {
 		return ""
 	}
 	b, _ := json.Marshal(dc)
+	return string(b)
+}
+
+// jsonOrEmpty speichert einen optionalen Wert als JSON, nil als leeren Text.
+func jsonOrEmpty[T any](v *T) string {
+	if v == nil {
+		return ""
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		return ""
+	}
 	return string(b)
 }

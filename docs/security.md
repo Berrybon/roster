@@ -70,6 +70,54 @@ Roster is built to be exposed to the internet safely.
 - The built-in VNC server binds to `127.0.0.1` only and runs **only for the duration of a
   session** — never exposed on the LAN.
 
+## Local restrictions on the agent
+
+Individual features can be disabled **on the device itself** in `agent.yaml`. The agent enforces
+this itself; the server can neither change the file nor lift a restriction. This allows, for
+example, a monitoring-only setup on a Proxmox host.
+
+Rule: not set or `true` = allowed (existing installations keep working unchanged),
+`false` = disabled.
+
+```yaml
+permissions:
+  terminal: false         # remote terminal
+  remote_desktop: false   # remote control
+  files: false            # read/write/delete files
+  scripts: false          # scripts, tasks, script checks, flows
+  software: false         # install/remove updates, packages, apps
+  services: false         # control services, processes, containers
+  guest_power: false      # start/stop Proxmox guests, trigger backups
+  reboot: false           # reboot the device
+  active_response: false  # block IPs/users
+  agent_update: false     # agent update (automatic and on request)
+```
+
+Inventory, checks (except script checks), update scanning and backup status keep running. A
+disabled command is answered with exit code 126 and a notice; the device page shows
+“Features locally disabled”. An unknown key under `permissions` is a configuration error, so a
+typo never silently means “allowed”. `disable_remote: true` still disables terminal, remote
+control and files together.
+
+## Signed agent updates
+
+Official builds sign every agent binary with an Ed25519 key. The public key is built into the
+agent; such an agent only accepts an update if
+
+- the signature matches binary, platform and version, and
+- the version is **newer** than the running one (no downgrade to an older signed version).
+
+A compromised server therefore cannot push a foreign agent that ignores, for example, the
+[local restrictions](#local-restrictions-on-the-agent). Rejected updates show up on the device as
+“Agent update failed”.
+
+Optionally, pin the key locally in `agent.yaml` (`update_public_key`).
+
+**Self-built:** Without a key, `make server` builds unsigned agents that accept updates without
+verification, as before. Own key: `make agent-signing-key` (creates
+`~/.config/roster/agent-signing.key`); from then on `make server` signs automatically. Keep the
+key safe – without it your agents will not accept updates anymore.
+
 ## Host security monitoring
 
 The server fetches five public IP block lists once a day over HTTPS (Spamhaus DROP, blocklist.de, Feodo Tracker, CINS Army, Tor exit nodes) when threat intelligence is enabled (default). No data about your devices is sent; switch it off under Settings → Security monitoring if outbound requests are not wanted.

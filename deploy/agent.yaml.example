@@ -29,6 +29,10 @@ state_path: ""
 # passende Binary vom Server und startet neu. Auf true setzen, um das abzuschalten.
 disable_auto_update: false
 
+# Optional: Schlüssel für signierte Agent-Updates lokal festlegen (Base64). Leer = der im
+# Agent eingebaute Schlüssel. Updates ohne passende Signatur werden dann abgelehnt.
+# update_public_key: ""
+
 # Suche nach verfügbaren Betriebssystem-Updates/Patches (im Hintergrund, gecached).
 # Intervall (Default 6h) und Abschalter:
 update_check_interval: "6h"
@@ -36,3 +40,11 @@ disable_update_check: false
 
 # Ermittlung der öffentlichen IP (einmaliger Aufruf an api.ipify.org). true = aus.
 disable_public_ip: false
+
+# Lokale Sperren: einzelne Funktionen auf diesem Gerät abschalten. Der Server kann das
+# nicht aufheben. Nicht gesetzt oder true = erlaubt, false = gesperrt.
+# Schlüssel: terminal, remote_desktop, files, scripts, software, services,
+#            guest_power, reboot, active_response, agent_update
+# permissions:
+#   terminal: false
+#   scripts: false

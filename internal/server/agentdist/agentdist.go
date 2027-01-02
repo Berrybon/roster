@@ -10,6 +10,7 @@ import (
 	"embed"
 	"io/fs"
 	"sort"
+	"strings"
 )
 
 //go:embed all:bin
@@ -58,4 +59,22 @@ func Available() []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// Signature liefert Version und Signatur (Base64) eines eingebetteten Binarys aus der
+// daneben liegenden .sig-Datei (von cmd/agentsign). ok=false: unsigniert gebaut.
+func Signature(platform string) (version, sig string, ok bool) {
+	name, exists := files[platform]
+	if !exists {
+		return "", "", false
+	}
+	b, err := binFS.ReadFile(name + ".sig")
+	if err != nil {
+		return "", "", false
+	}
+	lines := strings.Fields(string(b))
+	if len(lines) != 2 {
+		return "", "", false
+	}
+	return lines[0], lines[1], true
 }

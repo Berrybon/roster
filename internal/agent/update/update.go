@@ -4,15 +4,37 @@
 package update
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"runtime"
 
 	"github.com/minio/selfupdate"
 
 	"github.com/boonkerz/roster/internal/agent/transport"
+	"github.com/boonkerz/roster/internal/shared/agentsig"
 )
+
+// PublicKey ist der eingebaute Schlüssel für signierte Updates (Base64, per -ldflags
+// "-X .../update.PublicKey=…" in signierten Builds gesetzt). Leer = unsignierter Build:
+// Updates werden wie bisher ohne Signaturprüfung übernommen.
+var PublicKey string
+
+// CurrentVersion ist die laufende Agent-Version (für die Rückstufungs-Sperre).
+var CurrentVersion string
+
+// SetPublicKey überschreibt den eingebauten Schlüssel (agent.yaml: update_public_key).
+func SetPublicKey(k string) {
+	if k != "" {
+		PublicKey = k
+	}
+}
+
+// maxAgentSize begrenzt den Download, der zur Prüfung im Speicher liegt.
+const maxAgentSize = 256 << 20
 
 // Platform liefert den Plattform-Schlüssel ("<os>-<arch>") für den Download.
 func Platform() string {
@@ -52,17 +74,51 @@ func Install(ctx context.Context, client *transport.Client) (string, error) {
 		return "", fmt.Errorf("eigenen pfad ermitteln: %w", err)
 	}
 
-	rc, err := client.DownloadAgent(ctx, Platform())
+	rc, sig, err := client.DownloadAgentSigned(ctx, Platform())
 	if err != nil {
 		return "", fmt.Errorf("download: %w", err)
 	}
 	defer rc.Close()
 
-	if err := selfupdate.Apply(rc, selfupdate.Options{}); err != nil {
+	var src io.Reader = rc
+	if PublicKey != "" {
+		// Signierter Build: komplett laden, prüfen, erst dann ersetzen.
+		bin, err := io.ReadAll(io.LimitReader(rc, maxAgentSize+1))
+		if err != nil {
+			return "", fmt.Errorf("download: %w", err)
+		}
+		if len(bin) > maxAgentSize {
+			return "", fmt.Errorf("download zu groß")
+		}
+		if err := verify(Platform(), CurrentVersion, bin, sig); err != nil {
+			return "", fmt.Errorf("%w: %w", ErrRejected, err)
+		}
+		src = bytes.NewReader(bin)
+	}
+
+	if err := selfupdate.Apply(src, selfupdate.Options{}); err != nil {
 		if rerr := selfupdate.RollbackError(err); rerr != nil {
 			return "", fmt.Errorf("update fehlgeschlagen, rollback ebenfalls fehlgeschlagen: %w", rerr)
 		}
 		return "", fmt.Errorf("update anwenden: %w", err)
 	}
 	return exe, nil
+}
+
+// ErrRejected kennzeichnet ein Update, das die Signaturprüfung ablehnt – ein erneuter
+// Versuch mit derselben Version ist zwecklos.
+var ErrRejected = errors.New("update abgelehnt")
+
+// verify prüft Signatur und Richtung eines Updates gegen PublicKey.
+func verify(platform, current string, bin []byte, sig transport.AgentSignature) error {
+	if sig.Signature == "" {
+		return fmt.Errorf("update ist nicht signiert – abgelehnt (dieser Agent nimmt nur signierte Updates an)")
+	}
+	if err := agentsig.Verify(PublicKey, platform, sig.Version, bin, sig.Signature); err != nil {
+		return fmt.Errorf("signaturprüfung fehlgeschlagen: %w", err)
+	}
+	if current != "" && current != "dev" && !agentsig.Newer(sig.Version, current) {
+		return agentsig.ErrDowngrade(current, sig.Version)
+	}
+	return nil
 }

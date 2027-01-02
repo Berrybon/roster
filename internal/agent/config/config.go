@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/boonkerz/roster/internal/agent/perm"
 )
 
 // Config steuert das Verhalten des Agents (aus YAML + ENV).
@@ -36,6 +38,23 @@ type Config struct {
 	DisablePublicIP bool `yaml:"disable_public_ip"`
 	// DisableRemote schaltet die Echtzeit-Funktionen (Wake-Poll, Remote-Terminal) ab.
 	DisableRemote bool `yaml:"disable_remote"`
+	// Permissions sperrt einzelne Funktionen lokal (siehe Paket perm): nicht gesetzt
+	// oder true = erlaubt, false = gesperrt. Der Server kann das nicht aufheben.
+	Permissions map[string]bool `yaml:"permissions"`
+	// UpdatePublicKey pinnt lokal den Schlüssel für signierte Agent-Updates (Base64).
+	// Leer = der im Agent eingebaute Schlüssel (signierte Builds) bzw. keine Prüfung.
+	UpdatePublicKey string `yaml:"update_public_key"`
+	// ProxmoxAPI: Proxmox-Inventar über die lokale HTTP-API mit einem (Nur-Lese-)Token
+	// statt über pvesh – der Agent braucht dann kein root (Rolle PVEAuditor genügt).
+	ProxmoxAPI *ProxmoxAPI `yaml:"proxmox_api"`
+}
+
+// ProxmoxAPI ist der Token-Zugang zur Proxmox-API.
+type ProxmoxAPI struct {
+	URL         string `yaml:"url"`          // Default https://localhost:8006
+	TokenID     string `yaml:"token_id"`     // z. B. roster@pve!monitor
+	TokenSecret string `yaml:"token_secret"` // UUID des Tokens
+	VerifyTLS   bool   `yaml:"verify_tls"`   // Default false (PVE meist selbstsigniert)
 }
 
 // Load liest die Agent-Konfiguration. configPath ist erforderlich.
@@ -62,6 +81,19 @@ func Load(configPath string) (Config, error) {
 	}
 	if cfg.Interval <= 0 {
 		cfg.Interval = 5 * time.Minute
+	}
+	if a := cfg.ProxmoxAPI; a != nil {
+		if a.URL == "" {
+			a.URL = "https://localhost:8006"
+		}
+		if a.TokenID == "" || a.TokenSecret == "" {
+			return cfg, fmt.Errorf("proxmox_api: token_id und token_secret sind nötig")
+		}
+	}
+	for k := range cfg.Permissions {
+		if !knownPermission(k) {
+			return cfg, fmt.Errorf("unbekannter eintrag permissions.%s in der konfiguration", k)
+		}
 	}
 	return cfg, nil
 }
@@ -96,3 +128,14 @@ func SaveState(path string, st State) error {
 
 // Enrolled gibt an, ob der Agent bereits ein Token besitzt.
 func (s State) Enrolled() bool { return s.AgentToken != "" }
+
+// knownPermission prüft einen Schlüssel unter permissions – ein Tippfehler soll
+// nicht stillschweigend „erlaubt" bedeuten.
+func knownPermission(k string) bool {
+	for _, n := range perm.All {
+		if n == k {
+			return true
+		}
+	}
+	return false
+}

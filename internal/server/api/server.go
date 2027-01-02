@@ -255,6 +255,7 @@ func (s *Server) routes() http.Handler {
 						r.Get("/devices/{id}/backup-runs", s.handleDeviceBackupRuns)
 						r.Get("/backup-runs/{id}", s.handleGetBackupRun)
 						r.Get("/devices/{id}/software-events", s.handleDeviceSoftwareEvents)
+						r.Get("/devices/{id}/boots", s.handleDeviceBoots)
 						r.Get("/devices/{id}/software-notes", s.handleDeviceSoftwareNotes)
 						r.Get("/software/notes", s.handleFleetSoftwareNotes)
 						r.Post("/devices/{id}/scan-dir", s.handleScanDir)
@@ -287,6 +288,7 @@ func (s *Server) routes() http.Handler {
 					r.Group(func(r chi.Router) {
 						r.Use(s.requirePermAny(model.PermSettings, model.PermPolicies))
 						r.Get("/proxmox/hosts", s.handleListProxmoxHosts)
+						r.Get("/pbs/servers", s.handleListPBSServers)
 						r.Get("/proxmox/hosts/{id}/guests", s.handleListProxmoxGuests)
 					})
 
@@ -498,6 +500,11 @@ func (s *Server) routes() http.Handler {
 						// Proxmox-URLs zeigen ins interne Netz und tragen ein API-Token – nur Admins.
 						r.With(s.requireAdmin).Post("/proxmox/hosts", s.handleCreateProxmoxHost)
 						r.With(s.requireAdmin).Delete("/proxmox/hosts/{id}", s.handleDeleteProxmoxHost)
+						r.With(s.requireAdmin).Put("/proxmox/hosts/{id}/monitor", s.handleSetProxmoxMonitor)
+						r.With(s.requireAdmin).Post("/pbs/servers", s.handleCreatePBSServer)
+						r.With(s.requireAdmin).Put("/pbs/servers/{id}/rules", s.handleSetPBSRules)
+						r.Post("/pbs/servers/{id}/refresh", s.handleRefreshPBS)
+						r.With(s.requireAdmin).Delete("/pbs/servers/{id}", s.handleDeletePBSServer)
 						r.Post("/proxmox/hosts/{id}/reboot", s.handleRebootProxmoxGuest)
 						r.Put("/remote-consent", s.handleSetRemoteConsent)
 						r.Post("/software-packages", s.handleCreatePackage)

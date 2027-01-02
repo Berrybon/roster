@@ -147,23 +147,38 @@ const agentDownloadTimeout = 15 * time.Minute
 // DownloadAgent lädt das Agent-Binary für eine Plattform ("<os>-<arch>").
 // Der Aufrufer muss den zurückgegebenen Reader schließen.
 func (c *Client) DownloadAgent(ctx context.Context, platform string) (io.ReadCloser, error) {
+	rc, _, err := c.DownloadAgentSigned(ctx, platform)
+	return rc, err
+}
+
+// AgentSignature sind die vom Server mitgelieferten Signaturangaben eines Agent-Downloads
+// (leer bei unsignierten Builds).
+type AgentSignature struct {
+	Version   string
+	Signature string
+}
+
+// DownloadAgentSigned lädt das Agent-Binary samt Signaturangaben aus den Antwort-Headern.
+func (c *Client) DownloadAgentSigned(ctx context.Context, platform string) (io.ReadCloser, AgentSignature, error) {
+	var none AgentSignature
 	ctx, cancel := context.WithTimeout(ctx, agentDownloadTimeout)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/api/v1/agents/"+platform, nil)
 	if err != nil {
 		cancel()
-		return nil, err
+		return nil, none, err
 	}
 	resp, err := c.stream.Do(req)
 	if err != nil {
 		cancel()
-		return nil, err
+		return nil, none, err
 	}
 	if resp.StatusCode != http.StatusOK {
 		resp.Body.Close()
 		cancel()
-		return nil, fmt.Errorf("download fehlgeschlagen: status %d", resp.StatusCode)
+		return nil, none, fmt.Errorf("download fehlgeschlagen: status %d", resp.StatusCode)
 	}
-	return cancelOnClose{resp.Body, cancel}, nil
+	sig := AgentSignature{Version: resp.Header.Get("X-Roster-Agent-Version"), Signature: resp.Header.Get("X-Roster-Agent-Signature")}
+	return cancelOnClose{resp.Body, cancel}, sig, nil
 }
 
 // cancelOnClose gibt beim Schließen des Bodys auch den Kontext frei.

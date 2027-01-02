@@ -97,13 +97,25 @@ func (c *Client) ListGuests(ctx context.Context) ([]Guest, error) {
 
 // Reboot rebootet einen Gast (LXC/QEMU) auf dem angegebenen Node.
 func (c *Client) Reboot(ctx context.Context, node, gtype string, vmid int) error {
+	return c.Action(ctx, node, gtype, vmid, "reboot")
+}
+
+// Action startet, stoppt, fährt herunter oder rebootet einen Gast. Proxmox legt dafür
+// einen Task an und antwortet sofort; ob der Token das darf, entscheidet PVE
+// (VM.PowerMgmt, z. B. Rolle PVEVMUser).
+func (c *Client) Action(ctx context.Context, node, gtype string, vmid int, action string) error {
 	if gtype != "lxc" && gtype != "qemu" {
 		return fmt.Errorf("ungültiger Gast-Typ %q", gtype)
 	}
-	if node == "" || vmid <= 0 {
+	switch action {
+	case "start", "stop", "shutdown", "reboot":
+	default:
+		return fmt.Errorf("unbekannte Aktion %q", action)
+	}
+	if node == "" || vmid <= 0 || strings.ContainsAny(node, "/?#") {
 		return fmt.Errorf("node und vmid erforderlich")
 	}
-	url := fmt.Sprintf("%s/api2/json/nodes/%s/%s/%d/status/reboot", c.baseURL, node, gtype, vmid)
+	url := fmt.Sprintf("%s/api2/json/nodes/%s/%s/%d/status/%s", c.baseURL, node, gtype, vmid, action)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, nil)
 	if err != nil {
 		return err
@@ -118,7 +130,11 @@ func (c *Client) Reboot(ctx context.Context, node, gtype string, vmid int) error
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		// Kein Antwortinhalt im Fehler: er landet beim Nutzer, und eine falsch (oder
 		// absichtlich) gesetzte URL würde sonst fremde interne Seiten auslesbar machen.
-		return fmt.Errorf("proxmox reboot: HTTP-Status %d", resp.StatusCode)
+		// 403 ist der häufige Fall (Nur-Lese-Token) – dafür ein klarer Hinweis.
+		if resp.StatusCode == http.StatusForbidden {
+			return fmt.Errorf("proxmox %s: der Token darf das nicht (VM.PowerMgmt fehlt, z. B. Rolle PVEVMUser)", action)
+		}
+		return fmt.Errorf("proxmox %s: HTTP-Status %d", action, resp.StatusCode)
 	}
 	return nil
 }

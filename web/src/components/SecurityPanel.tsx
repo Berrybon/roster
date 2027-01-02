@@ -3,14 +3,20 @@ import { api } from "../api";
 import { useI18n } from "../i18n";
 import { pollCmd } from "../pollCmd";
 
-interface AV { product: string; enabled: boolean; realtime: boolean; signature_age_days: number; version?: string; info?: string; }
+interface AV {
+  product: string; enabled: boolean; realtime: boolean; signature_age_days: number; version?: string; info?: string;
+  up_to_date?: boolean; products?: { name: string; enabled: boolean; up_to_date: boolean }[];
+}
 interface BLVol { mount_point: string; protection: string; percent: number; recovery_key?: string; recovery_id?: string; }
 interface Disk { name: string; model?: string; health: string; detail?: string; }
 
-// SecurityPanel fragt Virenschutz, BitLocker und SMART on-demand ab.
-export function SecurityPanel({ deviceId }: { deviceId: string }) {
+// SecurityPanel fragt Virenschutz, BitLocker und SMART auf Knopfdruck ab; der Virenschutz
+// steht ohne Abfrage mit dem zuletzt gemeldeten Stand da.
+export function SecurityPanel({ deviceId, stored }: { deviceId: string; stored?: AV }) {
   const { t } = useI18n();
-  const [av, setAv] = useState<AV | null>(null);
+  const [live, setAv] = useState<AV | null>(null);
+  // Ohne Live-Abfrage den vom Agent stündlich gemeldeten Stand zeigen (ab 0.49).
+  const av = live ?? stored ?? null;
   const [bl, setBl] = useState<{ volumes: BLVol[]; info?: string } | null>(null);
   const [disks, setDisks] = useState<{ disks: Disk[]; info?: string } | null>(null);
   const [busy, setBusy] = useState("");
@@ -54,6 +60,7 @@ export function SecurityPanel({ deviceId }: { deviceId: string }) {
 
       <div className="page-head" style={{ marginBottom: 8 }}>
         <h3 className="muted small" style={{ margin: 0 }}>{t("Virenschutz")}</h3>
+        {!live && stored && <span className="muted small">{t("Stand der letzten stündlichen Meldung")}</span>}
         <button className="btn ghost sm" disabled={!!busy} onClick={fetchAv}>{busy === "av" ? "…" : t("Abfragen")}</button>
       </div>
       {av && (av.info ? <p className="muted small">{av.info}</p> : (
@@ -61,8 +68,15 @@ export function SecurityPanel({ deviceId }: { deviceId: string }) {
           <tr><td>{t("Produkt")}</td><td>{av.product}</td></tr>
           <tr><td>{t("Aktiv")}</td><td>{av.enabled ? t("ja") : <span className="badge badge-offline">{t("nein")}</span>}</td></tr>
           <tr><td>{t("Echtzeitschutz")}</td><td>{av.realtime ? t("ja") : <span className="badge badge-warn">{t("nein")}</span>}</td></tr>
-          <tr><td>{t("Signatur-Alter")}</td><td>{t("{n} Tage", { n: av.signature_age_days })}{av.signature_age_days > 7 ? " ⚠" : ""}</td></tr>
+          {av.signature_age_days >= 0
+            ? <tr><td>{t("Signatur-Alter")}</td><td>{t("{n} Tage", { n: av.signature_age_days })}{av.signature_age_days > 7 ? " ⚠" : ""}</td></tr>
+            : av.up_to_date != null && <tr><td>{t("Signaturen")}</td><td>{av.up_to_date ? t("aktuell") : <span className="badge badge-warn">{t("veraltet")}</span>}</td></tr>}
           {av.version && <tr><td>{t("Version")}</td><td className="mono small">{av.version}</td></tr>}
+          {(av.products?.length ?? 0) > 1 && (
+            <tr><td>{t("Eingetragen")}</td><td className="small">
+              {av.products!.map((p) => <div key={p.name}>{p.name} <span className="muted">· {p.enabled ? t("aktiv") : t("aus")}{p.enabled && !p.up_to_date ? ` · ${t("veraltet")}` : ""}</span></div>)}
+            </td></tr>
+          )}
         </tbody></table>
       ))}
 

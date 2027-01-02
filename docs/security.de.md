@@ -75,6 +75,54 @@ Roster ist dafür gebaut, sicher im Internet erreichbar zu sein.
 - Der eingebaute VNC-Server bindet nur an `127.0.0.1` und läuft **nur für die Dauer einer
   Sitzung** – nie im LAN erreichbar.
 
+## Lokale Sperren am Agenten
+
+Einzelne Funktionen lassen sich **auf dem Gerät selbst** in der `agent.yaml` sperren. Der Agent
+prüft das selbst; der Server kann die Datei nicht ändern und eine Sperre nicht aufheben. So ist
+z. B. auf einem Proxmox-Host ein reiner Überwachungsbetrieb möglich.
+
+Regel: nicht gesetzt oder `true` = erlaubt (bestehende Installationen laufen unverändert),
+`false` = gesperrt.
+
+```yaml
+permissions:
+  terminal: false         # Remote-Terminal
+  remote_desktop: false   # Fernsteuerung
+  files: false            # Dateien lesen/schreiben/löschen
+  scripts: false          # Skripte, Tasks, Skript-Checks, Abläufe
+  software: false         # Updates, Pakete, Apps installieren/entfernen
+  services: false         # Dienste, Prozesse, Container steuern
+  guest_power: false      # Proxmox-Gäste starten/stoppen, Backups anstoßen
+  reboot: false           # Gerät neu starten
+  active_response: false  # IPs/Benutzer sperren
+  agent_update: false     # Agent-Update (automatisch und auf Anforderung)
+```
+
+Inventar, Checks (außer Skript-Checks), Update-Suche und Backup-Status laufen weiter. Ein
+gesperrter Befehl wird mit Exit-Code 126 und einem Hinweis beantwortet; am Gerät zeigt die
+Oberfläche „Funktionen lokal gesperrt“. Ein unbekannter Schlüssel unter `permissions` ist ein
+Konfigurationsfehler – ein Tippfehler soll nicht stillschweigend „erlaubt“ bedeuten.
+`disable_remote: true` sperrt wie bisher Terminal, Fernsteuerung und Dateien zusammen.
+
+## Signierte Agent-Updates
+
+Offizielle Builds signieren jedes Agent-Binary mit einem Ed25519-Schlüssel. Der öffentliche
+Schlüssel ist im Agent eingebaut; ein solcher Agent übernimmt ein Update nur, wenn
+
+- die Signatur zu Binary, Plattform und Version passt und
+- die Version **neuer** ist als die laufende (keine Rückstufung auf eine ältere, signierte Version).
+
+Ein kompromittierter Server kann so keinen fremden Agenten unterschieben, der z. B. die
+[lokalen Sperren](#lokale-sperren-am-agenten) ignoriert. Abgelehnte Updates erscheinen am Gerät
+als „Agent-Update fehlgeschlagen“.
+
+Optional lässt sich der Schlüssel in der `agent.yaml` lokal festlegen (`update_public_key`).
+
+**Selbst gebaut:** Ohne Schlüssel baut `make server` unsignierte Agents, die Updates wie bisher
+ohne Prüfung übernehmen. Eigener Schlüssel: `make agent-signing-key` (legt
+`~/.config/roster/agent-signing.key` an), danach signiert `make server` automatisch. Schlüssel
+sicher aufbewahren – ohne ihn nehmen die eigenen Agents keine Updates mehr an.
+
 ## Sicherheitsüberwachung der Hosts
 
 Der Server lädt einmal täglich per HTTPS fünf öffentliche IP-Blocklisten (Spamhaus DROP, blocklist.de, Feodo Tracker, CINS Army, Tor-Exit-Nodes), wenn Bedrohungsdaten aktiv sind (Standard). Es werden keine Daten über Ihre Geräte gesendet; unter Einstellungen → Sicherheitsüberwachung lässt sich der Abruf abschalten.

@@ -15,6 +15,7 @@ import (
 	"github.com/shirou/gopsutil/v4/disk"
 	"github.com/shirou/gopsutil/v4/mem"
 
+	"github.com/boonkerz/roster/internal/agent/perm"
 	"github.com/boonkerz/roster/internal/shared"
 )
 
@@ -199,6 +200,9 @@ func updatesCheck(c shared.CheckSpec, count *int) shared.CheckResult {
 }
 
 func scriptCheck(ctx context.Context, c shared.CheckSpec) shared.CheckResult {
+	if !perm.Allowed(perm.Scripts) {
+		return shared.CheckResult{CheckID: c.ID, Status: "unknown", Output: perm.Message(perm.Scripts)}
+	}
 	exit, output, ok := RunScript(ctx, c.Shell, c.Script, c.Platforms)
 	if !ok {
 		return shared.CheckResult{CheckID: c.ID, Status: "unknown", Output: "Nicht unterstützt auf diesem Betriebssystem"}
@@ -295,6 +299,10 @@ func RunScript(ctx context.Context, shell, content string, platforms []string) (
 func RunScriptEnv(ctx context.Context, shell, content string, platforms []string, env map[string]string) (exitCode int, output string, applicable bool) {
 	if !PlatformAllowed(platforms) {
 		return 0, "", false
+	}
+	// Zentrale Sperre für alle Skripte (Ad-hoc, Tasks, Skript-Checks, Abläufe).
+	if !perm.Allowed(perm.Scripts) {
+		return 126, perm.Message(perm.Scripts), true
 	}
 	var cmd *exec.Cmd
 	switch shell {

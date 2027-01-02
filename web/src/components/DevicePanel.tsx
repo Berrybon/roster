@@ -3,7 +3,7 @@ import { FSMO_LABELS } from "../dcInfo";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
-import type { VersionInfo, Device, Group, ClientTree, Script, CheckEvent, CheckResult, TaskResult, SoftwareEvent, DeviceSoftwareAlerts, DeviceOfflineAlerts, PatchEvent, DeployPackage, SoftwareNote } from "../types";
+import type { DeviceBoot, VersionInfo, Device, Group, ClientTree, Script, CheckEvent, CheckResult, TaskResult, SoftwareEvent, DeviceSoftwareAlerts, DeviceOfflineAlerts, PatchEvent, DeployPackage, SoftwareNote } from "../types";
 import { PatchHistoryTable } from "./PatchHistoryTable";
 import { DeviceFim } from "./DeviceFim";
 import { DeviceAuth, DeviceIncidents } from "./DeviceAuth";
@@ -19,9 +19,10 @@ import { TreeSizePanel } from "./TreeSizePanel";
 import { ServicesProcesses } from "./ServicesProcesses";
 import { FileBrowser } from "./FileBrowser";
 import { SecurityPanel } from "./SecurityPanel";
+import { DrivesCard, FirmwareCard, MemoryCard } from "./HardwareDetails";
 import { EventLog } from "./EventLog";
 import { DockerPanel } from "./DockerPanel";
-import { ProxmoxPanel, backupState } from "./ProxmoxPanel";
+import { ProxmoxPanel, backupProblem } from "./ProxmoxPanel";
 import { BackupRuns } from "./BackupRuns";
 import { CopyText } from "./CopyText";
 import { LiveMetrics } from "./LiveMetrics";
@@ -101,6 +102,12 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
     queryKey: ["device-patch-history", id],
     queryFn: () => api.get<PatchEvent[]>(`/devices/${id}/patch-history?days=90&limit=300`),
     enabled: tab === "updates",
+    refetchInterval: 60000,
+  });
+  const { data: boots } = useQuery({
+    queryKey: ["device-boots", id],
+    queryFn: () => api.get<DeviceBoot[]>(`/devices/${id}/boots`),
+    enabled: tab === "history",
     refetchInterval: 60000,
   });
   const { data: swEvents } = useQuery({
@@ -239,7 +246,7 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
   // Proxmox-Tab nur für Geräte, deren Agent auf einem PVE-Host läuft.
   const hasProxmox = !!device.proxmox_version;
   const pveGuests = (device.proxmox_guests ?? []).filter((g) => !g.template);
-  const pveBad = pveGuests.filter((g) => !["ok", "replicated"].includes(backupState(g))).length;
+  const pveBad = pveGuests.filter((g) => backupProblem(g)).length;
   const tabGroups: { name: string; icon: string; tabs: Tab[] }[] = [
     { name: "Übersicht", icon: "🖥", tabs: ["summary", "live"] },
     { name: "Zustand", icon: "✓", tabs: ["checks", "tasks", "backups", "history"] },
@@ -291,6 +298,12 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
           )}
           {device.reboot_pending === "yes" && (
             <span className="badge badge-warn" title={t("Das Gerät meldet einen ausstehenden Neustart, z. B. nach Updates.")}>⟳ {t("Neustart ausstehend")}</span>
+          )}
+          {(device.agent_disabled?.length ?? 0) > 0 && (
+            <span className="badge badge-unknown"
+              title={t("Lokal in der agent.yaml gesperrt: {list}", { list: device.agent_disabled!.map((k) => permLabel(t, k)).join(", ") })}>
+              🔒 {t("Funktionen lokal gesperrt ({n})", { n: device.agent_disabled!.length })}
+            </span>
           )}
           {device.agent_update_error && (
             <span className="badge badge-offline" title={device.agent_update_error}>⚠ {t("Agent-Update fehlgeschlagen")}</span>
@@ -379,12 +392,12 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
                   {(device.cpu_sockets ?? 0) > 1 ? `${device.cpu_sockets}× ` : ""}{device.cpu_model || "—"}
                   {device.cpu_cores ? ` (${device.cpu_cores}C/${device.cpu_threads || device.cpu_cores}T)` : ""}
                 </dd>
-                <dt>{t("Arbeitsspeicher")}</dt><dd>{fmtSize(device.memory_bytes)}</dd>
+                <dt>{t("Arbeitsspeicher")}</dt><dd>{fmtSize(device.memory_bytes)}{device.hardware?.memory_slots ? <span className="muted small"> · {t("{used} von {slots} Steckplätzen belegt", { used: device.hardware.memory_modules?.length ?? 0, slots: device.hardware.memory_slots })}</span> : ""}</dd>
                 {(device.gpus ?? []).length > 0 && (<><dt>{t("Grafik")}</dt><dd>{device.gpus!.join(", ")}</dd></>)}
                 {(device.physical_disks ?? []).length > 0 && (
                   <>
                     <dt>{t("Festplatten")}</dt>
-                    <dd>{device.physical_disks!.map((d, i) => <div key={i}>{d.model} ({fmtSize(d.size_bytes)})</div>)}</dd>
+                    <dd>{device.physical_disks!.map((d, i) => <div key={i}>{d.model} ({fmtSize(d.size_bytes)}{d.media_type ? ` · ${d.media_type}` : ""}){d.health && d.health !== "OK" && <span className={`badge ${d.health === "Fehler" ? "badge-offline" : "badge-warn"}`} style={{ marginLeft: 6 }}>{d.health}</span>}</div>)}</dd>
                   </>
                 )}
                 <dt>{t("Öffentliche IP")}</dt><dd className="mono">{device.public_ip || "—"}</dd>
@@ -480,6 +493,12 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
               </p>
             </section>
           </div>
+          {(device.hardware?.memory_modules?.length ?? 0) > 0 ? (
+            <div className="grid-2">
+              <FirmwareCard hw={device.hardware} />
+              <MemoryCard hw={device.hardware} />
+            </div>
+          ) : <FirmwareCard hw={device.hardware} />}
           <CustomFieldsSummary model="device" entityId={device.id} onEdit={() => setTab("fields")} />
           {(device.disks ?? []).length > 0 && (
             <section className="card">
@@ -638,6 +657,35 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
           </section>
 
           <section className="card">
+            <h3 className="muted small">{t("Starts und Neustarts")}</h3>
+            <p className="muted small">{t("Aus der gemeldeten Laufzeit abgeleitet. „Letzte Meldung davor“ ist der letzte Check-in vor dem Start – ungefähr der Zeitpunkt des Herunterfahrens oder Ausfalls.")}</p>
+            {(boots ?? []).length === 0 ? (
+              <p className="muted">{t("Noch keine Starts erfasst.")}</p>
+            ) : (
+              <div className="scroll-list">
+                <table className="table">
+                  <thead><tr><th>{t("Gestartet")}</th><th>{t("Art")}</th><th>{t("Letzte Meldung davor")}</th><th>{t("Aus für")}</th></tr></thead>
+                  <tbody>
+                    {boots!.map((b) => {
+                      const off = b.last_seen_before ? new Date(b.boot_at).getTime() - new Date(b.last_seen_before).getTime() : null;
+                      // Bis 10 Minuten zwischen letzter Meldung und Start: Neustart.
+                      const kind = off == null ? t("erster erfasster Start") : off <= 10 * 60_000 ? t("Neustart") : t("Aus und wieder an");
+                      return (
+                        <tr key={b.boot_at}>
+                          <td title={relTime(b.boot_at)}>{new Date(b.boot_at).toLocaleString()}</td>
+                          <td><span className={`badge ${off != null && off > 10 * 60_000 ? "badge-warn" : "badge-unknown"}`}>{kind}</span></td>
+                          <td className="muted">{b.last_seen_before ? new Date(b.last_seen_before).toLocaleString() : "—"}</td>
+                          <td className="muted">{off != null && off > 10 * 60_000 ? durationText(off) : "—"}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          <section className="card">
             <h3 className="muted small">{t("Task-Läufe")}</h3>
             {(taskRuns ?? []).length === 0 ? (
               <p className="muted">{t("Noch keine Task-Läufe.")}</p>
@@ -690,9 +738,10 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
           </section>
         </>)}
 
-        {tab === "storage" && (
+        {tab === "storage" && (<>
+          <DrivesCard disks={device.disks ?? []} physical={device.physical_disks ?? []} />
           <TreeSizePanel deviceId={id} disks={device.disks ?? []} />
-        )}
+        </>)}
 
         {tab === "system" && (
           <ServicesProcesses deviceId={id} isAdmin={canOperate} />
@@ -719,7 +768,7 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
         {tab === "compliance" && <DeviceCompliance deviceId={id} canOperate={canOperate} score={device.compliance_score} checkedAt={device.compliance_checked_at} />}
 
         {tab === "security" && (
-          <SecurityPanel deviceId={id} />
+          <SecurityPanel deviceId={id} stored={device.antivirus} />
         )}
 
         {tab === "events" && (
@@ -913,14 +962,17 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
         {tab === "network" && (
           <section className="card">
             <table className="table">
-              <thead><tr><th>{t("Name")}</th><th>{t("MAC-Adresse")}</th><th>IPv4</th><th>IPv6</th></tr></thead>
+              <thead><tr><th>{t("Name")}</th><th>{t("MAC-Adresse")}</th><th>IPv4</th><th>IPv6</th><th>{t("Geschwindigkeit")}</th></tr></thead>
               <tbody>
                 {(device.interfaces ?? []).map((i, idx) => (
-                  <tr key={idx}><td>{i.name}{i.primary && <div className="muted small">{t("Standardroute")}</div>}</td><td className="mono"><CopyText value={i.mac || "—"} /></td><td className="mono">{(i.ipv4 || "—").split(",").map((ip, k) => <div key={k}><CopyText value={ip.trim()} /></div>)}</td><td className="mono">{(i.ipv6 || "—").split(",").map((ip, k) => <div key={k}><CopyText value={ip.trim()} /></div>)}</td></tr>
+                  <tr key={idx}><td>{i.name}{i.primary && <div className="muted small">{t("Standardroute")}</div>}</td><td className="mono"><CopyText value={i.mac || "—"} /></td><td className="mono">{(i.ipv4 || "—").split(",").map((ip, k) => <div key={k}><CopyText value={ip.trim()} /></div>)}</td><td className="mono">{(i.ipv6 || "—").split(",").map((ip, k) => <div key={k}><CopyText value={ip.trim()} /></div>)}</td><td>{i.speed_mbps ? (i.speed_mbps >= 1000 ? `${(i.speed_mbps / 1000).toLocaleString()} Gbit/s` : `${i.speed_mbps} Mbit/s`) : "—"}</td></tr>
                 ))}
-                {(device.interfaces ?? []).length === 0 && <tr><td colSpan={4} className="empty">{t("Keine Schnittstellen gemeldet.")}</td></tr>}
+                {(device.interfaces ?? []).length === 0 && <tr><td colSpan={5} className="empty">{t("Keine Schnittstellen gemeldet.")}</td></tr>}
               </tbody>
             </table>
+            {(device.dns_servers ?? []).length > 0 && (
+              <p className="small" style={{ marginTop: 10 }}><span className="muted">{t("DNS-Server")}:</span> <span className="mono" style={{ display: "inline-flex", gap: 14, flexWrap: "wrap" }}>{device.dns_servers!.map((d, k) => <CopyText key={k} value={d} />)}</span></p>
+            )}
           </section>
         )}
 
@@ -1066,4 +1118,23 @@ function packageMatcher(pkgs: DeployPackage[]) {
 const INSTALL_TYPES = new Set(["install_updates", "install_package", "update_apps", "docker_update"]);
 function runningInstalls(d?: Device) {
   return (d?.commands ?? []).filter((c) => INSTALL_TYPES.has(c.type) && (c.status === "pending" || c.status === "sent"));
+}
+
+// permLabel übersetzt einen Schlüssel aus agent.yaml → permissions.
+function permLabel(t: (s: string) => string, k: string): string {
+  const m: Record<string, string> = {
+    terminal: t("Terminal"), remote_desktop: t("Fernsteuerung"), files: t("Dateien"), scripts: t("Skripte"),
+    software: t("Software installieren"), services: t("Dienste/Prozesse"), guest_power: t("Proxmox-Gäste steuern"),
+    reboot: t("Neustart"), active_response: t("Active Response"), agent_update: t("Agent-Update"),
+  };
+  return m[k] ?? k;
+}
+
+// durationText: Dauer grob lesbar (Minuten, Stunden, Tage).
+function durationText(ms: number): string {
+  const m = Math.round(ms / 60_000);
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  if (h < 48) return `${h} h ${m % 60} min`;
+  return `${Math.floor(h / 24)} d ${h % 24} h`;
 }

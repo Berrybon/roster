@@ -68,6 +68,10 @@ func Collect(ctx context.Context, agentVersion string) shared.Inventory {
 	// OS-spezifisch: GPUs und physische Festplatten.
 	inv.GPUs, inv.PhysicalDisks = hwExtras(ctx)
 
+	// Mainboard/Firmware/TPM/Speicher, Verschlüsselung, SMART, NIC-Geschwindigkeit,
+	// DNS-Server und Virenschutz (stündlich erfasst, dazwischen zwischengespeichert).
+	applyHWReport(&inv, hardwareReport(ctx))
+
 	// Lauschende Sockets (Angriffsfläche / „nach außen offen").
 	inv.ListenPorts = ListenPorts(ctx)
 

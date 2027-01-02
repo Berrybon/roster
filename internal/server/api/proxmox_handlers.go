@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 	"strings"
@@ -88,9 +89,10 @@ func (s *Server) handleListProxmoxGuests(w http.ResponseWriter, r *http.Request)
 }
 
 type proxmoxRebootRequest struct {
-	Node string `json:"node"`
-	Type string `json:"type"`
-	VMID int    `json:"vmid"`
+	Node   string `json:"node"`
+	Type   string `json:"type"`
+	VMID   int    `json:"vmid"`
+	Action string `json:"action"` // start | stop | shutdown | reboot (leer = reboot)
 }
 
 // handleRebootProxmoxGuest rebootet einen Gast manuell (Knopf in der UI).
@@ -104,8 +106,16 @@ func (s *Server) handleRebootProxmoxGuest(w http.ResponseWriter, r *http.Request
 	if !s.decodeJSON(w, r, &req) {
 		return
 	}
-	if err := proxmox.New(host).Reboot(r.Context(), req.Node, req.Type, req.VMID); err != nil {
-		s.writeErr(w, http.StatusBadGateway, "Reboot fehlgeschlagen: "+err.Error())
+	if req.Action == "" {
+		req.Action = "reboot"
+	}
+	label, ok := map[string]string{"start": "gestartet", "stop": "gestoppt", "shutdown": "heruntergefahren", "reboot": "rebootet"}[req.Action]
+	if !ok {
+		s.writeErr(w, http.StatusBadRequest, "unbekannte Aktion")
+		return
+	}
+	if err := proxmox.New(host).Action(r.Context(), req.Node, req.Type, req.VMID, req.Action); err != nil {
+		s.writeErr(w, http.StatusBadGateway, "Aktion fehlgeschlagen: "+err.Error())
 		return
 	}
 	uname := ""
@@ -114,8 +124,55 @@ func (s *Server) handleRebootProxmoxGuest(w http.ResponseWriter, r *http.Request
 	}
 	_ = s.store.InsertAudit(r.Context(), model.AuditEntry{
 		TS: time.Now().UTC(), Username: uname,
-		Action: "Proxmox-Gast rebootet (" + host.Name + " " + req.Type + "/" + strconv.Itoa(req.VMID) + ")",
+		Action: "Proxmox-Gast " + label + " (" + host.Name + " " + req.Type + "/" + strconv.Itoa(req.VMID) + ")",
 		Method: "POST", Path: r.URL.Path, Status: 200,
 	})
-	s.writeJSON(w, http.StatusOK, map[string]string{"status": "reboot ausgelöst"})
+	// Überwachte Hosts gleich neu abfragen, damit der Status stimmt (Task läuft kurz).
+	if host.Monitor {
+		go func(id string) {
+			time.Sleep(3 * time.Second)
+			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+			defer cancel()
+			s.pollProxmoxHost(ctx, id)
+		}(host.ID)
+	}
+	s.writeJSON(w, http.StatusOK, map[string]string{"status": req.Action + " ausgelöst"})
+}
+
+type proxmoxMonitorRequest struct {
+	Monitor bool                      `json:"monitor"`
+	Rules   model.ProxmoxMonitorRules `json:"rules"`
+}
+
+// handleSetProxmoxMonitor schaltet die Überwachung ohne Agent und fragt sofort einmal ab.
+func (s *Server) handleSetProxmoxMonitor(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	var req proxmoxMonitorRequest
+	if !s.decodeJSON(w, r, &req) {
+		return
+	}
+	if req.Rules.MaxAgeHours <= 0 || req.Rules.MaxAgeHours > 24*90 {
+		req.Rules.MaxAgeHours = 26
+	}
+	if req.Rules.MaxChangePct < 0 || req.Rules.MaxChangePct > 100 {
+		s.writeErr(w, http.StatusBadRequest, "max_change_pct muss zwischen 0 und 100 liegen")
+		return
+	}
+	if err := s.store.SetProxmoxMonitor(r.Context(), id, req.Monitor, req.Rules); err != nil {
+		s.mapStoreErr(w, err)
+		return
+	}
+	if req.Monitor {
+		// Gleich abfragen, damit die Einstellungen sofort den Stand zeigen.
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 3*time.Minute)
+		s.pollProxmoxHost(ctx, id)
+		cancel()
+	}
+	h, err := s.store.GetProxmoxHost(r.Context(), id)
+	if err != nil {
+		s.mapStoreErr(w, err)
+		return
+	}
+	h.TokenSecret = ""
+	s.writeJSON(w, http.StatusOK, h)
 }

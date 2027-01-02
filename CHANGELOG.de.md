@@ -6,6 +6,30 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+## [0.49.0] - 2027-01-02
+
+### Hinzugefügt
+- Inventar (Agent 0.49, stündlich erfasst): Mainboard, BIOS, Startmodus UEFI/Legacy, Secure Boot samt Prüfung auf das neue Zertifikat *UEFI CA 2023*, TPM; Speicherbänke (Steckplatz, Größe, Typ, Takt, Hersteller, Modell); Laufwerke mit Typ, Seriennummer und SMART (Zustand, Temperatur, Betriebsstunden, Abnutzung); Verschlüsselung je Volume (BitLocker, LUKS, FileVault); Link-Geschwindigkeit der Netzwerkkarten und DNS-Server. Der Virenschutz wird jetzt ebenfalls regelmäßig gemeldet und steht unter *Sicherheit* ohne Live-Abfrage da.
+- Geräte: Start-Verlauf im Tab *Verlauf* – wann ein Gerät gestartet wurde, ob es ein Neustart war oder es länger aus war (letzte Meldung davor, Dauer). Abgeleitet aus der gemeldeten Laufzeit, kein Agent-Update nötig.
+- Schwachstellen: Am Gerät getrennt in „Behebbar – Update verfügbar“ und „Noch kein Update verfügbar“ (eingeklappt), damit die handlungsrelevanten Treffer oben stehen.
+- Proxmox Backup Server: Überwachung ohne Agent (Einstellungen → Proxmox Backup Server, Nur-Lese-Token) – Datastore-Füllstand samt „voll etwa“, Garbage Collection, Verify-, Sync- und Prune-Jobs sowie fehlgeschlagene Verifikationen einzelner Snapshots, mit Schwellen und Meldung an die Kanäle ohne Zuordnung.
+- Proxmox: Backup-Überwachung ganz ohne Agent – der Server fragt Hosts aus Einstellungen → Proxmox alle 10 Minuten selbst über die API ab (Nur-Lese-Token, Rolle PVEAuditor), zeigt Gäste und Backup-Stand dort an und meldet Wechsel an die Kanäle ohne Zuordnung. Gäste lassen sich dort auch starten, stoppen, herunterfahren und neu starten, wenn der Token es darf.
+- Proxmox: Nur-Lese-Betrieb ohne root – der Agent fragt die lokale Proxmox-API mit einem Token (Rolle PVEAuditor) ab statt über `pvesh` (`proxmox_api` in der `agent.yaml`). Starten/Stoppen, Backups und Aufräumen laufen dann ebenfalls über die API – erlaubt ist, was der Token darf (PVEAuditor: nur lesen, PVEVMUser + PVEDatastoreUser: auch steuern).
+- Proxmox: Änderungsmenge je Backup (PBS-inkrementell, aus dem Task-Log, „reused“ statt „dirty“) in der Gästeliste; der Backup-Check kann ab einer Schwelle rot werden (`max. Änderung (%)`), z. B. als Ransomware-Hinweis.
+- Signierte Agent-Updates: Offizielle Builds signieren jedes Agent-Binary (Ed25519, über Plattform, Version und Prüfsumme). Signierte Agents übernehmen nur passend signierte, neuere Versionen – ein kompromittierter Server kann keinen fremden Agenten mehr unterschieben. Schlüssel lokal festlegbar in der `agent.yaml` (`update_public_key`); `make agent-signing-key` für Selbstbauer.
+- Agent: Einzelne Funktionen lassen sich lokal in der `agent.yaml` unter `permissions` sperren (terminal, remote_desktop, files, scripts, software, services, guest_power, reboot, active_response, agent_update). Nicht gesetzt = erlaubt, `false` = gesperrt; der Server kann das nicht aufheben. Am Gerät steht „Funktionen lokal gesperrt“.
+
+### Behoben
+- Rootkit-Prüfung: Schnittstellen, die als Port an einer Bridge hängen (Docker `veth*`, Proxmox `fwpr*`/`tap*`, libvirt `vnet*`), gelten nicht mehr als verdächtig im Promiscuous-Modus – der Kernel schaltet sie selbst so. Die Arbeitsverzeichnisse von OpenSCAP (`/tmp/oscap.*`) zählen nicht mehr als ausführbare Dateien im Temp-Verzeichnis.
+- Windows: Der Virenschutz erkennt auch Fremdprodukte (ESET, Sophos, Bitdefender …) über das Windows-Sicherheitscenter; ist eins aktiv, zählt es statt Defender. Alle eingetragenen Scanner werden aufgelistet.
+- Geräte: Bei aktiver Suche zeigen Clients und Standorte im Baum die Trefferzahl (wie „Alle Geräte“); der gewählte Client/Standort steht in voller Länge in der Überschrift; größere Aufklapp-Pfeile.
+- Proxmox: Die Gästeliste der Überwachung ohne Agent wertet nach den eingestellten Regeln (max. Alter, Backup-Job verlangen, gestoppte, ausgenommene VMIDs) – vorher stand dort „1 ohne aktuelles Backup“, obwohl die Zusammenfassung „Backups OK“ meldete.
+
+## [0.48.2] - 2027-01-01
+
+### Geändert
+- Löschen eines To-dos fragt jetzt vorher nach (#53).
+
 ## [0.48.1] - 2026-12-31
 
 ### Neu
@@ -838,7 +862,9 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 - Proxmox-Gäste über den Agent auf dem PVE-Host (Start/Stop, Backup-Status).
 - Temperatursensoren mit Verlauf und Check `temperature`.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.48.1...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.49.0...HEAD
+[0.49.0]: https://github.com/boonkerz/roster/compare/v0.48.2...v0.49.0
+[0.48.2]: https://github.com/boonkerz/roster/compare/v0.48.1...v0.48.2
 [0.48.1]: https://github.com/boonkerz/roster/compare/v0.48.0...v0.48.1
 [0.48.0]: https://github.com/boonkerz/roster/compare/v0.47.0...v0.48.0
 [0.47.0]: https://github.com/boonkerz/roster/compare/v0.46.1...v0.47.0

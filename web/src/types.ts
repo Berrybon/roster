@@ -37,6 +37,7 @@ export interface Interface {
   ipv4: string;
   ipv6: string;
   primary?: boolean;
+  speed_mbps?: number;
 }
 
 export interface ListenPort {
@@ -273,6 +274,76 @@ export interface ProxmoxHost {
   base_url: string;
   token_id: string;
   verify_tls: boolean;
+  // Überwachung ohne Agent (Server fragt die API selbst ab)
+  monitor?: boolean;
+  monitor_rules?: ProxmoxMonitorRules;
+  monitor_status?: "passing" | "failing" | "unknown" | "";
+  monitor_output?: string;
+  monitor_error?: string;
+  monitor_at?: string;
+  pve_version?: string;
+  guests?: ProxmoxGuest[];
+}
+
+// PBSServer ist ein Proxmox Backup Server, den der Server ohne Agent überwacht.
+export interface PBSRules {
+  max_usage_pct: number;
+  max_job_age_hours: number;
+  max_gc_age_days: number;
+  max_backup_hours?: number;
+  fail_unverified?: boolean;
+  exclude?: string;
+}
+export interface PBSDatastore {
+  name: string;
+  total: number;
+  used: number;
+  avail: number;
+  used_pct: number;
+  full_at?: string;
+  gc_state?: string;
+  gc_at?: string;
+  gc_pending?: number;
+  groups: number;
+  snapshots: number;
+  verify_failed: number;
+  unverified: number;
+  failed_list?: string[];
+  last_backup?: string;
+  error?: string;
+}
+export interface PBSJob {
+  kind: "verify" | "sync" | "prune";
+  id: string;
+  store: string;
+  remote?: string;
+  schedule?: string;
+  state?: string;
+  last_at?: string;
+  next_at?: string;
+  disabled?: boolean;
+}
+export interface PBSServer {
+  id: string;
+  name: string;
+  base_url: string;
+  token_id: string;
+  verify_tls: boolean;
+  rules: PBSRules;
+  status?: "passing" | "failing" | "unknown" | "";
+  output?: string;
+  error?: string;
+  checked_at?: string;
+  version?: string;
+  data?: { version: string; datastores: PBSDatastore[] | null; jobs: PBSJob[] | null };
+}
+
+export interface ProxmoxMonitorRules {
+  max_age_hours: number;
+  max_change_pct?: number;
+  exclude_vmids?: string;
+  include_stopped: boolean;
+  require_job: boolean;
 }
 
 // ProxmoxStorage ist ein backup-fähiger Speicher des PVE-Clusters – die Zielauswahl
@@ -307,6 +378,8 @@ export interface ProxmoxGuest {
   backup_task_at?: string;
   backup_task_msg?: string;
   backup_job?: boolean; // fehlt = unbekannt
+  backup_changed_bytes?: number; // Änderung des letzten Laufs (PBS-inkrementell)
+  backup_changed_pct?: number;   // dito in Prozent; fehlt = unbekannt
   replicated_at?: string; // jüngster ZFS-Replikations-Snapshot (z. B. Miyagi), unabhängig vom PVE-Backup
   replication_label?: string; // Snapshot-Label, z. B. "zsync"
 }
@@ -766,11 +839,57 @@ export interface Disk {
   free_bytes: number;
   used_percent: number;
   fs_type: string;
+  encryption?: string; // BitLocker | BitLocker (pausiert) | LUKS | FileVault | none
 }
 
 export interface PhysicalDisk {
   model: string;
   size_bytes: number;
+  device?: string;
+  serial?: string;
+  media_type?: string; // SSD | HDD | NVMe
+  health?: string; // OK | Warnung | Fehler
+  temp_c?: number;
+  power_on_hours?: number;
+  wear_pct?: number;
+}
+
+// HardwareInfo: Mainboard, Firmware, TPM und Speicherbänke (Agent ab 0.49).
+export interface HardwareInfo {
+  board_vendor?: string;
+  board_product?: string;
+  board_version?: string;
+  bios_vendor?: string;
+  bios_version?: string;
+  bios_date?: string;
+  boot_mode?: string;
+  secure_boot?: boolean;
+  secure_boot_ca2023?: boolean;
+  tpm_present?: boolean;
+  tpm_version?: string;
+  tpm_enabled?: boolean;
+  memory_slots?: number;
+  memory_modules?: MemoryModule[];
+}
+
+export interface MemoryModule {
+  slot?: string;
+  bank?: string;
+  manufacturer?: string;
+  part_number?: string;
+  type?: string;
+  size_bytes: number;
+  speed_mhz?: number;
+}
+
+export interface AntivirusInfo {
+  product: string;
+  enabled: boolean;
+  realtime: boolean;
+  signature_age_days: number;
+  version?: string;
+  up_to_date?: boolean;
+  products?: { name: string; enabled: boolean; up_to_date: boolean }[];
 }
 
 export interface UpdateItem {
@@ -893,6 +1012,7 @@ export interface Device {
   kernel_installed?: string;
   reboot_pending?: "" | "yes" | "no"; // vom Agent je Check-in, "" = unbekannt
   agent_update_error?: string;
+  agent_disabled?: string[]; // lokal in der agent.yaml gesperrte Funktionen
   domain_controller?: DCInfo;
   os_build?: string;
   os_codename?: string;
@@ -919,6 +1039,9 @@ export interface Device {
   updates_checked_at?: string;
   available_updates?: UpdateItem[];
   interfaces?: Interface[];
+  hardware?: HardwareInfo;
+  dns_servers?: string[];
+  antivirus?: AntivirusInfo;
   listen_ports?: ListenPort[];
   docker_containers?: DockerContainer[];
   docker_images?: DockerImage[];
@@ -1256,4 +1379,10 @@ export interface DCInfo {
   global_catalog?: boolean;
   read_only?: boolean;
   error?: string;
+}
+
+// DeviceBoot ist ein Start eines Geräts (aus der gemeldeten Laufzeit abgeleitet).
+export interface DeviceBoot {
+  boot_at: string;
+  last_seen_before?: string;
 }
