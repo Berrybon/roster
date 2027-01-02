@@ -28,6 +28,12 @@ func (s *Server) handleAgentDownload(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/octet-stream")
 	w.Header().Set("Content-Disposition", "attachment; filename=\""+filename+"\"")
+	// Signatur für das Selbst-Update (signierte Builds): der Agent prüft sie mit seinem
+	// eingebauten bzw. lokal hinterlegten Schlüssel.
+	if ver, sig, ok := agentdist.Signature(platform); ok {
+		w.Header().Set("X-Roster-Agent-Version", ver)
+		w.Header().Set("X-Roster-Agent-Signature", sig)
+	}
 	http.ServeContent(w, r, filename, time.Time{}, bytes.NewReader(data))
 }
 

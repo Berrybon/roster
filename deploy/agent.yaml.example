@@ -29,6 +29,10 @@ state_path: ""
 # passende Binary vom Server und startet neu. Auf true setzen, um das abzuschalten.
 disable_auto_update: false
 
+# Optional: Schlüssel für signierte Agent-Updates lokal festlegen (Base64). Leer = der im
+# Agent eingebaute Schlüssel. Updates ohne passende Signatur werden dann abgelehnt.
+# update_public_key: ""
+
 # Suche nach verfügbaren Betriebssystem-Updates/Patches (im Hintergrund, gecached).
 # Intervall (Default 6h) und Abschalter:
 update_check_interval: "6h"

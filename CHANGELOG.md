@@ -7,6 +7,7 @@ All notable changes to Roster are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Signed agent updates: official builds sign every agent binary (Ed25519, over platform, version and hash). Signed agents only accept correctly signed, newer versions – a compromised server can no longer push a foreign agent. Key can be pinned in `agent.yaml` (`update_public_key`); `make agent-signing-key` for self-builders.
 - Agent: individual features can be disabled locally in `agent.yaml` under `permissions` (terminal, remote_desktop, files, scripts, software, services, guest_power, reboot, active_response, agent_update). Not set = allowed, `false` = disabled; the server cannot lift it. The device page shows “Features locally disabled”.
 
 ## [0.48.2] - 2027-01-01

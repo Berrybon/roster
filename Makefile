@@ -11,7 +11,7 @@ AGENT_EMBED := internal/server/agentdist/bin
 # damit sie auch auf Windows 7/8 und Server 2008 R2–2012 R2 starten (siehe tools/pepatch).
 PEPATCH := go run ./tools/pepatch
 
-.PHONY: help web server agent agents-embed clients-embed viewer tray install-tray install-tray-autostart uninstall-tray build test vet tidy clean run-server cross demo-sim
+.PHONY: help web server agent agents-embed agent-signing-key clients-embed viewer tray install-tray install-tray-autostart uninstall-tray build test vet tidy clean run-server cross demo-sim
 
 help: ## Diese Hilfe anzeigen
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-14s\033[0m %s\n",$$1,$$2}'
@@ -19,15 +19,32 @@ help: ## Diese Hilfe anzeigen
 web: ## Frontend bauen (nach web/dist, wird ins Server-Binary eingebettet)
 	cd web && npm install && npm run build
 
-agents-embed: ## Agent-Binaries für alle Plattformen ins Server-Embed cross-kompilieren
-	mkdir -p $(AGENT_EMBED)
-	$(GOFLAGS) GOOS=linux   GOARCH=amd64 go build -ldflags "$(LDFLAGS)" -o $(AGENT_EMBED)/agent-linux-amd64       ./cmd/agent
-	$(GOFLAGS) GOOS=linux   GOARCH=arm64 go build -ldflags "$(LDFLAGS)" -o $(AGENT_EMBED)/agent-linux-arm64       ./cmd/agent
-	$(GOFLAGS) GOOS=darwin  GOARCH=amd64 go build -ldflags "$(LDFLAGS)" -o $(AGENT_EMBED)/agent-darwin-amd64      ./cmd/agent
-	$(GOFLAGS) GOOS=darwin  GOARCH=arm64 go build -ldflags "$(LDFLAGS)" -o $(AGENT_EMBED)/agent-darwin-arm64      ./cmd/agent
-	$(GOFLAGS) GOOS=windows GOARCH=amd64 go build -ldflags "$(LDFLAGS)" -o $(AGENT_EMBED)/agent-windows-amd64.exe ./cmd/agent
-	$(PEPATCH) $(AGENT_EMBED)/agent-windows-amd64.exe
-	$(GOFLAGS) GOOS=freebsd GOARCH=amd64 go build -ldflags "$(LDFLAGS)" -o $(AGENT_EMBED)/agent-freebsd-amd64      ./cmd/agent
+# Signaturschlüssel für Agent-Updates (cmd/agentsign). Liegt er vor (Datei oder
+# ROSTER_AGENT_SIGNING_KEY), bekommen die Agents den öffentlichen Schlüssel eingebaut und
+# jedes Binary eine .sig – diese Agents nehmen danach nur noch signierte Updates an.
+# Ohne Schlüssel (z. B. Selbstbau/Docker): unsignierte Agents wie bisher.
+SIGN_KEY ?= $(HOME)/.config/roster/agent-signing.key
+AGENT_PLATFORMS := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 freebsd/amd64
+
+agents-embed: ## Agent-Binaries für alle Plattformen ins Server-Embed cross-kompilieren (signiert, falls Schlüssel vorhanden)
+	@set -e; mkdir -p $(AGENT_EMBED); rm -f $(AGENT_EMBED)/*.sig; \
+	KEYARG=""; if [ -f "$(SIGN_KEY)" ]; then KEYARG="-key $(SIGN_KEY)"; fi; \
+	SIGNER=""; PUB=""; \
+	if [ -n "$$KEYARG" ] || [ -n "$$ROSTER_AGENT_SIGNING_KEY" ]; then \
+		SIGNER=$$(mktemp); go build -o $$SIGNER ./cmd/agentsign; PUB=$$($$SIGNER $$KEYARG -pub); \
+		echo "Agents werden signiert (Schlüssel $$PUB)"; \
+	else echo "WARNUNG: kein Signaturschlüssel ($(SIGN_KEY)) – Agents werden unsigniert gebaut"; fi; \
+	LD="$(LDFLAGS)"; if [ -n "$$PUB" ]; then LD="$$LD -X github.com/boonkerz/roster/internal/agent/update.PublicKey=$$PUB"; fi; \
+	for pf in $(AGENT_PLATFORMS); do \
+		os=$${pf%/*}; arch=$${pf#*/}; out=$(AGENT_EMBED)/agent-$$os-$$arch; [ $$os = windows ] && out=$$out.exe; \
+		echo "  $$os/$$arch"; $(GOFLAGS) GOOS=$$os GOARCH=$$arch go build -ldflags "$$LD" -o $$out ./cmd/agent; \
+		if [ $$os = windows ]; then $(PEPATCH) $$out; fi; \
+		if [ -n "$$SIGNER" ]; then $$SIGNER $$KEYARG -version $(VERSION) -platform $$os-$$arch $$out; fi; \
+	done; \
+	if [ -n "$$SIGNER" ]; then rm -f $$SIGNER; fi
+
+agent-signing-key: ## Neuen Signaturschlüssel für Agent-Updates erzeugen (nach $(SIGN_KEY))
+	@mkdir -p $(dir $(SIGN_KEY)); go run ./cmd/agentsign -genkey $(SIGN_KEY)
 
 # Viewer und Taskleisten-App in derselben Version wie der Server einbetten – sonst liefert
 # „Einstellungen → Downloads“ veraltete Clients aus (macOS nur über den Release-Workflow).

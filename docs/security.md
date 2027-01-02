@@ -99,6 +99,25 @@ disabled command is answered with exit code 126 and a notice; the device page sh
 typo never silently means “allowed”. `disable_remote: true` still disables terminal, remote
 control and files together.
 
+## Signed agent updates
+
+Official builds sign every agent binary with an Ed25519 key. The public key is built into the
+agent; such an agent only accepts an update if
+
+- the signature matches binary, platform and version, and
+- the version is **newer** than the running one (no downgrade to an older signed version).
+
+A compromised server therefore cannot push a foreign agent that ignores, for example, the
+[local restrictions](#local-restrictions-on-the-agent). Rejected updates show up on the device as
+“Agent update failed”.
+
+Optionally, pin the key locally in `agent.yaml` (`update_public_key`).
+
+**Self-built:** Without a key, `make server` builds unsigned agents that accept updates without
+verification, as before. Own key: `make agent-signing-key` (creates
+`~/.config/roster/agent-signing.key`); from then on `make server` signs automatically. Keep the
+key safe – without it your agents will not accept updates anymore.
+
 ## Host security monitoring
 
 The server fetches five public IP block lists once a day over HTTPS (Spamhaus DROP, blocklist.de, Feodo Tracker, CINS Army, Tor exit nodes) when threat intelligence is enabled (default). No data about your devices is sent; switch it off under Settings → Security monitoring if outbound requests are not wanted.

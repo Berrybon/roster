@@ -104,6 +104,25 @@ Oberfläche „Funktionen lokal gesperrt“. Ein unbekannter Schlüssel unter `p
 Konfigurationsfehler – ein Tippfehler soll nicht stillschweigend „erlaubt“ bedeuten.
 `disable_remote: true` sperrt wie bisher Terminal, Fernsteuerung und Dateien zusammen.
 
+## Signierte Agent-Updates
+
+Offizielle Builds signieren jedes Agent-Binary mit einem Ed25519-Schlüssel. Der öffentliche
+Schlüssel ist im Agent eingebaut; ein solcher Agent übernimmt ein Update nur, wenn
+
+- die Signatur zu Binary, Plattform und Version passt und
+- die Version **neuer** ist als die laufende (keine Rückstufung auf eine ältere, signierte Version).
+
+Ein kompromittierter Server kann so keinen fremden Agenten unterschieben, der z. B. die
+[lokalen Sperren](#lokale-sperren-am-agenten) ignoriert. Abgelehnte Updates erscheinen am Gerät
+als „Agent-Update fehlgeschlagen“.
+
+Optional lässt sich der Schlüssel in der `agent.yaml` lokal festlegen (`update_public_key`).
+
+**Selbst gebaut:** Ohne Schlüssel baut `make server` unsignierte Agents, die Updates wie bisher
+ohne Prüfung übernehmen. Eigener Schlüssel: `make agent-signing-key` (legt
+`~/.config/roster/agent-signing.key` an), danach signiert `make server` automatisch. Schlüssel
+sicher aufbewahren – ohne ihn nehmen die eigenen Agents keine Updates mehr an.
+
 ## Sicherheitsüberwachung der Hosts
 
 Der Server lädt einmal täglich per HTTPS fünf öffentliche IP-Blocklisten (Spamhaus DROP, blocklist.de, Feodo Tracker, CINS Army, Tor-Exit-Nodes), wenn Bedrohungsdaten aktiv sind (Standard). Es werden keine Daten über Ihre Geräte gesendet; unter Einstellungen → Sicherheitsüberwachung lässt sich der Abruf abschalten.

@@ -41,6 +41,9 @@ type Config struct {
 	// Permissions sperrt einzelne Funktionen lokal (siehe Paket perm): nicht gesetzt
 	// oder true = erlaubt, false = gesperrt. Der Server kann das nicht aufheben.
 	Permissions map[string]bool `yaml:"permissions"`
+	// UpdatePublicKey pinnt lokal den Schlüssel für signierte Agent-Updates (Base64).
+	// Leer = der im Agent eingebaute Schlüssel (signierte Builds) bzw. keine Prüfung.
+	UpdatePublicKey string `yaml:"update_public_key"`
 }
 
 // Load liest die Agent-Konfiguration. configPath ist erforderlich.
