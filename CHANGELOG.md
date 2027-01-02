@@ -7,6 +7,8 @@ All notable changes to Roster are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Proxmox: read-only mode without root – the agent queries the local Proxmox API with a token (role PVEAuditor) instead of `pvesh` (`proxmox_api` in `agent.yaml`). Start/stop and triggering backups are disabled in this mode.
+- Proxmox: change per backup (PBS incremental, from the task log, “reused” instead of “dirty”) in the guest list; the backup check can fail above a threshold (`max. change (%)`), e.g. as a ransomware indicator.
 - Signed agent updates: official builds sign every agent binary (Ed25519, over platform, version and hash). Signed agents only accept correctly signed, newer versions – a compromised server can no longer push a foreign agent. Key can be pinned in `agent.yaml` (`update_public_key`); `make agent-signing-key` for self-builders.
 - Agent: individual features can be disabled locally in `agent.yaml` under `permissions` (terminal, remote_desktop, files, scripts, software, services, guest_power, reboot, active_response, agent_update). Not set = allowed, `false` = disabled; the server cannot lift it. The device page shows “Features locally disabled”.
 

@@ -307,6 +307,8 @@ export interface ProxmoxGuest {
   backup_task_at?: string;
   backup_task_msg?: string;
   backup_job?: boolean; // fehlt = unbekannt
+  backup_changed_bytes?: number; // Änderung des letzten Laufs (PBS-inkrementell)
+  backup_changed_pct?: number;   // dito in Prozent; fehlt = unbekannt
   replicated_at?: string; // jüngster ZFS-Replikations-Snapshot (z. B. Miyagi), unabhängig vom PVE-Backup
   replication_label?: string; // Snapshot-Label, z. B. "zsync"
 }

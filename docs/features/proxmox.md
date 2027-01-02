@@ -20,6 +20,7 @@ directly — everything travels through the agent's normal check-in and command 
 | Latest backup per guest (time, size, storage, count) | content of every storage with `backup` content (local, NFS, **PBS** …) |
 | Result of the last backup run per guest | vzdump tasks; job runs are parsed from their task log (`Finished` / `failed - …`) |
 | Guest not in any backup job | `/cluster/backup-info/not-backed-up` (PVE ≥ 7.1) |
+| Change per backup (PBS incremental) | task log: `reused … (95%)` for VMs, `had to backup … of …` for containers; “reused” instead of “dirty”, so a stop/start does not cause false alarms |
 | Backup-capable storages (name, node, shared) | `/cluster/resources?type=storage`, everything with `backup` content — this fills the target dropdown in the backup form |
 
 The guest list is fetched on every check-in so the status is right straight after an
@@ -30,6 +31,32 @@ logs never change and are remembered per task.
     The API-token integration under *Settings → Proxmox* (guest reboot as check
     remediation) keeps working independently. The agent-based view needs no configuration
     at all.
+
+## Read-only mode with an API token (no root)
+
+Instead of `pvesh` as root, the agent can query the **local Proxmox API with a token**. It then
+does not need root; a token with the **PVEAuditor** role is enough:
+
+```bash
+pveum user add roster@pve
+pveum user token add roster@pve monitor --privsep 0
+pveum acl modify / --users roster@pve --roles PVEAuditor
+```
+
+In `agent.yaml`:
+
+```yaml
+proxmox_api:
+  url: https://localhost:8006        # default
+  token_id: roster@pve!monitor
+  token_secret: 00000000-0000-0000-0000-000000000000
+  verify_tls: false                  # PVE is usually self-signed
+```
+
+Guests, backup status, backup check and change size work as above. **Start/stop and triggering
+backups** are disabled in this mode (`guest_power`); the token would not be allowed to anyway.
+Together with the [local restrictions](../security.md#local-restrictions-on-the-agent) this gives
+a monitoring-only setup.
 
 ## Controlling guests
 
@@ -61,6 +88,7 @@ Add the check type **Proxmox backups** to a policy and assign it to the PVE host
 | Exclude VMIDs | — | guests to skip |
 | include stopped | on | powered-off guests need a current backup too |
 | require backup job | on | failing when a guest is in no backup job |
+| max. change (%) | off | fails if a guest's last backup changed more than this; a sudden large change can indicate ransomware |
 
 Templates are never checked. The check fails if any selected guest has **no backup**, an
 **outdated** one, a **failed last run**, or (optionally) **no backup job**, and lists the

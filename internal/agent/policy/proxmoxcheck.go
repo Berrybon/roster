@@ -3,12 +3,11 @@ package policy
 import (
 	"context"
 	"fmt"
-	"strconv"
-	"strings"
 	"time"
 
 	"github.com/boonkerz/roster/internal/agent/collect"
 	"github.com/boonkerz/roster/internal/shared"
+	"github.com/boonkerz/roster/internal/shared/pve"
 )
 
 // proxmoxBackupCheck prüft den Backup-Stand der Proxmox-Gäste. Konfiguration:
@@ -34,101 +33,27 @@ func proxmoxBackupCheck(ctx context.Context, c shared.CheckSpec) shared.CheckRes
 }
 
 // evalProxmoxBackup wertet den Backup-Stand gegen die Konfiguration aus (rein, testbar).
+//
+//	max_change_pct     – Warnung, wenn sich das letzte Backup um mehr als so viel Prozent
+//	                     geändert hat (PBS-inkrementell; z. B. Ransomware-Verdacht; 0 = aus)
 func evalProxmoxBackup(c shared.CheckSpec, guests []shared.ProxmoxGuest, now time.Time) shared.CheckResult {
-	maxAge := 26.0
+	r := pve.DefaultBackupRules()
 	if v, ok := numConfig(c, "max_age_hours"); ok && v > 0 {
-		maxAge = v
+		r.MaxAgeHours = v
 	}
-	only := vmidSet(strConfig(c, "vmids"))
-	exclude := vmidSet(strConfig(c, "exclude_vmids"))
-	includeStopped := boolConfig(c, "include_stopped", true)
-	includeTemplates := boolConfig(c, "include_templates", false)
-	requireJob := boolConfig(c, "require_job", true)
-
-	var problems []string
-	checked := 0
-	fromLog := 0    // Stand nur aus dem vzdump-Protokoll (Archiv-Speicher nicht lesbar)
-	replicated := 0 // kein PVE-Backup, aber eine aktuelle ZFS-Replikation (z. B. Miyagi) deckt ab
-	var oldest time.Duration
-	for _, g := range guests {
-		switch {
-		case len(only) > 0 && !only[g.VMID], exclude[g.VMID]:
-			continue
-		case g.Template && !includeTemplates:
-			continue
-		case g.Status != "running" && !includeStopped:
-			continue
-		}
-		checked++
-		label := strconv.Itoa(g.VMID)
-		if g.Name != "" {
-			label += " " + g.Name
-		}
-		// effectiveAt: das jüngere von BackupAt (PVE-Backup) und ReplicatedAt (ZFS-Pull-
-		// Replikation, z. B. Miyagi via zsync-Property). Die Replikation läuft komplett am
-		// PVE-Backup-Subsystem vorbei (kein vzdump, keine Backup-Storage) und ist sonst für
-		// diesen Check unsichtbar – ein Gast, der nur so gesichert wird, soll trotzdem grün sein.
-		effectiveAt := g.BackupAt
-		if g.ReplicatedAt != nil && (effectiveAt == nil || g.ReplicatedAt.After(*effectiveAt)) {
-			effectiveAt = g.ReplicatedAt
-		}
-		fresh := effectiveAt != nil && now.Sub(*effectiveAt) <= time.Duration(maxAge*float64(time.Hour))
-		switch {
-		case g.BackupTaskStatus == "failed":
-			msg := "letzter Lauf fehlgeschlagen"
-			if g.BackupTaskMsg != "" {
-				msg += ": " + g.BackupTaskMsg
-			}
-			problems = append(problems, label+" ("+msg+")")
-		case effectiveAt == nil:
-			problems = append(problems, label+" (kein Backup)")
-		case !fresh:
-			problems = append(problems, fmt.Sprintf("%s (letztes Backup vor %s)", label, ageText(now.Sub(*effectiveAt))))
-		case requireJob && g.BackupJob != nil && !*g.BackupJob && g.ReplicatedAt == nil:
-			problems = append(problems, label+" (in keinem Backup-Job)")
-		default:
-			if age := now.Sub(*effectiveAt); age > oldest {
-				oldest = age
-			}
-			switch {
-			case g.BackupAt == nil:
-				// Keine Spur im PVE-Backup-Subsystem – ausschließlich per ZFS-Replikation gesichert.
-				replicated++
-			case g.BackupStorage == "":
-				// Der Collector lässt BackupStorage leer, wenn er den Stand aus einem
-				// erfolgreichen vzdump-Lauf ableitet, weil der Zielspeicher gerade nicht
-				// lesbar ist (z. B. Backup-Rechner schläft).
-				fromLog++
-			}
-		}
+	if v, ok := numConfig(c, "max_change_pct"); ok && v > 0 {
+		r.MaxChangePct = v
 	}
-
-	if checked == 0 {
-		return unknownCheck(c, "keine passenden Gäste gefunden")
+	r.Only = pve.VMIDSet(strConfig(c, "vmids"))
+	r.Exclude = pve.VMIDSet(strConfig(c, "exclude_vmids"))
+	r.IncludeStopped = boolConfig(c, "include_stopped", true)
+	r.IncludeTemplates = boolConfig(c, "include_templates", false)
+	r.RequireJob = boolConfig(c, "require_job", true)
+	status, value, out := pve.EvalBackups(r, guests, now)
+	if status == "unknown" {
+		return unknownCheck(c, out)
 	}
-	if len(problems) > 0 {
-		out := fmt.Sprintf("%d von %d Gästen ohne aktuelles Backup: %s", len(problems), checked, strings.Join(problems, ", "))
-		return shared.CheckResult{CheckID: c.ID, Status: "failing", Value: float64(len(problems)), Output: trunc(out)}
-	}
-	out := fmt.Sprintf("%d Gäste gesichert, ältestes Backup vor %s", checked, ageText(oldest))
-	if fromLog > 0 {
-		out += fmt.Sprintf(" – %d davon laut vzdump-Protokoll (Backup-Ziel gerade nicht erreichbar)", fromLog)
-	}
-	if replicated > 0 {
-		out += fmt.Sprintf(" – %d davon nur per ZFS-Replikation (kein PVE-Backup)", replicated)
-	}
-	return shared.CheckResult{CheckID: c.ID, Status: "passing", Value: 0, Output: out}
-}
-
-// vmidSet liest eine kommagetrennte VMID-Liste.
-func vmidSet(s string) map[int]bool {
-	out := map[int]bool{}
-	for _, part := range strings.FieldsFunc(s, func(r rune) bool { return r == ',' || r == ' ' || r == ';' }) {
-		if id, err := strconv.Atoi(part); err == nil {
-			out[id] = true
-		}
-	}
-	return out
+	return shared.CheckResult{CheckID: c.ID, Status: status, Value: value, Output: trunc(out)}
 }
 
 // boolConfig liest einen Wahrheitswert mit Standard.

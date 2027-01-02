@@ -1066,13 +1066,13 @@ func (s *Store) ReplaceProxmox(ctx context.Context, deviceID string, info *share
 			if _, err := tx.ExecContext(ctx, s.rebind(`
 				INSERT INTO proxmox_guests (device_id, node, vmid, type, name, status, template, cpus, cpu, mem, maxmem, maxdisk, uptime,
 					backup_at, backup_size, backup_storage, backup_count, backup_task_status, backup_task_at, backup_task_msg, backup_job,
-					replicated_at, replication_label, updated_at)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+					replicated_at, replication_label, backup_changed_bytes, backup_changed_pct, updated_at)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
 				deviceID, g.Node, g.VMID, g.Type, g.Name, g.Status, g.Template, g.CPUs, g.CPU,
 				int64(g.Mem), int64(g.MaxMem), int64(g.MaxDisk), int64(g.Uptime),
 				utcPtr(g.BackupAt), int64(g.BackupSize), g.BackupStorage, g.BackupCount,
 				g.BackupTaskStatus, utcPtr(g.BackupTaskAt), g.BackupTaskMsg, g.BackupJob,
-				utcPtr(g.ReplicatedAt), g.ReplicationLabel, now); err != nil {
+				utcPtr(g.ReplicatedAt), g.ReplicationLabel, int64(g.BackupChangedBytes), g.BackupChangedPct, now); err != nil {
 				return err
 			}
 		}
@@ -1095,7 +1095,7 @@ func (s *Store) ProxmoxGuestsFor(ctx context.Context, deviceID string) ([]model.
 	rows, err := s.db.QueryContext(ctx, s.rebind(`
 		SELECT node, vmid, type, name, status, template, cpus, cpu, mem, maxmem, maxdisk, uptime,
 			backup_at, backup_size, backup_storage, backup_count, backup_task_status, backup_task_at, backup_task_msg, backup_job,
-			replicated_at, replication_label
+			replicated_at, replication_label, backup_changed_bytes, backup_changed_pct
 		FROM proxmox_guests WHERE device_id=? ORDER BY vmid`), deviceID)
 	if err != nil {
 		return nil, err
@@ -1106,11 +1106,16 @@ func (s *Store) ProxmoxGuestsFor(ctx context.Context, deviceID string) ([]model.
 		var g model.ProxmoxGuest
 		var backupAt, taskAt, replicatedAt sql.NullTime
 		var job sql.NullBool
+		var changedPct sql.NullFloat64
 		if err := rows.Scan(&g.Node, &g.VMID, &g.Type, &g.Name, &g.Status, &g.Template, &g.CPUs, &g.CPU,
 			&g.Mem, &g.MaxMem, &g.MaxDisk, &g.Uptime,
 			&backupAt, &g.BackupSize, &g.BackupStorage, &g.BackupCount, &g.BackupTaskStatus, &taskAt, &g.BackupTaskMsg, &job,
-			&replicatedAt, &g.ReplicationLabel); err != nil {
+			&replicatedAt, &g.ReplicationLabel, &g.BackupChangedBytes, &changedPct); err != nil {
 			return nil, err
+		}
+		if changedPct.Valid {
+			v := changedPct.Float64
+			g.BackupChangedPct = &v
 		}
 		if backupAt.Valid {
 			t := backupAt.Time

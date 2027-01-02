@@ -100,6 +100,8 @@ export function ProxmoxPanel({ device, canOperate }: { device: Device; canOperat
       g.backup_count && `${t("Anzahl")}: ${g.backup_count}`,
       g.backup_task_at && `${t("Letzter Lauf")}: ${new Date(g.backup_task_at).toLocaleString()}`,
       g.backup_task_msg,
+      g.backup_changed_pct != null && t("Geändert seit dem vorigen Backup: {pct} %{size}", {
+        pct: g.backup_changed_pct.toFixed(1), size: g.backup_changed_bytes ? ` (${formatBytes(g.backup_changed_bytes)})` : "" }),
       g.replicated_at && `${t("ZFS-Replikation")} (${g.replication_label || "zsync"}): ${new Date(g.replicated_at).toLocaleString()}`,
       g.backup_job === false && g.replicated_at && t("Kein Proxmox-Job – zuletzt per ZFS-Replikation gesichert"),
     ].filter(Boolean).join("\n");
@@ -111,6 +113,9 @@ export function ProxmoxPanel({ device, canOperate }: { device: Device; canOperat
         {st === "replicated" && <span className="badge badge-online">{t("ZFS-repliziert")} {relTime(g.replicated_at)}</span>}
         {(st === "ok" || st === "nojob") && <span className="badge badge-online">{relTime(g.backup_at)}</span>}
         {g.backup_size ? <span className="muted small" style={{ marginLeft: 6 }}>{formatBytes(g.backup_size)}</span> : null}
+        {g.backup_changed_pct != null && (
+          <span className="muted small" style={{ marginLeft: 6 }} title={t("Geändert seit dem vorigen Backup")}>Δ {g.backup_changed_pct < 1 ? "<1" : g.backup_changed_pct.toFixed(0)} %</span>
+        )}
         {g.backup_job === false && st !== "replicated" && <span className="badge badge-warn" style={{ marginLeft: 6 }}>{t("kein Backup-Job")}</span>}
         {st === "failed" && g.backup_task_msg && <div className="muted small">{g.backup_task_msg}</div>}
       </span>

@@ -482,6 +482,10 @@ type ProxmoxGuest struct {
 	BackupTaskMsg    string     `json:"backup_task_msg,omitempty"`
 	// ... und ob er überhaupt in einem Backup-Job steckt (nil = unbekannt).
 	BackupJob *bool `json:"backup_job,omitempty"`
+	// Änderungsmenge des letzten erfolgreichen Laufs gegenüber dem vorigen Backup
+	// (PBS-inkrementell: „reused" bzw. „had to backup"). nil = unbekannt.
+	BackupChangedBytes uint64   `json:"backup_changed_bytes,omitempty"`
+	BackupChangedPct   *float64 `json:"backup_changed_pct,omitempty"`
 
 	// ReplicatedAt: jüngster Snapshot einer ZFS-Pull-Replikation (z. B. bashclub/miyagi-backup
 	// via "zsync"-Property), die am regulären Backup-Subsystem vorbeiläuft und daher sonst

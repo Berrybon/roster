@@ -2252,4 +2252,8 @@ export const EN: Record<string, string> = {
   "lokal gesperrt": "locally disabled",
   "Lokal in der agent.yaml gesperrt: {list}": "Locally disabled in agent.yaml: {list}",
   "Funktionen lokal gesperrt ({n})": "Features locally disabled ({n})",
+  "max. Änderung (%)": "max. change (%)",
+  "Failing, wenn sich das letzte Backup eines Gasts stärker geändert hat (nur bei inkrementellen Backups auf einen Proxmox Backup Server bekannt). Plötzlich viel Änderung kann z. B. auf Verschlüsselung durch Ransomware hindeuten. Leer = aus.": "Failing if a guest's last backup changed more than this (only known for incremental backups to a Proxmox Backup Server). A sudden large change can indicate, for example, encryption by ransomware. Empty = off.",
+  "Geändert seit dem vorigen Backup: {pct} %{size}": "Changed since the previous backup: {pct} %{size}",
+  "Geändert seit dem vorigen Backup": "Changed since the previous backup",
 };

@@ -44,6 +44,7 @@ import (
 	"github.com/boonkerz/roster/internal/netscan"
 	"github.com/boonkerz/roster/internal/shared"
 	"github.com/boonkerz/roster/internal/shared/agentsig"
+	"github.com/boonkerz/roster/internal/shared/pve"
 	"github.com/boonkerz/roster/internal/snmp"
 )
 
@@ -203,6 +204,12 @@ func (p *program) run(ctx context.Context) {
 		return
 	}
 	perm.Set(cfg.Permissions)
+	if a := cfg.ProxmoxAPI; a != nil {
+		collect.UseProxmoxAPI(pve.API{BaseURL: a.URL, TokenID: a.TokenID, TokenSecret: a.TokenSecret, VerifyTLS: a.VerifyTLS})
+		// Nur-Lese-Zugang: Gäste steuern/Backups anstoßen geht damit nicht.
+		perm.Deny(perm.GuestPower)
+		p.log.Info("proxmox über die api (token)", "url", a.URL, "token", a.TokenID)
+	}
 	update.CurrentVersion = version
 	update.SetPublicKey(cfg.UpdatePublicKey)
 	if update.PublicKey != "" {

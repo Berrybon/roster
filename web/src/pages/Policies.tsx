@@ -245,6 +245,7 @@ function PolicyEditor({
   const [cPbAge, setCPbAge] = useState("26");         // Proxmox-Backup: max. Alter (h)
   const [cPbVmids, setCPbVmids] = useState("");       // Proxmox-Backup: nur diese VMIDs
   const [cPbExclude, setCPbExclude] = useState("");   // Proxmox-Backup: diese VMIDs auslassen
+  const [cPbChange, setCPbChange] = useState("");     // Proxmox-Backup: max. Änderung (%), leer = aus
   const [cPbStopped, setCPbStopped] = useState(true);  // Proxmox-Backup: gestoppte Gäste mitprüfen
   const [cPbJob, setCPbJob] = useState(true);          // Proxmox-Backup: Backup-Job verlangen
   const [cTempSensor, setCTempSensor] = useState("");  // Temperatur: nur Sensoren mit diesem Namensteil
@@ -307,6 +308,7 @@ function PolicyEditor({
         config = { max_age_hours: Number(cPbAge || 26), include_stopped: cPbStopped, require_job: cPbJob };
         if (cPbVmids.trim() !== "") config.vmids = cPbVmids.trim();
         if (cPbExclude.trim() !== "") config.exclude_vmids = cPbExclude.trim();
+        if (Number(cPbChange) > 0) config.max_change_pct = Number(cPbChange);
       } else if (cType === "ad") {
         config = { mode: cAdMode };
         const ap = AD_PARAMS[cAdMode];
@@ -402,6 +404,7 @@ function PolicyEditor({
     setCPbAge(cfg.max_age_hours !== undefined ? String(cfg.max_age_hours) : "26");
     setCPbVmids(str(cfg.vmids));
     setCPbExclude(str(cfg.exclude_vmids));
+    setCPbChange(cfg.max_change_pct !== undefined ? String(cfg.max_change_pct) : "");
     setCPbStopped(cfg.include_stopped !== false);
     setCPbJob(cfg.require_job !== false);
     setCFanSensor(c.type === "fan" ? str(cfg.sensor) : "");
@@ -603,6 +606,9 @@ function PolicyEditor({
               </label>
               <input placeholder={t("Nur VMIDs (leer = alle)")} value={cPbVmids} onChange={(e) => setCPbVmids(e.target.value)} style={{ minWidth: 150 }} />
               <input placeholder={t("VMIDs ausnehmen")} value={cPbExclude} onChange={(e) => setCPbExclude(e.target.value)} style={{ minWidth: 130 }} />
+              <label className="num" title={t("Failing, wenn sich das letzte Backup eines Gasts stärker geändert hat (nur bei inkrementellen Backups auf einen Proxmox Backup Server bekannt). Plötzlich viel Änderung kann z. B. auf Verschlüsselung durch Ransomware hindeuten. Leer = aus.")}>
+                {t("max. Änderung (%)")}<input type="number" min={1} max={100} value={cPbChange} placeholder="—" onChange={(e) => setCPbChange(e.target.value)} />
+              </label>
               <label className="chip" title={t("Auch ausgeschaltete Gäste müssen ein aktuelles Backup haben.")}>
                 <input type="checkbox" checked={cPbStopped} onChange={(e) => setCPbStopped(e.target.checked)} /> {t("gestoppte mitprüfen")}
               </label>

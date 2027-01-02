@@ -39,8 +39,8 @@ func pruneOption(keepLast int) string { return "keep-last=" + strconv.Itoa(keepL
 // ProxmoxPrune räumt die Backups der angegebenen Gäste auf. Rückgabe: Exit-Code und
 // Ausgabe, deren ERSTE Zeile die Zusammenfassung ist; danach je Archiv eine Zeile.
 func ProxmoxPrune(ctx context.Context, spec PruneSpec, progress func(string)) (int, string) {
-	if !ProxmoxAvailable() {
-		return 1, "dies ist kein Proxmox-VE-Host (pvesh fehlt)"
+	if ok, msg := proxmoxControlAvailable(); !ok {
+		return 1, msg
 	}
 	if spec.KeepLast <= 0 {
 		return 1, "keep_last fehlt – im Backup-Eintrag festlegen, wie viele Sicherungen bleiben sollen"

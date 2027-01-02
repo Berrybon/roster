@@ -21,6 +21,7 @@ Cluster.
 | Letztes Backup je Gast (Zeit, Größe, Speicher, Anzahl) | Inhalt jedes Speichers mit `backup`-Content (lokal, NFS, **PBS** …) |
 | Ergebnis des letzten Backup-Laufs je Gast | vzdump-Tasks; Job-Läufe werden aus ihrem Task-Log geparst (`Finished` / `failed - …`) |
 | Gast in keinem Backup-Job | `/cluster/backup-info/not-backed-up` (PVE ≥ 7.1) |
+| Änderung je Backup (PBS-inkrementell) | Task-Log: `reused … (95%)` bei VMs, `had to backup … of …` bei Containern; „reused“ statt „dirty“, damit ein Stop/Start keine Fehlalarme auslöst |
 | Backup-fähige Speicher (Name, Node, shared) | `/cluster/resources?type=storage`, alles mit `backup`-Content – das füllt das Ziel-Dropdown im Backup-Formular |
 
 Die Gästeliste wird bei jedem Checkin geholt, damit der Status direkt nach einer Aktion
@@ -31,6 +32,32 @@ geparste Task-Logs ändern sich nie und werden je Task gemerkt.
     Die API-Token-Integration unter *Einstellungen → Proxmox* (Gast-Neustart als
     Check-Remediation) funktioniert unabhängig davon weiter. Die agentbasierte Ansicht
     braucht überhaupt keine Konfiguration.
+
+## Nur-Lese-Betrieb mit API-Token (ohne root)
+
+Statt über `pvesh` als root kann der Agent die **lokale Proxmox-API mit einem Token** abfragen.
+Er braucht dann kein root; ein Token mit der Rolle **PVEAuditor** genügt:
+
+```bash
+pveum user add roster@pve
+pveum user token add roster@pve monitor --privsep 0
+pveum acl modify / --users roster@pve --roles PVEAuditor
+```
+
+In der `agent.yaml`:
+
+```yaml
+proxmox_api:
+  url: https://localhost:8006        # Vorgabe
+  token_id: roster@pve!monitor
+  token_secret: 00000000-0000-0000-0000-000000000000
+  verify_tls: false                  # PVE ist meist selbstsigniert
+```
+
+Gäste, Backup-Stand, Backup-Check und Änderungsmenge funktionieren wie oben. **Starten/Stoppen
+und Backups anstoßen** sind in diesem Modus gesperrt (`guest_power`), der Token dürfte es
+ohnehin nicht. Zusammen mit den [lokalen Sperren](../security.md#lokale-sperren-am-agenten)
+ist so ein reiner Überwachungsbetrieb möglich.
 
 ## Gäste steuern
 
@@ -63,6 +90,7 @@ Füge einer Richtlinie den Check-Typ **Proxmox-Backups** hinzu und weise sie dem
 | VMIDs ausnehmen | — | Gäste, die übersprungen werden |
 | gestoppte mitprüfen | an | auch ausgeschaltete Gäste brauchen ein aktuelles Backup |
 | Backup-Job verlangen | an | schlägt fehl, wenn ein Gast in keinem Backup-Job steckt |
+| max. Änderung (%) | aus | schlägt fehl, wenn sich das letzte Backup eines Gasts stärker geändert hat; plötzlich viel Änderung kann auf Ransomware hindeuten |
 
 Templates werden nie geprüft. Der Check schlägt fehl, wenn ein ausgewählter Gast **kein
 Backup**, ein **veraltetes**, einen **fehlgeschlagenen letzten Lauf** oder (optional) **keinen
