@@ -30,6 +30,28 @@ export function Vulnerabilities({ deviceId }: { deviceId: string }) {
     onError: () => setMsg(t("Scan fehlgeschlagen (OSV.dev nicht erreichbar?).")),
   });
   const vulns = data ?? [];
+  // Zwei Listen: behebbar (es gibt eine Version mit Fix) und ohne Update – Letztere
+  // eingeklappt, damit die handlungsrelevanten Treffer oben stehen.
+  const fixable = vulns.filter((v) => !!v.fixed);
+  const unfixed = vulns.filter((v) => !v.fixed);
+  const [showUnfixed, setShowUnfixed] = useState(false);
+  const table = (list: Vulnerability[]) => (
+    <table className="table">
+      <thead><tr><th>{t("Stufe")}</th><th>CVE / OSV</th><th>{t("Paket")}</th><th>{t("Version")}</th><th>{t("Behoben in")}</th><th>{t("Beschreibung")}</th></tr></thead>
+      <tbody>
+        {list.map((v) => (
+          <tr key={v.package + v.vuln_id}>
+            <td><span className={`badge ${sevClass(v.severity)}`}>{v.severity || "—"}</span></td>
+            <td><a href={v.url} target="_blank" rel="noreferrer" className="mono">{v.vuln_id}</a></td>
+            <td className="mono">{v.package}</td>
+            <td className="mono muted">{v.version || "—"}</td>
+            <td className="mono muted">{v.fixed || "—"}</td>
+            <td className="muted small">{v.summary || "—"}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
   const { data: cdata } = useQuery({
     queryKey: ["container-vulns", deviceId],
     queryFn: () => api.get<ContainerVulnerability[]>(`/devices/${deviceId}/container-vulnerabilities`),
@@ -48,23 +70,17 @@ export function Vulnerabilities({ deviceId }: { deviceId: string }) {
       {msg && <p className="form-ok">{msg}</p>}
       {vulns.length === 0 ? (
         <p className="muted">{t("Keine bekannten Schwachstellen (oder noch nicht gescannt).")}</p>
-      ) : (
-        <table className="table">
-          <thead><tr><th>{t("Stufe")}</th><th>CVE / OSV</th><th>{t("Paket")}</th><th>{t("Version")}</th><th>{t("Behoben in")}</th><th>{t("Beschreibung")}</th></tr></thead>
-          <tbody>
-            {vulns.map((v) => (
-              <tr key={v.package + v.vuln_id}>
-                <td><span className={`badge ${sevClass(v.severity)}`}>{v.severity || "—"}</span></td>
-                <td><a href={v.url} target="_blank" rel="noreferrer" className="mono">{v.vuln_id}</a></td>
-                <td className="mono">{v.package}</td>
-                <td className="mono muted">{v.version || "—"}</td>
-                <td className="mono muted">{v.fixed || "—"}</td>
-                <td className="muted small">{v.summary || "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      ) : (<>
+        <h4 className="vuln-sub">{t("Behebbar – Update verfügbar")} <span className="muted">({fixable.length})</span></h4>
+        {fixable.length > 0 ? table(fixable) : <p className="muted small">{t("Keine – für alle Treffer gibt es noch kein Update.")}</p>}
+        {unfixed.length > 0 && <>
+          <h4 className="vuln-sub">
+            <button className="btn ghost sm" onClick={() => setShowUnfixed((x) => !x)}>{showUnfixed ? "▾" : "▸"}</button>{" "}
+            {t("Noch kein Update verfügbar")} <span className="muted">({unfixed.length})</span>
+          </h4>
+          {showUnfixed && table(unfixed)}
+        </>}
+      </>)}
     </section>
     {cvulns.length > 0 && (
       <section className="card" style={{ marginTop: 12 }}>

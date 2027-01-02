@@ -7,6 +7,7 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 ## [Unreleased]
 
 ### Hinzugefügt
+- Schwachstellen: Am Gerät getrennt in „Behebbar – Update verfügbar“ und „Noch kein Update verfügbar“ (eingeklappt), damit die handlungsrelevanten Treffer oben stehen.
 - Proxmox Backup Server: Überwachung ohne Agent (Einstellungen → Proxmox Backup Server, Nur-Lese-Token) – Datastore-Füllstand samt „voll etwa“, Garbage Collection, Verify-, Sync- und Prune-Jobs sowie fehlgeschlagene Verifikationen einzelner Snapshots, mit Schwellen und Meldung an die Kanäle ohne Zuordnung.
 - Proxmox: Backup-Überwachung ganz ohne Agent – der Server fragt Hosts aus Einstellungen → Proxmox alle 10 Minuten selbst über die API ab (Nur-Lese-Token, Rolle PVEAuditor), zeigt Gäste und Backup-Stand dort an und meldet Wechsel an die Kanäle ohne Zuordnung. Gäste lassen sich dort auch starten, stoppen, herunterfahren und neu starten, wenn der Token es darf.
 - Proxmox: Nur-Lese-Betrieb ohne root – der Agent fragt die lokale Proxmox-API mit einem Token (Rolle PVEAuditor) ab statt über `pvesh` (`proxmox_api` in der `agent.yaml`). Starten/Stoppen, Backups und Aufräumen laufen dann ebenfalls über die API – erlaubt ist, was der Token darf (PVEAuditor: nur lesen, PVEVMUser + PVEDatastoreUser: auch steuern).

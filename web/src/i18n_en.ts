@@ -2302,4 +2302,7 @@ export const EN: Record<string, string> = {
   "Signaturen": "Signatures",
   "veraltet": "outdated",
   "Eingetragen": "Registered",
+  "Behebbar – Update verfügbar": "Fixable – update available",
+  "Keine – für alle Treffer gibt es noch kein Update.": "None – there is no update yet for any of the findings.",
+  "Noch kein Update verfügbar": "No update available yet",
 };
