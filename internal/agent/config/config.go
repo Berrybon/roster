@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/boonkerz/roster/internal/agent/perm"
 )
 
 // Config steuert das Verhalten des Agents (aus YAML + ENV).
@@ -36,6 +38,9 @@ type Config struct {
 	DisablePublicIP bool `yaml:"disable_public_ip"`
 	// DisableRemote schaltet die Echtzeit-Funktionen (Wake-Poll, Remote-Terminal) ab.
 	DisableRemote bool `yaml:"disable_remote"`
+	// Permissions sperrt einzelne Funktionen lokal (siehe Paket perm): nicht gesetzt
+	// oder true = erlaubt, false = gesperrt. Der Server kann das nicht aufheben.
+	Permissions map[string]bool `yaml:"permissions"`
 }
 
 // Load liest die Agent-Konfiguration. configPath ist erforderlich.
@@ -62,6 +67,11 @@ func Load(configPath string) (Config, error) {
 	}
 	if cfg.Interval <= 0 {
 		cfg.Interval = 5 * time.Minute
+	}
+	for k := range cfg.Permissions {
+		if !knownPermission(k) {
+			return cfg, fmt.Errorf("unbekannter eintrag permissions.%s in der konfiguration", k)
+		}
 	}
 	return cfg, nil
 }
@@ -96,3 +106,14 @@ func SaveState(path string, st State) error {
 
 // Enrolled gibt an, ob der Agent bereits ein Token besitzt.
 func (s State) Enrolled() bool { return s.AgentToken != "" }
+
+// knownPermission prüft einen Schlüssel unter permissions – ein Tippfehler soll
+// nicht stillschweigend „erlaubt" bedeuten.
+func knownPermission(k string) bool {
+	for _, n := range perm.All {
+		if n == k {
+			return true
+		}
+	}
+	return false
+}

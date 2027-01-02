@@ -2244,4 +2244,12 @@ export const EN: Record<string, string> = {
   "Suche: Gerät oder Text": "Search: device or text",
   "To-dos legst du am Gerät in der Übersicht an. Die offenen Einträge kannst du dir auch aufs Dashboard legen:": "You add to-dos on the device's overview. You can also put the open ones on the dashboard:",
   "„+ Diagramm hinzufügen“ → Quelle „To-dos“.": "“+ Add chart” → source “To-dos”.",
+  "Fernsteuerung": "Remote control",
+  "Proxmox-Gäste steuern": "Control Proxmox guests",
+  "Active Response": "Active response",
+  "Agent-Update": "Agent update",
+  "Terminal ist auf diesem Gerät lokal gesperrt (agent.yaml)": "Terminal is locally disabled on this device (agent.yaml)",
+  "lokal gesperrt": "locally disabled",
+  "Lokal in der agent.yaml gesperrt: {list}": "Locally disabled in agent.yaml: {list}",
+  "Funktionen lokal gesperrt ({n})": "Features locally disabled ({n})",
 };

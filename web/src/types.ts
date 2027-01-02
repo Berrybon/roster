@@ -893,6 +893,7 @@ export interface Device {
   kernel_installed?: string;
   reboot_pending?: "" | "yes" | "no"; // vom Agent je Check-in, "" = unbekannt
   agent_update_error?: string;
+  agent_disabled?: string[]; // lokal in der agent.yaml gesperrte Funktionen
   domain_controller?: DCInfo;
   os_build?: string;
   os_codename?: string;

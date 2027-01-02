@@ -275,21 +275,23 @@ type TaskResult struct {
 
 // Inventory ist der vollständige Hardware-/Netzwerk-Snapshot eines Geräts.
 type Inventory struct {
-	Hostname     string      `json:"hostname"`
-	OS           string      `json:"os"`
-	OSVersion    string      `json:"os_version"`
-	Vendor       string      `json:"vendor"`
-	Model        string      `json:"model"`
-	Serial       string      `json:"serial"`
-	CPUModel     string      `json:"cpu_model"`
-	CPUCores     int         `json:"cpu_cores"`
-	MemoryBytes  uint64      `json:"memory_bytes"`
-	UptimeSec    uint64      `json:"uptime_seconds"`
-	AgentVersion string      `json:"agent_version"`
-	CPUSockets   int         `json:"cpu_sockets,omitempty"`
-	CPUThreads   int         `json:"cpu_threads,omitempty"`
-	Disks        []Disk      `json:"disks"`
-	Interfaces   []Interface `json:"interfaces"`
+	Hostname     string `json:"hostname"`
+	OS           string `json:"os"`
+	OSVersion    string `json:"os_version"`
+	Vendor       string `json:"vendor"`
+	Model        string `json:"model"`
+	Serial       string `json:"serial"`
+	CPUModel     string `json:"cpu_model"`
+	CPUCores     int    `json:"cpu_cores"`
+	MemoryBytes  uint64 `json:"memory_bytes"`
+	UptimeSec    uint64 `json:"uptime_seconds"`
+	AgentVersion string `json:"agent_version"`
+	// AgentDisabled sind die lokal in der agent.yaml gesperrten Funktionen (permissions).
+	AgentDisabled []string    `json:"agent_disabled,omitempty"`
+	CPUSockets    int         `json:"cpu_sockets,omitempty"`
+	CPUThreads    int         `json:"cpu_threads,omitempty"`
+	Disks         []Disk      `json:"disks"`
+	Interfaces    []Interface `json:"interfaces"`
 
 	GPUs          []string       `json:"gpus,omitempty"`
 	PhysicalDisks []PhysicalDisk `json:"physical_disks,omitempty"`

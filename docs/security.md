@@ -70,6 +70,35 @@ Roster is built to be exposed to the internet safely.
 - The built-in VNC server binds to `127.0.0.1` only and runs **only for the duration of a
   session** — never exposed on the LAN.
 
+## Local restrictions on the agent
+
+Individual features can be disabled **on the device itself** in `agent.yaml`. The agent enforces
+this itself; the server can neither change the file nor lift a restriction. This allows, for
+example, a monitoring-only setup on a Proxmox host.
+
+Rule: not set or `true` = allowed (existing installations keep working unchanged),
+`false` = disabled.
+
+```yaml
+permissions:
+  terminal: false         # remote terminal
+  remote_desktop: false   # remote control
+  files: false            # read/write/delete files
+  scripts: false          # scripts, tasks, script checks, flows
+  software: false         # install/remove updates, packages, apps
+  services: false         # control services, processes, containers
+  guest_power: false      # start/stop Proxmox guests, trigger backups
+  reboot: false           # reboot the device
+  active_response: false  # block IPs/users
+  agent_update: false     # agent update (automatic and on request)
+```
+
+Inventory, checks (except script checks), update scanning and backup status keep running. A
+disabled command is answered with exit code 126 and a notice; the device page shows
+“Features locally disabled”. An unknown key under `permissions` is a configuration error, so a
+typo never silently means “allowed”. `disable_remote: true` still disables terminal, remote
+control and files together.
+
 ## Host security monitoring
 
 The server fetches five public IP block lists once a day over HTTPS (Spamhaus DROP, blocklist.de, Feodo Tracker, CINS Army, Tor exit nodes) when threat intelligence is enabled (default). No data about your devices is sent; switch it off under Settings → Security monitoring if outbound requests are not wanted.

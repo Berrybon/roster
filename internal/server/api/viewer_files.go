@@ -334,6 +334,10 @@ func (s *Server) handleViewerFileSession(w http.ResponseWriter, r *http.Request)
 	if !ok {
 		return
 	}
+	if s.agentLocked(r.Context(), devID, "files") {
+		s.writeErr(w, http.StatusForbidden, agentLockedMsg("files"))
+		return
+	}
 	tok := bearerToken(r)
 	if tok == "" {
 		tok = r.URL.Query().Get("token")

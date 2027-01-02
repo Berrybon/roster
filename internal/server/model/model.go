@@ -129,6 +129,7 @@ type Device struct {
 	OSIDLike         string         `json:"os_id_like,omitempty"`
 	RebootPending    string         `json:"reboot_pending,omitempty"`     // "yes" | "no" | "" (unbekannt), vom Agent je Check-in
 	AgentUpdateError string         `json:"agent_update_error,omitempty"` // letzter Fehler beim Selbst-Update
+	AgentDisabled    []string       `json:"agent_disabled,omitempty"`     // lokal in der agent.yaml gesperrte Funktionen
 	DomainController *shared.DCInfo `json:"domain_controller,omitempty"`  // AD-DC-Rolle (nil = kein DC)
 	EnrollTokenID    string         `json:"-"`                            // nur beim Anlegen: verwendetes Enrollment-Token
 	OSVersionID      string         `json:"os_version_id,omitempty"`

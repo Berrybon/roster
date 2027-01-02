@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/boonkerz/roster/internal/agent/perm"
 	"github.com/boonkerz/roster/internal/agent/transport"
 	"github.com/boonkerz/roster/internal/shared"
 )
@@ -45,6 +46,10 @@ func Run(ctx context.Context, client *transport.Client, agentToken string, log *
 				onCheckin()
 			}
 		case "open_terminal":
+			if !perm.Allowed(perm.Terminal) {
+				log.Warn("sitzung lokal gesperrt", "type", wr.Type, "permission", perm.Terminal)
+				continue
+			}
 			log.Info("terminal angefordert", "session", wr.Session, "shell", wr.Shell, "runas", wr.RunAs)
 			go func(s shared.WaitResponse) {
 				// Eine Terminal-Session darf den Agent niemals beenden: ein Panic
@@ -57,6 +62,10 @@ func Run(ctx context.Context, client *transport.Client, agentToken string, log *
 				handleTerminal(ctx, client, agentToken, s.Session, s.Shell, s.RunAs, log)
 			}(wr)
 		case "open_files":
+			if !perm.Allowed(perm.Files) {
+				log.Warn("sitzung lokal gesperrt", "type", wr.Type, "permission", perm.Files)
+				continue
+			}
 			log.Info("datei-sitzung angefordert", "session", wr.Session)
 			go func(s shared.WaitResponse) {
 				defer func() {
@@ -67,6 +76,10 @@ func Run(ctx context.Context, client *transport.Client, agentToken string, log *
 				handleFiles(ctx, client, agentToken, s.Session, log)
 			}(wr)
 		case "open_vnc":
+			if !perm.Allowed(perm.RemoteDesktop) {
+				log.Warn("sitzung lokal gesperrt", "type", wr.Type, "permission", perm.RemoteDesktop)
+				continue
+			}
 			log.Info("fernsteuerung angefordert", "session", wr.Session, "consent", wr.Consent, "notify", wr.Notify)
 			go func(s shared.WaitResponse) {
 				defer func() {

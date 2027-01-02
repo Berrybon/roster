@@ -32,6 +32,7 @@ import (
 	"github.com/boonkerz/roster/internal/agent/fim"
 	"github.com/boonkerz/roster/internal/agent/flow"
 	"github.com/boonkerz/roster/internal/agent/logmon"
+	"github.com/boonkerz/roster/internal/agent/perm"
 	"github.com/boonkerz/roster/internal/agent/persist"
 	"github.com/boonkerz/roster/internal/agent/policy"
 	"github.com/boonkerz/roster/internal/agent/remote"
@@ -200,6 +201,13 @@ func (p *program) run(ctx context.Context) {
 		p.log.Error("konfiguration", "err", err)
 		return
 	}
+	perm.Set(cfg.Permissions)
+	if cfg.DisableRemote {
+		perm.Deny(perm.Terminal, perm.RemoteDesktop, perm.Files)
+	}
+	if d := perm.Disabled(); len(d) > 0 {
+		p.log.Info("lokal gesperrte funktionen", "permissions", d)
+	}
 	client, err := transport.New(cfg.ServerURL, cfg.CACertPath, cfg.InsecureSkipVerify)
 	if err != nil {
 		p.log.Error("transport", "err", err)
@@ -274,7 +282,7 @@ func (p *program) run(ctx context.Context) {
 	p.taskLastRun = map[string]time.Time{}
 	p.checkLastRun = map[string]time.Time{}
 	p.checkLastStatus = map[string]string{}
-	autoUpdate := !cfg.DisableAutoUpdate
+	autoUpdate := !cfg.DisableAutoUpdate && perm.Allowed(perm.AgentUpdate)
 	interval := cfg.Interval
 	for {
 		next, latest := p.checkin(ctx, client, state, version)
@@ -354,6 +362,7 @@ func (p *program) checkin(ctx context.Context, client *transport.Client, state a
 	inv.OSUpdates = p.updates
 	inv.PublicIP = p.publicIP
 	inv.AgentUpdateError = p.updateErr
+	inv.AgentDisabled = perm.Disabled()
 	checks := p.pendingChecks
 	tasks := p.pendingTasks
 	cmds := p.pendingCmdResults
@@ -473,6 +482,16 @@ func (p *program) runPolicy(ctx context.Context) {
 		// ganze Checkin-Schleife anhält – der Agent gälte sonst als offline.
 		cmdCtx, cancelCmd := context.WithTimeout(ctx, cmdTimeout)
 		defer cancelCmd()
+		if need := perm.ForCommand(cmd.Type); need != "" && !perm.Allowed(need) {
+			p.log.Warn("befehl lokal gesperrt", "command", cmd.ID, "type", cmd.Type, "permission", need)
+			p.mu.Lock()
+			p.pendingCmdResults = append(p.pendingCmdResults, shared.CommandResult{
+				CommandID: cmd.ID, ExitCode: 126, Output: perm.Message(need), RanAt: time.Now().UTC(),
+			})
+			p.mu.Unlock()
+			reportNow = true
+			continue
+		}
 		switch cmd.Type {
 		case "run_check":
 			cid, _ := cmd.Payload["check_id"].(string)

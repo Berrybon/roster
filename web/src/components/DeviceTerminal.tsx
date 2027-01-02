@@ -90,6 +90,9 @@ export function DeviceTerminal({ id, os, fill, autoStart, initialShell, initialR
             term.write(`\r\n\x1b[90m[${t("Bestätigung nötig")}]\x1b[0m\r\n`);
             setStatus(t("beendet ({code})", { code: t("Bestätigung nötig") }));
             api.get<ReauthStatus>("/auth/reauth").then(setReauth).catch(() => {});
+          } else if (m.type === "exit" && m.reason === "agent_locked") {
+            term.write(`\r\n\x1b[33m[${t("Terminal ist auf diesem Gerät lokal gesperrt (agent.yaml)")}]\x1b[0m\r\n`);
+            setStatus(t("lokal gesperrt"));
           } else if (m.type === "exit") {
             term.write(`\r\n\x1b[90m[Sitzung beendet – Exit-Code ${m.code}]\x1b[0m\r\n`);
             setStatus(t("beendet ({code})", { code: m.code }));

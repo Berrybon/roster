@@ -52,6 +52,10 @@ type remoteStartResponse struct {
 // handleRemoteStart erzeugt eine Remote-Desktop-Sitzung und weckt den Agent.
 func (s *Server) handleRemoteStart(w http.ResponseWriter, r *http.Request) {
 	deviceID := chi.URLParam(r, "id")
+	if s.agentLocked(r.Context(), deviceID, "remote_desktop") {
+		s.writeErr(w, http.StatusForbidden, agentLockedMsg("remote_desktop"))
+		return
+	}
 	sessID := newSessionID()
 	pass := vncPassword()
 	viewerToken := newSessionID() // 128-bit Capability für die native Viewer-WS

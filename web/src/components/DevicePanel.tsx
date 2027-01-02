@@ -292,6 +292,12 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
           {device.reboot_pending === "yes" && (
             <span className="badge badge-warn" title={t("Das Gerät meldet einen ausstehenden Neustart, z. B. nach Updates.")}>⟳ {t("Neustart ausstehend")}</span>
           )}
+          {(device.agent_disabled?.length ?? 0) > 0 && (
+            <span className="badge badge-unknown"
+              title={t("Lokal in der agent.yaml gesperrt: {list}", { list: device.agent_disabled!.map((k) => permLabel(t, k)).join(", ") })}>
+              🔒 {t("Funktionen lokal gesperrt ({n})", { n: device.agent_disabled!.length })}
+            </span>
+          )}
           {device.agent_update_error && (
             <span className="badge badge-offline" title={device.agent_update_error}>⚠ {t("Agent-Update fehlgeschlagen")}</span>
           )}
@@ -1066,4 +1072,14 @@ function packageMatcher(pkgs: DeployPackage[]) {
 const INSTALL_TYPES = new Set(["install_updates", "install_package", "update_apps", "docker_update"]);
 function runningInstalls(d?: Device) {
   return (d?.commands ?? []).filter((c) => INSTALL_TYPES.has(c.type) && (c.status === "pending" || c.status === "sent"));
+}
+
+// permLabel übersetzt einen Schlüssel aus agent.yaml → permissions.
+function permLabel(t: (s: string) => string, k: string): string {
+  const m: Record<string, string> = {
+    terminal: t("Terminal"), remote_desktop: t("Fernsteuerung"), files: t("Dateien"), scripts: t("Skripte"),
+    software: t("Software installieren"), services: t("Dienste/Prozesse"), guest_power: t("Proxmox-Gäste steuern"),
+    reboot: t("Neustart"), active_response: t("Active Response"), agent_update: t("Agent-Update"),
+  };
+  return m[k] ?? k;
 }
