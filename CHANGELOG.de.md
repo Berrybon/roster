@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+## [0.49.0] - 2027-01-02
+
 ### Hinzugefügt
 - Inventar (Agent 0.49, stündlich erfasst): Mainboard, BIOS, Startmodus UEFI/Legacy, Secure Boot samt Prüfung auf das neue Zertifikat *UEFI CA 2023*, TPM; Speicherbänke (Steckplatz, Größe, Typ, Takt, Hersteller, Modell); Laufwerke mit Typ, Seriennummer und SMART (Zustand, Temperatur, Betriebsstunden, Abnutzung); Verschlüsselung je Volume (BitLocker, LUKS, FileVault); Link-Geschwindigkeit der Netzwerkkarten und DNS-Server. Der Virenschutz wird jetzt ebenfalls regelmäßig gemeldet und steht unter *Sicherheit* ohne Live-Abfrage da.
 - Geräte: Start-Verlauf im Tab *Verlauf* – wann ein Gerät gestartet wurde, ob es ein Neustart war oder es länger aus war (letzte Meldung davor, Dauer). Abgeleitet aus der gemeldeten Laufzeit, kein Agent-Update nötig.
@@ -860,7 +862,8 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 - Proxmox-Gäste über den Agent auf dem PVE-Host (Start/Stop, Backup-Status).
 - Temperatursensoren mit Verlauf und Check `temperature`.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.48.2...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.49.0...HEAD
+[0.49.0]: https://github.com/boonkerz/roster/compare/v0.48.2...v0.49.0
 [0.48.2]: https://github.com/boonkerz/roster/compare/v0.48.1...v0.48.2
 [0.48.1]: https://github.com/boonkerz/roster/compare/v0.48.0...v0.48.1
 [0.48.0]: https://github.com/boonkerz/roster/compare/v0.47.0...v0.48.0

@@ -6,6 +6,8 @@ All notable changes to Roster are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.49.0] - 2027-01-02
+
 ### Added
 - Inventory (agent 0.49, collected hourly): mainboard, BIOS, boot mode UEFI/Legacy, Secure Boot including a check for the new *UEFI CA 2023* certificate, TPM; memory modules (slot, size, type, speed, manufacturer, part number); drives with type, serial and SMART (health, temperature, power-on hours, wear); encryption per volume (BitLocker, LUKS, FileVault); link speed of network adapters and DNS servers. Antivirus is now reported regularly too and shows under *Security* without a live query.
 - Devices: start history in the *History* tab – when a device started, whether it was a restart or it was off for longer (last report before, duration). Derived from the reported uptime, no agent update needed.
@@ -860,7 +862,8 @@ All notable changes to Roster are documented here. The format follows
 - Proxmox guests via the agent on the PVE host (start/stop, backup status).
 - Temperature sensors with history and `temperature` check.
 
-[Unreleased]: https://github.com/boonkerz/roster/compare/v0.48.2...HEAD
+[Unreleased]: https://github.com/boonkerz/roster/compare/v0.49.0...HEAD
+[0.49.0]: https://github.com/boonkerz/roster/compare/v0.48.2...v0.49.0
 [0.48.2]: https://github.com/boonkerz/roster/compare/v0.48.1...v0.48.2
 [0.48.1]: https://github.com/boonkerz/roster/compare/v0.48.0...v0.48.1
 [0.48.0]: https://github.com/boonkerz/roster/compare/v0.47.0...v0.48.0
