@@ -270,6 +270,7 @@ func (d *device) inventory() (shared.Inventory, *shared.MetricsSample) {
 		KernelRunning: d.Kernel, KernelInstalled: d.Kernel, OSBuild: d.OSBuild, OSCodename: d.Codename, OSEdition: d.Edition,
 		Containers: d.containers, Images: d.images, CollectedAt: now.UTC(), DomainController: d.DC,
 	}
+	applyDemoHardware(d, &inv)
 	sec := 0
 	for _, u := range d.updates {
 		if u.Security {

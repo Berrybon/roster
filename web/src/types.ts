@@ -37,6 +37,7 @@ export interface Interface {
   ipv4: string;
   ipv6: string;
   primary?: boolean;
+  speed_mbps?: number;
 }
 
 export interface ListenPort {
@@ -838,11 +839,57 @@ export interface Disk {
   free_bytes: number;
   used_percent: number;
   fs_type: string;
+  encryption?: string; // BitLocker | BitLocker (pausiert) | LUKS | FileVault | none
 }
 
 export interface PhysicalDisk {
   model: string;
   size_bytes: number;
+  device?: string;
+  serial?: string;
+  media_type?: string; // SSD | HDD | NVMe
+  health?: string; // OK | Warnung | Fehler
+  temp_c?: number;
+  power_on_hours?: number;
+  wear_pct?: number;
+}
+
+// HardwareInfo: Mainboard, Firmware, TPM und Speicherbänke (Agent ab 0.49).
+export interface HardwareInfo {
+  board_vendor?: string;
+  board_product?: string;
+  board_version?: string;
+  bios_vendor?: string;
+  bios_version?: string;
+  bios_date?: string;
+  boot_mode?: string;
+  secure_boot?: boolean;
+  secure_boot_ca2023?: boolean;
+  tpm_present?: boolean;
+  tpm_version?: string;
+  tpm_enabled?: boolean;
+  memory_slots?: number;
+  memory_modules?: MemoryModule[];
+}
+
+export interface MemoryModule {
+  slot?: string;
+  bank?: string;
+  manufacturer?: string;
+  part_number?: string;
+  type?: string;
+  size_bytes: number;
+  speed_mhz?: number;
+}
+
+export interface AntivirusInfo {
+  product: string;
+  enabled: boolean;
+  realtime: boolean;
+  signature_age_days: number;
+  version?: string;
+  up_to_date?: boolean;
+  products?: { name: string; enabled: boolean; up_to_date: boolean }[];
 }
 
 export interface UpdateItem {
@@ -992,6 +1039,9 @@ export interface Device {
   updates_checked_at?: string;
   available_updates?: UpdateItem[];
   interfaces?: Interface[];
+  hardware?: HardwareInfo;
+  dns_servers?: string[];
+  antivirus?: AntivirusInfo;
   listen_ports?: ListenPort[];
   docker_containers?: DockerContainer[];
   docker_images?: DockerImage[];

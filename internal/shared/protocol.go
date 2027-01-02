@@ -295,7 +295,12 @@ type Inventory struct {
 
 	GPUs          []string       `json:"gpus,omitempty"`
 	PhysicalDisks []PhysicalDisk `json:"physical_disks,omitempty"`
-	PublicIP      string         `json:"public_ip,omitempty"`
+	// Ab 0.49 (stündlich erfasst): Mainboard/Firmware/TPM/Speicherbänke, DNS-Server und
+	// Virenschutz. nil = älterer Agent oder nicht ermittelbar.
+	Hardware   *HardwareInfo  `json:"hardware,omitempty"`
+	DNSServers []string       `json:"dns_servers,omitempty"`
+	Antivirus  *AntivirusInfo `json:"antivirus,omitempty"`
+	PublicIP   string         `json:"public_ip,omitempty"`
 
 	Software      []SoftwarePackage `json:"software,omitempty"`
 	Printers      []Printer         `json:"printers,omitempty"`
@@ -622,12 +627,73 @@ type Disk struct {
 	FreeBytes   uint64  `json:"free_bytes,omitempty"`
 	UsedPercent float64 `json:"used_percent,omitempty"`
 	FSType      string  `json:"fs_type"`
+	// Encryption: "BitLocker", "LUKS", "FileVault", "BitLocker (aus)" … leer = keine/unbekannt.
+	Encryption string `json:"encryption,omitempty"`
 }
 
 // PhysicalDisk ist ein physisches Laufwerk (Modell + Größe).
 type PhysicalDisk struct {
 	Model     string `json:"model"`
 	SizeBytes uint64 `json:"size_bytes"`
+	// Ab 0.49: Details und SMART (Linux nur mit smartctl, Windows über die
+	// Storage-Zuverlässigkeitszähler). Fehlende Werte bleiben leer bzw. nil.
+	Device       string `json:"device,omitempty"` // z. B. sda, nvme0n1, PhysicalDisk0
+	Serial       string `json:"serial,omitempty"`
+	MediaType    string `json:"media_type,omitempty"` // SSD | HDD | NVMe
+	Health       string `json:"health,omitempty"`     // OK | Warnung | Fehler
+	TempC        *int   `json:"temp_c,omitempty"`
+	PowerOnHours *int   `json:"power_on_hours,omitempty"`
+	WearPct      *int   `json:"wear_pct,omitempty"` // verbrauchte Lebensdauer in % (SSD/NVMe)
+}
+
+// HardwareInfo beschreibt Mainboard, Firmware, TPM und Speicherbänke (Agent ab 0.49,
+// stündlich erfasst). Zeiger-Felder: nil = nicht ermittelbar.
+type HardwareInfo struct {
+	BoardVendor  string `json:"board_vendor,omitempty"`
+	BoardProduct string `json:"board_product,omitempty"`
+	BoardVersion string `json:"board_version,omitempty"`
+	BIOSVendor   string `json:"bios_vendor,omitempty"`
+	BIOSVersion  string `json:"bios_version,omitempty"`
+	BIOSDate     string `json:"bios_date,omitempty"`
+	BootMode     string `json:"boot_mode,omitempty"` // UEFI | Legacy
+	SecureBoot   *bool  `json:"secure_boot,omitempty"`
+	// SecureBootCA2023: das neue Zertifikat „Windows UEFI CA 2023“ steht in der
+	// Secure-Boot-Datenbank (db) – nötig, bevor Microsoft die 2011er-Zertifikate 2026 auslaufen lässt.
+	SecureBootCA2023 *bool          `json:"secure_boot_ca2023,omitempty"`
+	TPMPresent       *bool          `json:"tpm_present,omitempty"`
+	TPMVersion       string         `json:"tpm_version,omitempty"`
+	TPMEnabled       *bool          `json:"tpm_enabled,omitempty"`
+	MemorySlots      int            `json:"memory_slots,omitempty"`
+	MemoryModules    []MemoryModule `json:"memory_modules,omitempty"`
+}
+
+// MemoryModule ist ein bestückter Speicherriegel.
+type MemoryModule struct {
+	Slot         string `json:"slot,omitempty"` // z. B. DIMM_A1
+	Bank         string `json:"bank,omitempty"` // z. B. BANK 0
+	Manufacturer string `json:"manufacturer,omitempty"`
+	PartNumber   string `json:"part_number,omitempty"`
+	Type         string `json:"type,omitempty"` // DDR4, DDR5 …
+	SizeBytes    uint64 `json:"size_bytes"`
+	SpeedMHz     int    `json:"speed_mhz,omitempty"` // MT/s
+}
+
+// AntivirusInfo ist der Stand des Virenschutzes (Windows, ab 0.49 regelmäßig).
+type AntivirusInfo struct {
+	Product      string             `json:"product"`
+	Enabled      bool               `json:"enabled"`
+	RealTime     bool               `json:"realtime"`
+	SignatureAge int                `json:"signature_age_days"` // -1 = unbekannt
+	Version      string             `json:"version,omitempty"`
+	UpToDate     *bool              `json:"up_to_date,omitempty"`
+	Products     []AntivirusProduct `json:"products,omitempty"`
+}
+
+// AntivirusProduct ist ein im Windows-Sicherheitscenter eingetragener Scanner.
+type AntivirusProduct struct {
+	Name     string `json:"name"`
+	Enabled  bool   `json:"enabled"`
+	UpToDate bool   `json:"up_to_date"`
 }
 
 // Interface beschreibt eine Netzwerkschnittstelle inkl. MAC und IPs.
@@ -636,6 +702,8 @@ type Interface struct {
 	MAC  string   `json:"mac"`
 	IPv4 []string `json:"ipv4"`
 	IPv6 []string `json:"ipv6"`
+	// SpeedMbps: ausgehandelte Verbindungsgeschwindigkeit (0 = unbekannt/kein Link).
+	SpeedMbps int `json:"speed_mbps,omitempty"`
 	// Primary: Schnittstelle, über die die Standardroute geht (ab 0.45.0).
 	Primary bool `json:"primary,omitempty"`
 }

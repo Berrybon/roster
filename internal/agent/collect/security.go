@@ -5,6 +5,8 @@ import (
 	"errors"
 	"strconv"
 	"strings"
+
+	"github.com/boonkerz/roster/internal/shared"
 )
 
 func trimSpace(s string) string { return strings.TrimSpace(s) }
@@ -49,25 +51,11 @@ func wrapEvents(raw []byte) string {
 	return string(b)
 }
 
-// AVStatus beschreibt den Virenschutz-Status.
-type AVStatus struct {
-	Product      string `json:"product"`
-	Enabled      bool   `json:"enabled"`
-	RealTime     bool   `json:"realtime"`
-	SignatureAge int    `json:"signature_age_days"` // -1 = unbekannt (Fremdprodukt)
-	Version      string `json:"version,omitempty"`
-	// UpToDate: Signaturen aktuell laut Windows-Sicherheitscenter (nur Fremdprodukte).
-	UpToDate *bool `json:"up_to_date,omitempty"`
-	// Products: alle im Windows-Sicherheitscenter eingetragenen Virenscanner.
-	Products []AVProduct `json:"products,omitempty"`
-}
+// AVStatus beschreibt den Virenschutz-Status (gleiche Struktur wie im Inventar).
+type AVStatus = shared.AntivirusInfo
 
 // AVProduct ist ein im Windows-Sicherheitscenter eingetragener Virenscanner.
-type AVProduct struct {
-	Name     string `json:"name"`
-	Enabled  bool   `json:"enabled"`
-	UpToDate bool   `json:"up_to_date"`
-}
+type AVProduct = shared.AntivirusProduct
 
 // decodeAVState zerlegt productState aus root/SecurityCenter2 (z. B. 0x061100):
 // Bits 12–15 = 1 heißt aktiv, Bits 4–7 = 0 heißt Signaturen aktuell.
@@ -98,11 +86,11 @@ func pickAV(products []AVProduct, defender *AVStatus) AVStatus {
 
 // BitLockerVolume beschreibt den Verschlüsselungsstatus eines Volumes.
 type BitLockerVolume struct {
-	MountPoint   string `json:"mount_point"`
-	Protection   string `json:"protection"` // On | Off | Unknown
-	Percent      int    `json:"percent"`
-	RecoveryKey  string `json:"recovery_key,omitempty"`
-	RecoveryID   string `json:"recovery_id,omitempty"`
+	MountPoint  string `json:"mount_point"`
+	Protection  string `json:"protection"` // On | Off | Unknown
+	Percent     int    `json:"percent"`
+	RecoveryKey string `json:"recovery_key,omitempty"`
+	RecoveryID  string `json:"recovery_id,omitempty"`
 }
 
 // SmartDisk beschreibt die Gesundheit eines physischen Datenträgers.

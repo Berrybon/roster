@@ -42,7 +42,18 @@ CREATE TABLE device_boots (
     PRIMARY KEY (device_id, boot_at)
 );
 
+-- Erweitertes Hardware-Inventar (Agent ab 0.49, stündlich): Mainboard/Firmware/TPM/
+-- Speicherbänke, DNS-Server und Virenschutz als JSON; Link-Geschwindigkeit je Schnittstelle.
+ALTER TABLE devices ADD COLUMN hardware TEXT NOT NULL DEFAULT '';
+ALTER TABLE devices ADD COLUMN dns_servers TEXT NOT NULL DEFAULT '';
+ALTER TABLE devices ADD COLUMN antivirus TEXT NOT NULL DEFAULT '';
+ALTER TABLE interfaces ADD COLUMN speed_mbps INTEGER NOT NULL DEFAULT 0;
+
 -- +goose Down
+ALTER TABLE interfaces DROP COLUMN speed_mbps;
+ALTER TABLE devices DROP COLUMN antivirus;
+ALTER TABLE devices DROP COLUMN dns_servers;
+ALTER TABLE devices DROP COLUMN hardware;
 DROP TABLE device_boots;
 DROP TABLE pbs_servers;
 ALTER TABLE proxmox_hosts DROP COLUMN guests;

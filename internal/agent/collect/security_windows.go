@@ -12,11 +12,20 @@ import (
 // (root/SecurityCenter2, nur auf Client-Windows vorhanden) und den Defender-Status via
 // Get-MpComputerStatus. Ist ein Fremdprodukt aktiv, zählt dieses.
 func AVStatusJSON(ctx context.Context) string {
+	av, err := avStatus(ctx)
+	if err != nil {
+		return jsonOrError(nil, err)
+	}
+	return jsonOrError(av, nil)
+}
+
+// avStatus fragt Sicherheitscenter und Defender in einem PowerShell-Aufruf ab.
+func avStatus(ctx context.Context) (*AVStatus, error) {
 	out, err := psOutput(ctx, `$sc = @(); try { $sc = @(Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -ErrorAction Stop | ForEach-Object { [PSCustomObject]@{ n = "$($_.displayName)"; s = [int]$_.productState } }) } catch {}
 $mp = $null; try { $m = Get-MpComputerStatus -ErrorAction Stop; $mp = [PSCustomObject]@{ en = [bool]$m.AntivirusEnabled; rt = [bool]$m.RealTimeProtectionEnabled; age = [int]$m.AntivirusSignatureAge; ver = "$($m.AMProductVersion)" } } catch {}
 [PSCustomObject]@{ sc = $sc; mp = $mp } | ConvertTo-Json -Compress -Depth 4`)
 	if err != nil {
-		return jsonOrError(nil, err)
+		return nil, err
 	}
 	var r struct {
 		SC json.RawMessage `json:"sc"`
@@ -28,7 +37,7 @@ $mp = $null; try { $m = Get-MpComputerStatus -ErrorAction Stop; $mp = [PSCustomO
 		} `json:"mp"`
 	}
 	if json.Unmarshal(out, &r) != nil {
-		return jsonOrError(nil, errUnparsable)
+		return nil, errUnparsable
 	}
 	// PowerShell 3–5 macht aus einem Ein-Element-Array ein Objekt.
 	type scRow struct {
@@ -54,9 +63,10 @@ $mp = $null; try { $m = Get-MpComputerStatus -ErrorAction Stop; $mp = [PSCustomO
 		def = &AVStatus{Product: "Windows Defender", Enabled: r.MP.En, RealTime: r.MP.Rt, SignatureAge: r.MP.Age, Version: r.MP.Ver}
 	}
 	if def == nil && len(products) == 0 {
-		return jsonOrError(nil, errUnparsable)
+		return nil, errUnparsable
 	}
-	return jsonOrError(pickAV(products, def), nil)
+	av := pickAV(products, def)
+	return &av, nil
 }
 
 // BitLockerJSON liest je Volume Schutzstatus + Wiederherstellungsschlüssel.

@@ -7,6 +7,7 @@ All notable changes to Roster are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Inventory (agent 0.49, collected hourly): mainboard, BIOS, boot mode UEFI/Legacy, Secure Boot including a check for the new *UEFI CA 2023* certificate, TPM; memory modules (slot, size, type, speed, manufacturer, part number); drives with type, serial and SMART (health, temperature, power-on hours, wear); encryption per volume (BitLocker, LUKS, FileVault); link speed of network adapters and DNS servers. Antivirus is now reported regularly too and shows under *Security* without a live query.
 - Devices: start history in the *History* tab – when a device started, whether it was a restart or it was off for longer (last report before, duration). Derived from the reported uptime, no agent update needed.
 - Vulnerabilities: split on the device into “Fixable – update available” and “No update available yet” (collapsed), so the actionable findings come first.
 - Proxmox Backup Server: monitoring without an agent (Settings → Proxmox Backup Server, read-only token) – datastore usage including “full around”, garbage collection, verify, sync and prune jobs, and failed verifications of individual snapshots, with thresholds and alerts to the unassigned channels.

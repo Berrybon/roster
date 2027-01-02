@@ -9,8 +9,23 @@ manuelles Scannen nötig.
 
 - **Hardware**: Hersteller, Modell, Seriennummer, CPU (Modell + Kerne), Arbeitsspeicher,
   Datenträger.
-- **Betriebssystem**: Name, Version, angemeldete Benutzer, Uptime.
-- **Netzwerk**: Schnittstellen mit IP- und MAC-Adressen; öffentliche IP.
+- **Mainboard und Firmware** (Agent ab 0.49, stündlich): Mainboard, BIOS-Version und -Datum,
+  Startmodus (UEFI/Legacy), Secure Boot, ob das neue Secure-Boot-Zertifikat *UEFI CA 2023* schon
+  eingespielt ist (die Zertifikate von 2011 laufen 2026 aus) und TPM mit Version.
+- **Speicherbänke**: jeder bestückte Riegel mit Steckplatz, Größe, Typ (DDR4/DDR5 …), Takt,
+  Hersteller und Modell, dazu die Zahl der Steckplätze. Unter Linux liest der Agent dafür die
+  SMBIOS-Tabelle selbst aus – kein dmidecode nötig.
+- **Laufwerke** (Tab *Speicher*): Typ (SSD/HDD/NVMe), Seriennummer und SMART-Werte – Zustand,
+  Temperatur, Betriebsstunden, verbrauchte Lebensdauer. Windows liest die
+  Storage-Zuverlässigkeitszähler, Linux braucht `smartctl` (Paket smartmontools).
+  Je Volume Dateisystem, Belegung und Verschlüsselung (BitLocker, LUKS auch unter LVM, FileVault).
+- **Virenschutz** (Windows): aktives Produkt – auch Fremdprodukte über das
+  Windows-Sicherheitscenter –, Echtzeitschutz und Signaturstand, stündlich gemeldet; unter
+  *Sicherheit* ohne Live-Abfrage sichtbar.
+- **Betriebssystem**: Name, Version, angemeldete Benutzer, Uptime. Im Tab *Verlauf* steht der
+  Start-Verlauf: wann das Gerät gestartet wurde, ob es ein Neustart war oder wie lange es aus war.
+- **Netzwerk**: Schnittstellen mit IP- und MAC-Adressen, Link-Geschwindigkeit und DNS-Server;
+  öffentliche IP.
 - **Software**: installierte Anwendungen mit Versionen (unter Windows inklusive Store-Apps und
   pro Benutzer installierter Programme); Drucker. Programme lassen sich
   direkt aus der Liste still deinstallieren („Deinstallieren“) oder mit der Sammelaktion

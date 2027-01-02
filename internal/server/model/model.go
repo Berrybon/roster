@@ -192,6 +192,10 @@ type Device struct {
 	Disks         []Disk         `json:"disks,omitempty"`
 	PhysicalDisks []PhysicalDisk `json:"physical_disks,omitempty"`
 	GPUs          []string       `json:"gpus,omitempty"`
+	// Ab 0.49: Mainboard/Firmware/TPM/Speicherbänke, DNS-Server, Virenschutz.
+	Hardware   *shared.HardwareInfo  `json:"hardware,omitempty"`
+	DNSServers []string              `json:"dns_servers,omitempty"`
+	Antivirus  *shared.AntivirusInfo `json:"antivirus,omitempty"`
 
 	Containers []DockerContainer `json:"docker_containers,omitempty"`
 	Images     []DockerImage     `json:"docker_images,omitempty"`
@@ -353,13 +357,11 @@ type Disk struct {
 	FreeBytes   uint64  `json:"free_bytes"`
 	UsedPercent float64 `json:"used_percent"`
 	FSType      string  `json:"fs_type"`
+	Encryption  string  `json:"encryption,omitempty"`
 }
 
-// PhysicalDisk ist ein physisches Laufwerk (Modell + Größe).
-type PhysicalDisk struct {
-	Model     string `json:"model"`
-	SizeBytes uint64 `json:"size_bytes"`
-}
+// PhysicalDisk ist ein physisches Laufwerk (Modell, Größe, ab 0.49 Typ und SMART).
+type PhysicalDisk = shared.PhysicalDisk
 
 // UpdateItem ist ein verfügbarer Patch/Update (für den Patches-Tab).
 type UpdateItem struct {
@@ -500,6 +502,8 @@ type Interface struct {
 	IPv6 string `json:"ipv6"`
 	// Primary: Schnittstelle mit der Standardroute (Agent ab 0.45.0).
 	Primary bool `json:"primary,omitempty"`
+	// SpeedMbps: Link-Geschwindigkeit (Agent ab 0.49; 0 = unbekannt).
+	SpeedMbps int `json:"speed_mbps,omitempty"`
 }
 
 // ListenPort ist ein lauschender Socket des Geräts (Angriffsfläche). Public=true,

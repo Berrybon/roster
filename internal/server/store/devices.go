@@ -68,6 +68,10 @@ func (s *Store) UpdateInventory(ctx context.Context, deviceID string, inv shared
 	disksJSON, _ := json.Marshal(inv.Disks)
 	physJSON, _ := json.Marshal(inv.PhysicalDisks)
 	gpusJSON, _ := json.Marshal(inv.GPUs)
+	if _, err := tx.ExecContext(ctx, s.rebind(`UPDATE devices SET hardware=?, dns_servers=?, antivirus=? WHERE id=?`),
+		jsonOrEmpty(inv.Hardware), join(inv.DNSServers), jsonOrEmpty(inv.Antivirus), deviceID); err != nil {
+		return err
+	}
 	if _, err := tx.ExecContext(ctx, s.rebind(`
 		UPDATE devices SET hostname=?, os=?, os_version=?, vendor=?, model=?, serial=?,
 			cpu_model=?, cpu_cores=?, cpu_sockets=?, cpu_threads=?, memory_bytes=?, agent_version=?,
@@ -87,8 +91,8 @@ func (s *Store) UpdateInventory(ctx context.Context, deviceID string, inv shared
 	}
 	for _, iface := range inv.Interfaces {
 		if _, err := tx.ExecContext(ctx, s.rebind(`
-			INSERT INTO interfaces (device_id, name, mac, ipv4, ipv6, is_primary) VALUES (?, ?, ?, ?, ?, ?)`),
-			deviceID, iface.Name, iface.MAC, join(iface.IPv4), join(iface.IPv6), iface.Primary); err != nil {
+			INSERT INTO interfaces (device_id, name, mac, ipv4, ipv6, is_primary, speed_mbps) VALUES (?, ?, ?, ?, ?, ?, ?)`),
+			deviceID, iface.Name, iface.MAC, join(iface.IPv4), join(iface.IPv6), iface.Primary, iface.SpeedMbps); err != nil {
 			return err
 		}
 	}
@@ -418,12 +422,17 @@ func (s *Store) GetDevice(ctx context.Context, id string) (*model.Device, error)
 		d.AssignedTasks = len(bundle.Tasks)
 	}
 	// Datenträger/GPUs aus den JSON-Spalten lesen.
-	var disksJSON, physJSON, gpusJSON string
-	if err := s.db.QueryRowContext(ctx, s.rebind(`SELECT disks, physical_disks, gpus FROM devices WHERE id=?`), id).
-		Scan(&disksJSON, &physJSON, &gpusJSON); err == nil {
+	var disksJSON, physJSON, gpusJSON, hwJSON, dns, avJSON string
+	if err := s.db.QueryRowContext(ctx, s.rebind(`SELECT disks, physical_disks, gpus, hardware, dns_servers, antivirus FROM devices WHERE id=?`), id).
+		Scan(&disksJSON, &physJSON, &gpusJSON, &hwJSON, &dns, &avJSON); err == nil {
 		_ = json.Unmarshal([]byte(emptyToNull(disksJSON)), &d.Disks)
 		_ = json.Unmarshal([]byte(emptyToNull(physJSON)), &d.PhysicalDisks)
 		_ = json.Unmarshal([]byte(emptyToNull(gpusJSON)), &d.GPUs)
+		_ = json.Unmarshal([]byte(emptyToNull(hwJSON)), &d.Hardware)
+		_ = json.Unmarshal([]byte(emptyToNull(avJSON)), &d.Antivirus)
+		if dns != "" {
+			d.DNSServers = strings.Split(dns, ",")
+		}
 	}
 	return d, nil
 }
@@ -834,7 +843,7 @@ func (s *Store) RevokeDevice(ctx context.Context, id string) error {
 
 func (s *Store) interfacesFor(ctx context.Context, deviceID string) ([]model.Interface, error) {
 	rows, err := s.db.QueryContext(ctx, s.rebind(`
-		SELECT name, mac, ipv4, ipv6, is_primary FROM interfaces WHERE device_id = ? ORDER BY is_primary DESC, name`), deviceID)
+		SELECT name, mac, ipv4, ipv6, is_primary, speed_mbps FROM interfaces WHERE device_id = ? ORDER BY is_primary DESC, name`), deviceID)
 	if err != nil {
 		return nil, err
 	}
@@ -842,7 +851,7 @@ func (s *Store) interfacesFor(ctx context.Context, deviceID string) ([]model.Int
 	var out []model.Interface
 	for rows.Next() {
 		var iface model.Interface
-		if err := rows.Scan(&iface.Name, &iface.MAC, &iface.IPv4, &iface.IPv6, &iface.Primary); err != nil {
+		if err := rows.Scan(&iface.Name, &iface.MAC, &iface.IPv4, &iface.IPv6, &iface.Primary, &iface.SpeedMbps); err != nil {
 			return nil, err
 		}
 		out = append(out, iface)
@@ -1309,5 +1318,17 @@ func dcJSON(dc *shared.DCInfo) string {
 		return ""
 	}
 	b, _ := json.Marshal(dc)
+	return string(b)
+}
+
+// jsonOrEmpty speichert einen optionalen Wert als JSON, nil als leeren Text.
+func jsonOrEmpty[T any](v *T) string {
+	if v == nil {
+		return ""
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		return ""
+	}
 	return string(b)
 }

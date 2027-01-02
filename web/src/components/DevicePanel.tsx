@@ -19,6 +19,7 @@ import { TreeSizePanel } from "./TreeSizePanel";
 import { ServicesProcesses } from "./ServicesProcesses";
 import { FileBrowser } from "./FileBrowser";
 import { SecurityPanel } from "./SecurityPanel";
+import { DrivesCard, FirmwareCard, MemoryCard } from "./HardwareDetails";
 import { EventLog } from "./EventLog";
 import { DockerPanel } from "./DockerPanel";
 import { ProxmoxPanel, backupProblem } from "./ProxmoxPanel";
@@ -391,12 +392,12 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
                   {(device.cpu_sockets ?? 0) > 1 ? `${device.cpu_sockets}× ` : ""}{device.cpu_model || "—"}
                   {device.cpu_cores ? ` (${device.cpu_cores}C/${device.cpu_threads || device.cpu_cores}T)` : ""}
                 </dd>
-                <dt>{t("Arbeitsspeicher")}</dt><dd>{fmtSize(device.memory_bytes)}</dd>
+                <dt>{t("Arbeitsspeicher")}</dt><dd>{fmtSize(device.memory_bytes)}{device.hardware?.memory_slots ? <span className="muted small"> · {t("{used} von {slots} Steckplätzen belegt", { used: device.hardware.memory_modules?.length ?? 0, slots: device.hardware.memory_slots })}</span> : ""}</dd>
                 {(device.gpus ?? []).length > 0 && (<><dt>{t("Grafik")}</dt><dd>{device.gpus!.join(", ")}</dd></>)}
                 {(device.physical_disks ?? []).length > 0 && (
                   <>
                     <dt>{t("Festplatten")}</dt>
-                    <dd>{device.physical_disks!.map((d, i) => <div key={i}>{d.model} ({fmtSize(d.size_bytes)})</div>)}</dd>
+                    <dd>{device.physical_disks!.map((d, i) => <div key={i}>{d.model} ({fmtSize(d.size_bytes)}{d.media_type ? ` · ${d.media_type}` : ""}){d.health && d.health !== "OK" && <span className={`badge ${d.health === "Fehler" ? "badge-offline" : "badge-warn"}`} style={{ marginLeft: 6 }}>{d.health}</span>}</div>)}</dd>
                   </>
                 )}
                 <dt>{t("Öffentliche IP")}</dt><dd className="mono">{device.public_ip || "—"}</dd>
@@ -492,6 +493,12 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
               </p>
             </section>
           </div>
+          {(device.hardware?.memory_modules?.length ?? 0) > 0 ? (
+            <div className="grid-2">
+              <FirmwareCard hw={device.hardware} />
+              <MemoryCard hw={device.hardware} />
+            </div>
+          ) : <FirmwareCard hw={device.hardware} />}
           <CustomFieldsSummary model="device" entityId={device.id} onEdit={() => setTab("fields")} />
           {(device.disks ?? []).length > 0 && (
             <section className="card">
@@ -731,9 +738,10 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
           </section>
         </>)}
 
-        {tab === "storage" && (
+        {tab === "storage" && (<>
+          <DrivesCard disks={device.disks ?? []} physical={device.physical_disks ?? []} />
           <TreeSizePanel deviceId={id} disks={device.disks ?? []} />
-        )}
+        </>)}
 
         {tab === "system" && (
           <ServicesProcesses deviceId={id} isAdmin={canOperate} />
@@ -760,7 +768,7 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
         {tab === "compliance" && <DeviceCompliance deviceId={id} canOperate={canOperate} score={device.compliance_score} checkedAt={device.compliance_checked_at} />}
 
         {tab === "security" && (
-          <SecurityPanel deviceId={id} />
+          <SecurityPanel deviceId={id} stored={device.antivirus} />
         )}
 
         {tab === "events" && (
@@ -954,14 +962,17 @@ export function DevicePanel({ id, focusTab, focusKey }: { id: string; focusTab?:
         {tab === "network" && (
           <section className="card">
             <table className="table">
-              <thead><tr><th>{t("Name")}</th><th>{t("MAC-Adresse")}</th><th>IPv4</th><th>IPv6</th></tr></thead>
+              <thead><tr><th>{t("Name")}</th><th>{t("MAC-Adresse")}</th><th>IPv4</th><th>IPv6</th><th>{t("Geschwindigkeit")}</th></tr></thead>
               <tbody>
                 {(device.interfaces ?? []).map((i, idx) => (
-                  <tr key={idx}><td>{i.name}{i.primary && <div className="muted small">{t("Standardroute")}</div>}</td><td className="mono"><CopyText value={i.mac || "—"} /></td><td className="mono">{(i.ipv4 || "—").split(",").map((ip, k) => <div key={k}><CopyText value={ip.trim()} /></div>)}</td><td className="mono">{(i.ipv6 || "—").split(",").map((ip, k) => <div key={k}><CopyText value={ip.trim()} /></div>)}</td></tr>
+                  <tr key={idx}><td>{i.name}{i.primary && <div className="muted small">{t("Standardroute")}</div>}</td><td className="mono"><CopyText value={i.mac || "—"} /></td><td className="mono">{(i.ipv4 || "—").split(",").map((ip, k) => <div key={k}><CopyText value={ip.trim()} /></div>)}</td><td className="mono">{(i.ipv6 || "—").split(",").map((ip, k) => <div key={k}><CopyText value={ip.trim()} /></div>)}</td><td>{i.speed_mbps ? (i.speed_mbps >= 1000 ? `${(i.speed_mbps / 1000).toLocaleString()} Gbit/s` : `${i.speed_mbps} Mbit/s`) : "—"}</td></tr>
                 ))}
-                {(device.interfaces ?? []).length === 0 && <tr><td colSpan={4} className="empty">{t("Keine Schnittstellen gemeldet.")}</td></tr>}
+                {(device.interfaces ?? []).length === 0 && <tr><td colSpan={5} className="empty">{t("Keine Schnittstellen gemeldet.")}</td></tr>}
               </tbody>
             </table>
+            {(device.dns_servers ?? []).length > 0 && (
+              <p className="small" style={{ marginTop: 10 }}><span className="muted">{t("DNS-Server")}:</span> <span className="mono" style={{ display: "inline-flex", gap: 14, flexWrap: "wrap" }}>{device.dns_servers!.map((d, k) => <CopyText key={k} value={d} />)}</span></p>
+            )}
           </section>
         )}
 

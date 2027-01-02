@@ -4,10 +4,10 @@ import "testing"
 
 func TestDecodeAVState(t *testing.T) {
 	for state, want := range map[int][2]bool{
-		0x061100: {true, true},   // aktiv, aktuell
-		0x061110: {true, false},  // aktiv, veraltet
-		0x060100: {false, true},  // aus
-		0x041000: {true, true},   // Drittanbieter, aktiv
+		0x061100: {true, true},  // aktiv, aktuell
+		0x061110: {true, false}, // aktiv, veraltet
+		0x060100: {false, true}, // aus
+		0x041000: {true, true},  // Drittanbieter, aktiv
 		0x051000: {true, true},
 		0x040000: {false, true},
 	} {

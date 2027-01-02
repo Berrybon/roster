@@ -7,6 +7,7 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 ## [Unreleased]
 
 ### Hinzugefügt
+- Inventar (Agent 0.49, stündlich erfasst): Mainboard, BIOS, Startmodus UEFI/Legacy, Secure Boot samt Prüfung auf das neue Zertifikat *UEFI CA 2023*, TPM; Speicherbänke (Steckplatz, Größe, Typ, Takt, Hersteller, Modell); Laufwerke mit Typ, Seriennummer und SMART (Zustand, Temperatur, Betriebsstunden, Abnutzung); Verschlüsselung je Volume (BitLocker, LUKS, FileVault); Link-Geschwindigkeit der Netzwerkkarten und DNS-Server. Der Virenschutz wird jetzt ebenfalls regelmäßig gemeldet und steht unter *Sicherheit* ohne Live-Abfrage da.
 - Geräte: Start-Verlauf im Tab *Verlauf* – wann ein Gerät gestartet wurde, ob es ein Neustart war oder es länger aus war (letzte Meldung davor, Dauer). Abgeleitet aus der gemeldeten Laufzeit, kein Agent-Update nötig.
 - Schwachstellen: Am Gerät getrennt in „Behebbar – Update verfügbar“ und „Noch kein Update verfügbar“ (eingeklappt), damit die handlungsrelevanten Treffer oben stehen.
 - Proxmox Backup Server: Überwachung ohne Agent (Einstellungen → Proxmox Backup Server, Nur-Lese-Token) – Datastore-Füllstand samt „voll etwa“, Garbage Collection, Verify-, Sync- und Prune-Jobs sowie fehlgeschlagene Verifikationen einzelner Snapshots, mit Schwellen und Meldung an die Kanäle ohne Zuordnung.
