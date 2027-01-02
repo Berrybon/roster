@@ -17,19 +17,41 @@ const STALE_HOURS = 26;
 // replicatedFresh meldet, ob eine ZFS-Pull-Replikation (z. B. Miyagi via zsync-Property)
 // aktuell ist – sie läuft komplett am PVE-Backup-Subsystem vorbei und ist daher sonst
 // für backup_at/backup_job unsichtbar.
-function replicatedFresh(g: ProxmoxGuest): boolean {
-  return !!g.replicated_at && Date.now() - new Date(g.replicated_at).getTime() <= STALE_HOURS * 3600_000;
+function replicatedFresh(g: ProxmoxGuest, hours = STALE_HOURS): boolean {
+  return !!g.replicated_at && Date.now() - new Date(g.replicated_at).getTime() <= hours * 3600_000;
+}
+
+// BackupRules sind die Regeln, nach denen Plaketten und Zusammenfassung werten. Ohne
+// Angabe gelten die Vorgaben (26 h, Backup-Job verlangt, gestoppte zählen mit); die
+// Überwachung ohne Agent reicht ihre eingestellten Regeln durch, damit Liste und
+// Zusammenfassung übereinstimmen.
+export interface BackupRules {
+  maxAgeHours?: number;
+  requireJob?: boolean;
+  includeStopped?: boolean;
+  excludeVMIDs?: string;
 }
 
 // backupState fasst den Backup-Stand eines Gasts für Plakette und Zusammenfassung zusammen.
-export function backupState(g: ProxmoxGuest): "ok" | "stale" | "failed" | "none" | "nojob" | "replicated" {
+export function backupState(g: ProxmoxGuest, r: BackupRules = {}): "ok" | "stale" | "failed" | "none" | "nojob" | "replicated" {
+  const hours = r.maxAgeHours && r.maxAgeHours > 0 ? r.maxAgeHours : STALE_HOURS;
   if (g.backup_task_status === "failed") return "failed";
-  if (!g.backup_at) return replicatedFresh(g) ? "replicated" : "none";
-  if (Date.now() - new Date(g.backup_at).getTime() > STALE_HOURS * 3600_000) {
-    return replicatedFresh(g) ? "replicated" : "stale";
+  if (!g.backup_at) return replicatedFresh(g, hours) ? "replicated" : "none";
+  if (Date.now() - new Date(g.backup_at).getTime() > hours * 3600_000) {
+    return replicatedFresh(g, hours) ? "replicated" : "stale";
   }
-  if (g.backup_job === false && !replicatedFresh(g)) return "nojob";
+  if (g.backup_job === false && !replicatedFresh(g, hours)) return "nojob";
   return "ok";
+}
+
+// backupProblem: zählt der Gast nach den Regeln als Problem?
+export function backupProblem(g: ProxmoxGuest, r: BackupRules = {}): boolean {
+  if (g.template) return false;
+  if (r.includeStopped === false && g.status !== "running") return false;
+  if (r.excludeVMIDs && r.excludeVMIDs.split(/[\s,;]+/).some((id) => id !== "" && Number(id) === g.vmid)) return false;
+  const st = backupState(g, r);
+  if (st === "nojob") return r.requireJob !== false;
+  return st !== "ok" && st !== "replicated";
 }
 
 function uptimeText(sec?: number): string {
@@ -45,9 +67,10 @@ function uptimeText(sec?: number): string {
 // der neue Zustand kommt mit dem folgenden Checkin.
 // onControl ersetzt den Weg über den Agent (z. B. Überwachung ohne Agent: der Server
 // schaltet über die API-Integration); liefert die Meldung für die Anzeige.
-export function ProxmoxPanel({ device, canOperate, hideHint, onControl }: {
+export function ProxmoxPanel({ device, canOperate, hideHint, onControl, rules }: {
   device: Device; canOperate?: boolean; hideHint?: boolean;
   onControl?: (g: ProxmoxGuest, action: Action) => Promise<string>;
+  rules?: BackupRules;
 }) {
   const { t } = useI18n();
   const qc = useQueryClient();
@@ -92,11 +115,11 @@ export function ProxmoxPanel({ device, canOperate, hideHint, onControl }: {
 
   const active = guests.filter((g) => !g.template);
   const running = active.filter((g) => g.status === "running").length;
-  const problems = active.filter((g) => !["ok", "replicated"].includes(backupState(g))).length;
+  const problems = active.filter((g) => backupProblem(g, rules)).length;
 
   const backupCell = (g: ProxmoxGuest) => {
     if (g.template) return <span className="muted small">—</span>;
-    const st = backupState(g);
+    const st = backupState(g, rules);
     const detail = [
       g.backup_at && `${t("Letztes Backup")}: ${new Date(g.backup_at).toLocaleString()}`,
       g.backup_storage && `${t("Speicher")}: ${g.backup_storage}`,
@@ -122,7 +145,10 @@ export function ProxmoxPanel({ device, canOperate, hideHint, onControl }: {
         {g.backup_changed_pct != null && (
           <span className="muted small" style={{ marginLeft: 6 }} title={t("Geändert seit dem vorigen Backup")}>Δ {g.backup_changed_pct < 1 ? "<1" : g.backup_changed_pct.toFixed(0)} %</span>
         )}
-        {g.backup_job === false && st !== "replicated" && <span className="badge badge-warn" style={{ marginLeft: 6 }}>{t("kein Backup-Job")}</span>}
+        {g.backup_job === false && st !== "replicated" && (
+          <span className={`badge ${rules?.requireJob === false ? "badge-unknown" : "badge-warn"}`} style={{ marginLeft: 6 }}
+            title={rules?.requireJob === false ? t("Backup-Job wird hier nicht verlangt") : undefined}>{t("kein Backup-Job")}</span>
+        )}
         {st === "failed" && g.backup_task_msg && <div className="muted small">{g.backup_task_msg}</div>}
       </span>
     );

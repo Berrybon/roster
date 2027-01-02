@@ -14,6 +14,9 @@ All notable changes to Roster are documented here. The format follows
 - Signed agent updates: official builds sign every agent binary (Ed25519, over platform, version and hash). Signed agents only accept correctly signed, newer versions – a compromised server can no longer push a foreign agent. Key can be pinned in `agent.yaml` (`update_public_key`); `make agent-signing-key` for self-builders.
 - Agent: individual features can be disabled locally in `agent.yaml` under `permissions` (terminal, remote_desktop, files, scripts, software, services, guest_power, reboot, active_response, agent_update). Not set = allowed, `false` = disabled; the server cannot lift it. The device page shows “Features locally disabled”.
 
+### Fixed
+- Proxmox: the guest list of the agentless monitoring now evaluates by the configured rules (max. age, require backup job, stopped guests, excluded VMIDs) – before, it showed “1 without current backup” while the summary said “Backups OK”.
+
 ## [0.48.2] - 2027-01-01
 
 ### Changed

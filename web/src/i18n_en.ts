@@ -2298,4 +2298,5 @@ export const EN: Record<string, string> = {
   "unverifizierte als Problem": "unverified counts as problem",
   "Datastores/Jobs ausnehmen": "Exclude datastores/jobs",
   "Ausgelöst – der Stand aktualisiert sich in wenigen Sekunden.": "Triggered – the status updates in a few seconds.",
+  "Backup-Job wird hier nicht verlangt": "A backup job is not required here",
 };

@@ -14,6 +14,9 @@ Alle nennenswerten Änderungen an Roster stehen hier. Das Format folgt
 - Signierte Agent-Updates: Offizielle Builds signieren jedes Agent-Binary (Ed25519, über Plattform, Version und Prüfsumme). Signierte Agents übernehmen nur passend signierte, neuere Versionen – ein kompromittierter Server kann keinen fremden Agenten mehr unterschieben. Schlüssel lokal festlegbar in der `agent.yaml` (`update_public_key`); `make agent-signing-key` für Selbstbauer.
 - Agent: Einzelne Funktionen lassen sich lokal in der `agent.yaml` unter `permissions` sperren (terminal, remote_desktop, files, scripts, software, services, guest_power, reboot, active_response, agent_update). Nicht gesetzt = erlaubt, `false` = gesperrt; der Server kann das nicht aufheben. Am Gerät steht „Funktionen lokal gesperrt“.
 
+### Behoben
+- Proxmox: Die Gästeliste der Überwachung ohne Agent wertet nach den eingestellten Regeln (max. Alter, Backup-Job verlangen, gestoppte, ausgenommene VMIDs) – vorher stand dort „1 ohne aktuelles Backup“, obwohl die Zusammenfassung „Backups OK“ meldete.
+
 ## [0.48.2] - 2027-01-01
 
 ### Geändert

@@ -592,7 +592,8 @@ function ProxmoxMonitor({ h }: { h: ProxmoxHost }) {
           </p>
           {h.monitor_error && <p className="error small">{h.monitor_error}</p>}
           {h.monitor_output && <p className={`small ${h.monitor_status === "failing" ? "error" : "muted"}`}>{h.monitor_output}</p>}
-          {(h.guests?.length ?? 0) > 0 && <ProxmoxPanel device={pseudo} canOperate={canOperate} hideHint onControl={control} />}
+          {(h.guests?.length ?? 0) > 0 && <ProxmoxPanel device={pseudo} canOperate={canOperate} hideHint onControl={control}
+            rules={{ maxAgeHours: r.max_age_hours, requireJob: r.require_job, includeStopped: r.include_stopped, excludeVMIDs: r.exclude_vmids }} />}
         </>
       )}
     </div>
