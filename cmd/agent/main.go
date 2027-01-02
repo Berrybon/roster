@@ -206,8 +206,8 @@ func (p *program) run(ctx context.Context) {
 	perm.Set(cfg.Permissions)
 	if a := cfg.ProxmoxAPI; a != nil {
 		collect.UseProxmoxAPI(pve.API{BaseURL: a.URL, TokenID: a.TokenID, TokenSecret: a.TokenSecret, VerifyTLS: a.VerifyTLS})
-		// Nur-Lese-Zugang: Gäste steuern/Backups anstoßen geht damit nicht.
-		perm.Deny(perm.GuestPower)
+		// Start/Stop und Backups gehen ebenfalls über die API – ob sie erlaubt sind,
+		// entscheiden die Rechte des Tokens (Sperre bei Bedarf: permissions.guest_power).
 		p.log.Info("proxmox über die api (token)", "url", a.URL, "token", a.TokenID)
 	}
 	update.CurrentVersion = version

@@ -53,10 +53,23 @@ proxmox_api:
   verify_tls: false                  # PVE is usually self-signed
 ```
 
-Guests, backup status, backup check and change size work as above. One difference: PVE only lists backup archives with write permissions (`Datastore.AllocateSpace` + `VM.Backup`). With the read-only token, the last successful vzdump run therefore counts as the backup, including the target storage from its log; archive count and size are not available then. **Start/stop and triggering
-backups** are disabled in this mode (`guest_power`); the token would not be allowed to anyway.
-Together with the [local restrictions](../security.md#local-restrictions-on-the-agent) this gives
-a monitoring-only setup.
+Guests, backup status, backup check and change size work as above. One difference: PVE only lists backup archives with write permissions (`Datastore.AllocateSpace` + `VM.Backup`). With the read-only token, the last successful vzdump run therefore counts as the backup, including the target storage from its log; archive count and size are not available then. 
+
+**Start/stop, triggering backups and pruning** also go through the API in this mode. What is
+allowed depends only on the token's permissions: with PVEAuditor, Proxmox refuses (Roster then
+shows “the token is not allowed to do that”). If the agent should control guests, give the
+token additional permissions, for example:
+
+```bash
+pveum acl modify / --users roster@pve --roles PVEVMUser          # start/stop/reboot, VM.Backup
+pveum acl modify /storage --users roster@pve --roles PVEDatastoreUser   # write and prune backups
+```
+
+With these permissions the token also sees the backup archives (count, size). Conversely,
+`guest_power: false` under `permissions` in `agent.yaml` blocks the actions on the agent,
+whatever the token is allowed to do. Together with the
+[local restrictions](../security.md#local-restrictions-on-the-agent) this gives a
+monitoring-only setup.
 
 ## Monitoring without any agent
 
@@ -111,6 +124,10 @@ With the *Operate devices* permission, each guest has:
 
 The action runs as a PVE task on the host; the result and the new state arrive with the
 check-in that immediately follows. Every action is written to the audit log.
+
+With **monitoring without any agent**, the same buttons are available in the settings on the
+host; the server then switches the guest itself via the API. The token needs `VM.PowerMgmt`
+for this (e.g. role PVEVMUser); otherwise Roster reports “the token is not allowed to do that”.
 
 ## Starting backups from Roster
 

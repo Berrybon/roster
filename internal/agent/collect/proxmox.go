@@ -3,7 +3,9 @@ package collect
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"net/http"
 	"os/exec"
 	"regexp"
 	"sort"
@@ -30,15 +32,54 @@ var pveCollector = &pve.Collector{Get: pveshGet, Replication: zfsReplications}
 // pveResource ist ein Eintrag aus /cluster/resources (siehe Paket pve).
 type pveResource = pve.Resource
 
-// proxmoxAPIMode: Inventar über die HTTP-API mit Token statt über pvesh (agent.yaml
-// proxmox_api) – der Agent braucht dafür kein root. Steuern und Backups anstoßen gehen
-// dann nicht (pvesh/root nötig, der Nur-Lese-Token darf es ohnehin nicht).
-var proxmoxAPIMode bool
+// proxmoxAPIMode: alles über die HTTP-API mit Token statt über pvesh (agent.yaml
+// proxmox_api) – der Agent braucht dafür kein root. Was geht, entscheiden die Rechte
+// des Tokens: mit PVEAuditor nur lesen, mit z. B. PVEVMUser auch Start/Stop, mit
+// VM.Backup + Datastore.AllocateSpace auch Backups und Aufräumen.
+var (
+	proxmoxAPIMode bool
+	pveAPIDo       pve.Doer
+)
 
-// UseProxmoxAPI schaltet das Proxmox-Inventar auf die HTTP-API mit Token um.
+// UseProxmoxAPI schaltet Proxmox-Inventar und -Aktionen auf die HTTP-API mit Token um.
 func UseProxmoxAPI(a pve.API) {
 	proxmoxAPIMode = true
+	pveAPIDo = pve.HTTPDo(a)
 	pveCollector = &pve.Collector{Get: pve.HTTPGetter(a), Replication: zfsReplications, TrustTasks: true}
+}
+
+// pveGet liest über pvesh oder – im API-Modus – über die HTTP-API.
+func pveGet(ctx context.Context, out any, path string, args ...string) error {
+	return pveCollector.Get(ctx, out, path, args...)
+}
+
+// pveWrite führt einen schreibenden Aufruf aus (verb: create | delete) und liefert die
+// Ausgabe; bei Aufrufen, die einen Task anlegen, enthält sie dessen UPID.
+func pveWrite(ctx context.Context, verb, path string, args ...string) (string, error) {
+	if proxmoxAPIMode {
+		method := http.MethodPost
+		if verb == "delete" {
+			method = http.MethodDelete
+		}
+		data, err := pveAPIDo(ctx, method, path, args...)
+		if err != nil {
+			return "", err
+		}
+		var upid string
+		if json.Unmarshal(data, &upid) == nil {
+			return upid, nil
+		}
+		return string(data), nil
+	}
+	out, err := exec.CommandContext(ctx, "pvesh", append([]string{verb, path}, args...)...).CombinedOutput()
+	msg := strings.TrimSpace(string(out))
+	if err != nil {
+		if msg == "" {
+			msg = err.Error()
+		}
+		return msg, errors.New(msg)
+	}
+	return msg, nil
 }
 
 // ProxmoxAvailable meldet, ob dies ein Proxmox-VE-Host ist (pvesh im PATH bzw. API-Zugang
@@ -54,7 +95,7 @@ func ProxmoxAvailable() bool {
 // proxmoxControlAvailable meldet, ob Aktionen (Start/Stop, Backup, Prune) möglich sind.
 func proxmoxControlAvailable() (bool, string) {
 	if proxmoxAPIMode {
-		return false, "im Nur-Lese-Modus (agent.yaml: proxmox_api) nicht verfügbar"
+		return true, "" // die Rechte des Tokens entscheiden
 	}
 	if _, err := exec.LookPath("pvesh"); err != nil {
 		return false, "dies ist kein Proxmox-VE-Host (pvesh fehlt)"
@@ -125,13 +166,15 @@ func ProxmoxControl(ctx context.Context, node, gtype string, vmid int, action st
 	cctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
 	path := fmt.Sprintf("/nodes/%s/%s/%d/status/%s", node, gtype, vmid, action)
-	out, err := exec.CommandContext(cctx, "pvesh", "create", path).CombinedOutput()
-	msg := strings.TrimSpace(string(out))
+	out, err := pveWrite(cctx, "create", path)
 	if err != nil {
-		if msg == "" {
-			msg = err.Error()
+		return 1, out + errSuffix(out, err)
+	}
+	// Über die API kehrt der Aufruf sofort mit der UPID zurück (pvesh wartet selbst).
+	if upid := reUPID.FindString(out); proxmoxAPIMode && upid != "" {
+		if status, _ := waitForTask(cctx, node, upid, nil); !taskOK(status) {
+			return 1, status
 		}
-		return 1, msg
 	}
 	label := map[string]string{"start": "gestartet", "stop": "gestoppt", "shutdown": "heruntergefahren", "reboot": "neu gestartet"}[action]
 	return 0, fmt.Sprintf("%s %d %s", map[string]string{"qemu": "VM", "lxc": "Container"}[gtype], vmid, label)
@@ -234,12 +277,12 @@ func ProxmoxBackup(ctx context.Context, spec BackupSpec, progress func(string)) 
 		}
 		report(progress, note)
 
-		out, err := exec.CommandContext(cctx, "pvesh", args...).CombinedOutput()
-		upid := reUPID.FindString(string(out))
+		out, err := pveWrite(cctx, args[0], args[1], args[2:]...)
+		upid := reUPID.FindString(out)
 		if upid == "" {
 			failed = true
-			msg := strings.TrimSpace(string(out))
-			if msg == "" && err != nil {
+			msg := out
+			if err != nil {
 				msg = err.Error()
 			}
 			logs = append(logs, node+": Start fehlgeschlagen: "+msg)
@@ -302,7 +345,7 @@ func sortedGroups(m map[backupGroup][]int) []backupGroup {
 func groupBackupGuests(ctx context.Context, guests []BackupGuest) (map[backupGroup][]int, error) {
 	current := map[int]string{}
 	var res []pveResource
-	if err := pveshGet(ctx, &res, "/cluster/resources", "--type", "vm"); err == nil {
+	if err := pveGet(ctx, &res, "/cluster/resources", "--type", "vm"); err == nil {
 		for _, r := range res {
 			if r.Type == "qemu" || r.Type == "lxc" {
 				current[r.VMID] = r.Node
@@ -343,7 +386,7 @@ func waitForTask(ctx context.Context, node, upid string, progress func(string)) 
 	lastNote := time.Now()
 	for {
 		var st taskStatus
-		if err := pveshGet(ctx, &st, "/nodes/"+node+"/tasks/"+upid+"/status"); err != nil {
+		if err := pveGet(ctx, &st, "/nodes/"+node+"/tasks/"+upid+"/status"); err != nil {
 			return "Statusabfrage fehlgeschlagen: " + err.Error(), nil
 		}
 		if st.Status != "running" {
@@ -373,7 +416,7 @@ func taskLog(ctx context.Context, node, upid string) []string {
 	var lines []struct {
 		T string `json:"t"`
 	}
-	if err := pveshGet(ctx, &lines, "/nodes/"+node+"/tasks/"+upid+"/log", "--limit", "50000"); err != nil {
+	if err := pveGet(ctx, &lines, "/nodes/"+node+"/tasks/"+upid+"/log", "--limit", "50000"); err != nil {
 		return nil
 	}
 	out := make([]string, len(lines))
@@ -436,4 +479,21 @@ func joinInts(v []int) string {
 		parts[i] = strconv.Itoa(n)
 	}
 	return strings.Join(parts, ",")
+}
+
+// errSuffix hängt den Fehler an, wenn die Ausgabe ihn nicht schon enthält.
+func errSuffix(out string, err error) string {
+	if out == "" {
+		return err.Error()
+	}
+	if strings.Contains(out, err.Error()) {
+		return ""
+	}
+	return ": " + err.Error()
+}
+
+// taskOK: "OK" oder "WARNINGS: n" – mit Warnungen ist der Task trotzdem gelaufen
+// (z. B. der Hinweis auf nesting bei Containern mit neuem systemd).
+func taskOK(status string) bool {
+	return status == "OK" || strings.HasPrefix(status, "WARNINGS")
 }

@@ -43,7 +43,12 @@ function uptimeText(sec?: number): string {
 // Container samt Backup-Status. Mit Bedienrecht lassen sich Gäste starten,
 // herunterfahren, hart stoppen und neu starten – der Agent führt das per pvesh aus,
 // der neue Zustand kommt mit dem folgenden Checkin.
-export function ProxmoxPanel({ device, canOperate, hideHint }: { device: Device; canOperate?: boolean; hideHint?: boolean }) {
+// onControl ersetzt den Weg über den Agent (z. B. Überwachung ohne Agent: der Server
+// schaltet über die API-Integration); liefert die Meldung für die Anzeige.
+export function ProxmoxPanel({ device, canOperate, hideHint, onControl }: {
+  device: Device; canOperate?: boolean; hideHint?: boolean;
+  onControl?: (g: ProxmoxGuest, action: Action) => Promise<string>;
+}) {
   const { t } = useI18n();
   const qc = useQueryClient();
   const guests = device.proxmox_guests ?? [];
@@ -54,6 +59,7 @@ export function ProxmoxPanel({ device, canOperate, hideHint }: { device: Device;
     mutationFn: async (v: { guest: ProxmoxGuest; action: Action }) => {
       setBusy(v.guest.vmid);
       setMessage(null);
+      if (onControl) return onControl(v.guest, v.action);
       const { command_id } = await api.post<{ command_id: string }>(`/devices/${device.id}/proxmox-control`, {
         node: v.guest.node, type: v.guest.type, vmid: v.guest.vmid, action: v.action,
       });

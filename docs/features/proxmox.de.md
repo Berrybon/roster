@@ -54,9 +54,21 @@ proxmox_api:
   verify_tls: false                  # PVE ist meist selbstsigniert
 ```
 
-Gäste, Backup-Stand, Backup-Check und Änderungsmenge funktionieren wie oben. Einen Unterschied gibt es: PVE zeigt Backup-Archive erst mit Schreibrechten (`Datastore.AllocateSpace` + `VM.Backup`). Mit dem Nur-Lese-Token gilt deshalb der letzte erfolgreiche vzdump-Lauf als Backup, samt Zielspeicher aus seinem Protokoll; Anzahl und Größe der Archive fehlen dann. **Starten/Stoppen
-und Backups anstoßen** sind in diesem Modus gesperrt (`guest_power`), der Token dürfte es
-ohnehin nicht. Zusammen mit den [lokalen Sperren](../security.md#lokale-sperren-am-agenten)
+Gäste, Backup-Stand, Backup-Check und Änderungsmenge funktionieren wie oben. Einen Unterschied gibt es: PVE zeigt Backup-Archive erst mit Schreibrechten (`Datastore.AllocateSpace` + `VM.Backup`). Mit dem Nur-Lese-Token gilt deshalb der letzte erfolgreiche vzdump-Lauf als Backup, samt Zielspeicher aus seinem Protokoll; Anzahl und Größe der Archive fehlen dann. 
+
+**Starten/Stoppen, Backups anstoßen und Aufräumen** laufen in diesem Modus ebenfalls über die
+API. Was erlaubt ist, entscheiden allein die Rechte des Tokens: Mit PVEAuditor lehnt Proxmox
+ab (Roster zeigt dann „der Token darf das nicht“). Soll der Agent steuern, bekommt der Token
+zusätzlich Rechte, z. B.:
+
+```bash
+pveum acl modify / --users roster@pve --roles PVEVMUser          # Start/Stop/Neustart, VM.Backup
+pveum acl modify /storage --users roster@pve --roles PVEDatastoreUser   # Backups schreiben und aufräumen
+```
+
+Mit diesen Rechten sieht der Token auch die Backup-Archive (Anzahl, Größe). Umgekehrt sperrt
+`guest_power: false` unter `permissions` in der `agent.yaml` die Aktionen am Agent, egal welche
+Rechte der Token hat. Zusammen mit den [lokalen Sperren](../security.md#lokale-sperren-am-agenten)
 ist so ein reiner Überwachungsbetrieb möglich.
 
 ## Überwachung ganz ohne Agent
@@ -113,6 +125,10 @@ Mit dem Recht *Geräte bedienen* hat jeder Gast:
 
 Die Aktion läuft als PVE-Task auf dem Host; Ergebnis und neuer Zustand kommen mit dem direkt
 folgenden Checkin. Jede Aktion landet im Audit-Log.
+
+Bei der **Überwachung ohne Agent** stehen dieselben Knöpfe in den Einstellungen am Host; der
+Server schaltet dann selbst über die API. Der Token braucht dafür `VM.PowerMgmt` (z. B. Rolle
+PVEVMUser), sonst meldet Roster „der Token darf das nicht“.
 
 ## Backups aus Roster starten
 

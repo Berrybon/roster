@@ -499,7 +499,7 @@ function Proxmox() {
   return (
     <section className="card">
       <h2>Proxmox</h2>
-      <p className="muted small">{t("Proxmox-VE-Hosts über die API: Reboot-Aktionen, Check-Remediation und auf Wunsch Backup-Überwachung ganz ohne Agent. API-Token unter Datacenter → Permissions → API Tokens anlegen (für die Überwachung genügt die Rolle PVEAuditor).")}</p>
+      <p className="muted small">{t("Proxmox-VE-Hosts über die API: Gäste starten/stoppen, Check-Remediation und auf Wunsch Backup-Überwachung ganz ohne Agent. API-Token unter Datacenter → Permissions → API Tokens anlegen: für die Überwachung genügt die Rolle PVEAuditor, zum Steuern braucht er zusätzlich PVEVMUser.")}</p>
       {(hosts ?? []).map((h) => (
         <div key={h.id}>
           <div className="list-row">
@@ -558,8 +558,16 @@ function ProxmoxMonitor({ h }: { h: ProxmoxHost }) {
     onSuccess: () => { setErr(""); qc.invalidateQueries({ queryKey: ["proxmox-hosts"] }); },
     onError: (e) => setErr(e instanceof ApiError ? e.message : String(e)),
   });
-  // ProxmoxPanel erwartet ein Gerät – hier nur lesend mit den abgefragten Gästen.
+  const { user } = useAuth();
+  const canOperate = user?.role === "admin" || user?.role === "technician";
+  // ProxmoxPanel erwartet ein Gerät – hier mit den abgefragten Gästen; Aktionen gehen
+  // über die API-Integration (der Token braucht dafür VM.PowerMgmt, z. B. PVEVMUser).
   const pseudo = { id: "", hostname: h.name, proxmox_version: h.pve_version, proxmox_guests: h.guests ?? [] } as unknown as Device;
+  const control = async (g: ProxmoxGuest, action: string) => {
+    await api.post(`/proxmox/hosts/${h.id}/reboot`, { node: g.node, type: g.type, vmid: g.vmid, action });
+    setTimeout(() => qc.invalidateQueries({ queryKey: ["proxmox-hosts"] }), 6000);
+    return t("Ausgelöst – der Stand aktualisiert sich in wenigen Sekunden.");
+  };
   return (
     <div style={{ paddingLeft: 12, marginBottom: 12 }}>
       <form className="inline-form" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
@@ -584,7 +592,7 @@ function ProxmoxMonitor({ h }: { h: ProxmoxHost }) {
           </p>
           {h.monitor_error && <p className="error small">{h.monitor_error}</p>}
           {h.monitor_output && <p className={`small ${h.monitor_status === "failing" ? "error" : "muted"}`}>{h.monitor_output}</p>}
-          {(h.guests?.length ?? 0) > 0 && <ProxmoxPanel device={pseudo} canOperate={false} hideHint />}
+          {(h.guests?.length ?? 0) > 0 && <ProxmoxPanel device={pseudo} canOperate={canOperate} hideHint onControl={control} />}
         </>
       )}
     </div>

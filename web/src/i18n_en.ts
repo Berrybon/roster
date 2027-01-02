@@ -592,7 +592,7 @@ export const EN: Record<string, string> = {
   "Zum Bearbeiten anklicken": "Click to edit",
   "Ziehen zum Anpassen": "Drag to resize",
   "Der Check schlägt fehl, wenn der Seiteninhalt diesen Text nicht enthält.": "The check fails if the page content does not contain this text.",
-  "Proxmox-VE-Hosts über die API: Reboot-Aktionen, Check-Remediation und auf Wunsch Backup-Überwachung ganz ohne Agent. API-Token unter Datacenter → Permissions → API Tokens anlegen (für die Überwachung genügt die Rolle PVEAuditor).": "Proxmox VE hosts via the API: reboot actions, check remediation and optionally backup monitoring without any agent. Create an API token under Datacenter → Permissions → API Tokens (the PVEAuditor role is enough for monitoring).",
+  "Proxmox-VE-Hosts über die API: Gäste starten/stoppen, Check-Remediation und auf Wunsch Backup-Überwachung ganz ohne Agent. API-Token unter Datacenter → Permissions → API Tokens anlegen: für die Überwachung genügt die Rolle PVEAuditor, zum Steuern braucht er zusätzlich PVEVMUser.": "Proxmox VE hosts via the API: start/stop guests, check remediation and optionally backup monitoring without any agent. Create an API token under Datacenter → Permissions → API Tokens: the PVEAuditor role is enough for monitoring, to control guests it also needs PVEVMUser.",
   "TLS geprüft": "TLS verified",
   "TLS ungeprüft": "TLS unverified",
   "Gäste": "Guests",
@@ -2297,4 +2297,5 @@ export const EN: Record<string, string> = {
   "Snapshot max. Alter (h)": "Snapshot max. age (h)",
   "unverifizierte als Problem": "unverified counts as problem",
   "Datastores/Jobs ausnehmen": "Exclude datastores/jobs",
+  "Ausgelöst – der Stand aktualisiert sich in wenigen Sekunden.": "Triggered – the status updates in a few seconds.",
 };
